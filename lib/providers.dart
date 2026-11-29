@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -8,14 +11,17 @@ import 'interfaces/book_file_picker.dart';
 import 'interfaces/book_repository.dart';
 import 'interfaces/book_storage.dart';
 import 'interfaces/progress_repository.dart';
+import 'interfaces/session_repository.dart';
 import 'interfaces/settings_repository.dart';
 import 'repositories/local_book_repository.dart';
 import 'repositories/local_progress_repository.dart';
+import 'repositories/local_session_repository.dart';
 import 'repositories/local_settings_repository.dart';
 import 'services/book_importer.dart';
 import 'services/device_file_picker.dart';
 import 'services/progress_saver.dart';
 import 'services/reader_events.dart';
+import 'services/session_tracker.dart';
 
 final databaseProvider = Provider<Database>(
   (ref) => throw _MissingStartupOverrideError('databaseProvider'),
@@ -75,6 +81,29 @@ final progressSaverProvider = Provider<ProgressSaver>((ref) {
   );
   ref.onDispose(progressSaver.dispose);
   return progressSaver;
+});
+
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+final sessionRepositoryProvider = Provider<SessionRepository>(
+  (ref) => LocalSessionRepository(ref.watch(databaseProvider)),
+);
+
+final sessionTrackerProvider = Provider<SessionTracker>((ref) {
+  final sessionTracker = SessionTracker(
+    ref.watch(readerEventsProvider).stream,
+    ref.watch(sessionRepositoryProvider),
+    clock: ref.watch(clockProvider),
+  );
+  final appLifecycleListener = AppLifecycleListener(
+    onHide: sessionTracker.pause,
+    onShow: sessionTracker.resume,
+  );
+  ref.onDispose(() {
+    appLifecycleListener.dispose();
+    unawaited(sessionTracker.dispose());
+  });
+  return sessionTracker;
 });
 
 class _MissingStartupOverrideError extends Error {

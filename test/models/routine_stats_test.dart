@@ -72,4 +72,25 @@ void main() {
 
     expect(stats.streakDays, 3);
   });
+
+  test('reports what is left of today and how far along the goal is', () {
+    final stats = statsFor({daysBeforeToday(0): 4});
+
+    expect(stats.minutesLeftToday, 6);
+    expect(stats.todayGoalProgress, 0.4);
+  });
+
+  test('never reports negative minutes left or progress past the goal', () {
+    final stats = statsFor({daysBeforeToday(0): 25});
+
+    expect(stats.minutesLeftToday, 0);
+    expect(stats.todayGoalProgress, 1);
+  });
+
+  test('lists the dates of the last seven days ending today', () {
+    final stats = statsFor({});
+
+    expect(stats.lastSevenDays.first, DateTime(2026, 11, 23));
+    expect(stats.lastSevenDays.last, DateTime(2026, 11, 29));
+  });
 }

@@ -7,6 +7,8 @@ import 'package:lucerna/views/routine_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/in_memory_progress_repository.dart';
+import '../support/in_memory_session_repository.dart';
+import '../support/in_memory_settings_repository.dart';
 import '../support/in_memory_book_repository.dart';
 
 void main() {
@@ -20,6 +22,12 @@ void main() {
           progressRepositoryProvider.overrideWithValue(
             InMemoryProgressRepository(),
           ),
+          sessionRepositoryProvider.overrideWithValue(
+            InMemorySessionRepository(),
+          ),
+          settingsRepositoryProvider.overrideWithValue(
+            InMemorySettingsRepository(),
+          ),
         ],
         child: const LucernaApp(),
       ),
@@ -31,7 +39,7 @@ void main() {
     await pumpApp(tester);
 
     expect(visibleText(LibraryScreen.emptyMessage), findsOneWidget);
-    expect(visibleText(RoutineScreen.emptyMessage), findsNothing);
+    expect(visibleText(RoutineScreen.heading), findsNothing);
   });
 
   testWidgets('switches between the library and routine tabs', (tester) async {
@@ -41,7 +49,7 @@ void main() {
       find.widgetWithText(NavigationDestination, RoutineScreen.title),
     );
     await tester.pumpAndSettle();
-    expect(visibleText(RoutineScreen.emptyMessage), findsOneWidget);
+    expect(visibleText(RoutineScreen.heading), findsOneWidget);
     expect(visibleText(LibraryScreen.emptyMessage), findsNothing);
 
     await tester.tap(

@@ -6,6 +6,7 @@ class RoutineStats {
     required this.todayMinutes,
     required this.streakDays,
     required this.minutesForLastSevenDays,
+    required this.today,
   });
 
   factory RoutineStats.fromMinutesByDay({
@@ -14,6 +15,7 @@ class RoutineStats {
     required DateTime today,
   }) {
     final effectiveGoalMinutes = max(goalMinutes, minimumGoalMinutes);
+    final startOfToday = DateTime(today.year, today.month, today.day);
 
     int minutesReadDaysAgo(int daysAgo) =>
         minutesByDay[DateTime(today.year, today.month, today.day - daysAgo)] ??
@@ -37,6 +39,7 @@ class RoutineStats {
         for (var daysAgo = daysInWeek - 1; daysAgo >= 0; daysAgo--)
           minutesReadDaysAgo(daysAgo),
       ],
+      today: startOfToday,
     );
   }
 
@@ -47,6 +50,16 @@ class RoutineStats {
   final int todayMinutes;
   final int streakDays;
   final List<int> minutesForLastSevenDays;
+  final DateTime today;
 
   bool get hasMetGoalToday => todayMinutes >= goalMinutes;
+
+  int get minutesLeftToday => max(goalMinutes - todayMinutes, 0);
+
+  double get todayGoalProgress => min(todayMinutes / goalMinutes, 1);
+
+  List<DateTime> get lastSevenDays => [
+    for (var daysAgo = daysInWeek - 1; daysAgo >= 0; daysAgo--)
+      DateTime(today.year, today.month, today.day - daysAgo),
+  ];
 }
