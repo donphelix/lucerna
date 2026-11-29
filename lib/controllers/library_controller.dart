@@ -15,12 +15,15 @@ class LibraryController extends AsyncNotifier<List<Book>> {
     final pickedFile = await ref
         .read(bookFilePickerProvider)
         .pickBook(ref.read(formatRegistryProvider).fileExtensions);
-    if (pickedFile == null) return null;
+    if (pickedFile == null) {
+      return null;
+    }
 
     final importResult = await ref
         .read(bookImporterProvider)
         .importBook(pickedFile.bytes, fileName: pickedFile.name);
     ref.invalidateSelf();
+
     return importResult;
   }
 
