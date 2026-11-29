@@ -28,6 +28,29 @@ flutter run
 
 Run `flutter doctor` if anything is missing.
 
+## Release builds
+
+Without a signing key, release builds are signed with the debug key, which is fine for testing but not for publishing. To sign with your own key, create `android/key.properties` (it is ignored by git):
+
+```properties
+storeFile=/absolute/path/to/upload-keystore.jks
+storePassword=...
+keyAlias=upload
+keyPassword=...
+```
+
+Then build:
+
+```bash
+flutter build appbundle
+```
+
+See [Signing the app](https://docs.flutter.dev/deployment/android#sign-the-app) for how to create a keystore.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
 ## Contributing
 
 Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first.

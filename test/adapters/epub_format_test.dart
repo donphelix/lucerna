@@ -55,4 +55,42 @@ void main() {
   test('offers the epub extension', () {
     expect(epubFormat.fileExtensions, ['epub']);
   });
+
+  test(
+    'accepts an EPUB whose mimetype entry is not the first or is compressed',
+    () {
+      final archive = Archive()
+        ..addFile(ArchiveFile.string('META-INF/container.xml', '<container/>'))
+        ..addFile(ArchiveFile.string('mimetype', 'application/epub+zip\n'));
+
+      expect(epubFormat.canOpen(ZipEncoder().encodeBytes(archive)), isTrue);
+    },
+  );
+
+  test('rejects a zip whose mimetype entry names another format', () {
+    final archive = Archive()
+      ..addFile(ArchiveFile.string('notes.txt', 'hi'))
+      ..addFile(
+        ArchiveFile.string(
+          'mimetype',
+          'application/vnd.oasis.opendocument.text',
+        ),
+      );
+
+    expect(epubFormat.canOpen(ZipEncoder().encodeBytes(archive)), isFalse);
+  });
+
+  test('rejects a truncated zip', () {
+    final archive = Archive()
+      ..addFile(ArchiveFile.string('notes.txt', 'hi'))
+      ..addFile(ArchiveFile.string('mimetype', 'application/epub+zip'));
+    final zipBytes = ZipEncoder().encodeBytes(archive);
+
+    expect(
+      epubFormat.canOpen(
+        Uint8List.sublistView(zipBytes, 0, zipBytes.length ~/ 2),
+      ),
+      isFalse,
+    );
+  });
 }

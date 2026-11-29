@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
+
 import '../interfaces/book_content_server.dart';
 import '../interfaces/book_parser.dart';
 import '../interfaces/book_storage.dart';
@@ -31,7 +33,11 @@ class EpubFormat implements FormatSupport {
   List<String> get fileExtensions => const [id];
 
   @override
-  bool canOpen(Uint8List fileBytes) {
+  bool canOpen(Uint8List fileBytes) =>
+      _startsWithMimeTypeEntry(fileBytes) ||
+      _containsMimeTypeEntryAnywhere(fileBytes);
+
+  static bool _startsWithMimeTypeEntry(Uint8List fileBytes) {
     if (!_startsWithZipSignature(fileBytes)) return false;
     final fileNameLength = _readUint16(fileBytes, _fileNameLengthOffset);
     final extraFieldLength = _readUint16(fileBytes, _extraFieldLengthOffset);
@@ -42,6 +48,20 @@ class EpubFormat implements FormatSupport {
             _mimeTypeEntryName &&
         _asciiAt(fileBytes, entryDataOffset, _epubMimeType.length) ==
             _epubMimeType;
+  }
+
+  static bool _containsMimeTypeEntryAnywhere(Uint8List fileBytes) {
+    if (!_startsWithZipSignature(fileBytes)) return false;
+    try {
+      final mimeTypeEntry = ZipDecoder()
+          .decodeBytes(fileBytes)
+          .findFile(_mimeTypeEntryName);
+      if (mimeTypeEntry == null) return false;
+      return ascii.decode(mimeTypeEntry.content, allowInvalid: true).trim() ==
+          _epubMimeType;
+    } on Object {
+      return false;
+    }
   }
 
   @override

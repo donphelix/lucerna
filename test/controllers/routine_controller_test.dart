@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucerna/controllers/routine_controller.dart';
@@ -16,6 +18,7 @@ void main() {
   late InMemorySessionRepository sessions;
   late InMemorySettingsRepository settings;
   late ProviderContainer container;
+  late StreamController<void> appShownEvents;
 
   setUp(() {
     now = DateTime(2026, 11, 29, 20);
@@ -25,16 +28,21 @@ void main() {
       DateTime(2026, 11, 27): 25,
     });
     settings = InMemorySettingsRepository(storedDailyGoalMinutes: 20);
+    appShownEvents = StreamController<void>.broadcast();
     container = ProviderContainer(
       overrides: [
         clockProvider.overrideWithValue(() => now),
+        appShownProvider.overrideWithValue(appShownEvents.stream),
         sessionRepositoryProvider.overrideWithValue(sessions),
         settingsRepositoryProvider.overrideWithValue(settings),
       ],
     );
   });
 
-  tearDown(() => container.dispose());
+  tearDown(() async {
+    container.dispose();
+    await appShownEvents.close();
+  });
 
   Future<RoutineStats> routineStats() =>
       container.read(routineControllerProvider.future);
@@ -112,4 +120,21 @@ void main() {
     expect(sessions.addedSessions.single.duration, const Duration(minutes: 4));
     expect(container.read(routineControllerProvider).isLoading, isTrue);
   });
+
+  test(
+    'moves on to a new day when the app is shown again after midnight',
+    () async {
+      expect((await routineStats()).todayMinutes, 12);
+
+      now = DateTime(2026, 11, 30, 7);
+      appShownEvents.add(null);
+      await pumpEventQueue();
+
+      final stats = await routineStats();
+      expect(stats.today, DateTime(2026, 11, 30));
+      expect(stats.todayMinutes, 0);
+      expect(stats.minutesForLastSevenDays, [0, 0, 0, 25, 20, 12, 0]);
+      expect(stats.streakDays, 0);
+    },
+  );
 }

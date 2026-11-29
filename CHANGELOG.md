@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to Lucerna are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Library: import EPUB files from the device, with covers, titles and authors. Importing the same book twice keeps a single copy, and a damaged file is rejected without leaving files behind.
+- Library: books are sorted with the most recently read first and show how far you have read. Long-press a book to remove it.
+- Reader: read EPUB books page by page, with tap zones, swipes and arrow keys, moving across chapter boundaries.
+- Reader: table of contents to jump to any chapter.
+- Reader: light, sepia and dark themes and adjustable text size, remembered between books.
+- Reader: reopening a book returns to the page you left.
+- Routine: reading time is recorded automatically, pausing while the app is in the background and after five minutes without a page turn.
+- Routine: daily reading goal, today's progress ring, reading streak and the last seven days of reading.
+- Routine: today's numbers refresh when you come back to the app, so they roll over to a new day.
+- EPUB books whose `mimetype` entry is not the first file in the archive are accepted.
+
+[Unreleased]: https://github.com/donphelix/lucerna/commits/main

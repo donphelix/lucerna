@@ -68,6 +68,7 @@ MVC with adapters, interfaces and repositories, wired with Riverpod.
 3. Make sure `flutter analyze` reports no issues and `flutter test` passes.
 4. Format your code with `dart format .`.
 5. Add or update tests for behaviour you change.
+6. Add a line to the `[Unreleased]` section of [CHANGELOG.md](CHANGELOG.md) for any change users will notice, under `Added`, `Changed`, `Fixed` or `Removed`.
 
 ## License
 

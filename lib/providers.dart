@@ -89,6 +89,18 @@ final sessionRepositoryProvider = Provider<SessionRepository>(
   (ref) => LocalSessionRepository(ref.watch(databaseProvider)),
 );
 
+final appShownProvider = Provider<Stream<void>>((ref) {
+  final appShownEvents = StreamController<void>.broadcast();
+  final appLifecycleListener = AppLifecycleListener(
+    onShow: () => appShownEvents.add(null),
+  );
+  ref.onDispose(() {
+    appLifecycleListener.dispose();
+    unawaited(appShownEvents.close());
+  });
+  return appShownEvents.stream;
+});
+
 final sessionTrackerProvider = Provider<SessionTracker>((ref) {
   final sessionTracker = SessionTracker(
     ref.watch(readerEventsProvider).stream,

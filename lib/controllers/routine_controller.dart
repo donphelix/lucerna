@@ -24,6 +24,10 @@ class RoutineController extends AsyncNotifier<RoutineStats> {
         .recordedSessions
         .listen((_) => ref.invalidateSelf());
     ref.onDispose(recordedSessionSubscription.cancel);
+    final appShownSubscription = ref
+        .watch(appShownProvider)
+        .listen((_) => ref.invalidateSelf());
+    ref.onDispose(appShownSubscription.cancel);
 
     final today = ref.watch(clockProvider)();
     final minutesByDay = await ref
