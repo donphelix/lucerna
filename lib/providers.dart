@@ -3,13 +3,14 @@ import 'package:sqflite/sqflite.dart';
 
 import 'adapters/epub_format.dart';
 import 'adapters/format_registry.dart';
+import 'interfaces/book_content_server.dart';
 import 'interfaces/book_file_picker.dart';
 import 'interfaces/book_repository.dart';
 import 'interfaces/book_storage.dart';
 import 'repositories/local_book_repository.dart';
 import 'services/book_importer.dart';
-import 'services/book_server.dart';
 import 'services/device_file_picker.dart';
+import 'services/reader_events.dart';
 
 final databaseProvider = Provider<Database>(
   (ref) => throw _MissingStartupOverrideError('databaseProvider'),
@@ -19,12 +20,14 @@ final bookStorageProvider = Provider<BookStorage>(
   (ref) => throw _MissingStartupOverrideError('bookStorageProvider'),
 );
 
-final bookServerProvider = Provider<BookServer>(
+final bookServerProvider = Provider<BookContentServer>(
   (ref) => throw _MissingStartupOverrideError('bookServerProvider'),
 );
 
 final formatRegistryProvider = Provider<FormatRegistry>(
-  (ref) => const FormatRegistry([EpubFormat()]),
+  (ref) => FormatRegistry([
+    EpubFormat(ref.watch(bookStorageProvider), ref.watch(bookServerProvider)),
+  ]),
 );
 
 final bookRepositoryProvider = Provider<BookRepository>(
@@ -45,6 +48,12 @@ final bookImporterProvider = Provider<BookImporter>(
     ref.watch(bookRepositoryProvider),
   ),
 );
+
+final readerEventsProvider = Provider<ReaderEvents>((ref) {
+  final readerEvents = ReaderEvents();
+  ref.onDispose(readerEvents.dispose);
+  return readerEvents;
+});
 
 class _MissingStartupOverrideError extends Error {
   _MissingStartupOverrideError(this.providerName);

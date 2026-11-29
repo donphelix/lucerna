@@ -1,12 +1,16 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../interfaces/book_content_server.dart';
 import '../interfaces/book_parser.dart';
+import '../interfaces/book_storage.dart';
 import '../interfaces/format_support.dart';
+import '../interfaces/reader_adapter.dart';
+import 'epub_adapter.dart';
 import 'epub_parser.dart';
 
 class EpubFormat implements FormatSupport {
-  const EpubFormat();
+  const EpubFormat(this._storage, this._contentServer);
 
   static const id = 'epub';
 
@@ -16,6 +20,9 @@ class EpubFormat implements FormatSupport {
   static const _extraFieldLengthOffset = 28;
   static const _mimeTypeEntryName = 'mimetype';
   static const _epubMimeType = 'application/epub+zip';
+
+  final BookStorage _storage;
+  final BookContentServer _contentServer;
 
   @override
   String get formatId => id;
@@ -39,6 +46,9 @@ class EpubFormat implements FormatSupport {
 
   @override
   BookParser createParser() => const EpubParser();
+
+  @override
+  ReaderAdapter createAdapter() => EpubAdapter(_storage, _contentServer);
 
   static bool _startsWithZipSignature(Uint8List fileBytes) {
     if (fileBytes.length < _localFileHeaderLength) return false;

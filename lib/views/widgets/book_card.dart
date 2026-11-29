@@ -5,7 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/book.dart';
 
 class BookCard extends StatelessWidget {
-  const BookCard({super.key, required this.book, required this.onRemove});
+  const BookCard({
+    super.key,
+    required this.book,
+    required this.onOpen,
+    required this.onRemove,
+  });
 
   static const removeLabel = 'Remove';
   static const cancelLabel = 'Cancel';
@@ -20,12 +25,14 @@ class BookCard extends StatelessWidget {
   static const _authorMaximumLines = 1;
 
   final Book book;
+  final VoidCallback onOpen;
   final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return InkWell(
+      onTap: onOpen,
       onLongPress: () => _confirmRemove(context),
       borderRadius: _cornerRadius,
       child: Column(

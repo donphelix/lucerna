@@ -8,6 +8,7 @@ import 'package:lucerna/providers.dart';
 import 'package:lucerna/services/file_book_storage.dart';
 
 import '../support/epub_builder.dart';
+import '../support/fake_book_content_server.dart';
 import '../support/fake_book_file_picker.dart';
 import '../support/in_memory_book_repository.dart';
 
@@ -28,6 +29,7 @@ void main() {
         bookStorageProvider.overrideWithValue(FileBookStorage(booksDirectory)),
         bookRepositoryProvider.overrideWithValue(books),
         bookFilePickerProvider.overrideWithValue(filePicker),
+        bookServerProvider.overrideWithValue(FakeBookContentServer()),
       ],
     );
   });

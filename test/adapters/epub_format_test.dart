@@ -6,9 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucerna/adapters/epub_format.dart';
 
 import '../support/epub_builder.dart';
+import '../support/fake_book_content_server.dart';
+import '../support/recording_book_storage.dart';
 
 void main() {
-  const epubFormat = EpubFormat();
+  final epubFormat = EpubFormat(
+    RecordingBookStorage(),
+    FakeBookContentServer(),
+  );
 
   Uint8List localHeaderWithExtraField() {
     final fileName = ascii.encode('mimetype');

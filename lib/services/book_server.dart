@@ -5,11 +5,12 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as path;
 
+import '../interfaces/book_content_server.dart';
 import 'chapter_document.dart';
 import 'content_types.dart';
 import 'reader_assets.dart';
 
-class BookServer {
+class BookServer implements BookContentServer {
   BookServer._(this._booksDirectory, this._readerAssets);
 
   static const _anyFreePort = 0;
@@ -37,14 +38,17 @@ class BookServer {
 
   int get port => _port;
 
+  @override
   Uri get origin => Uri(
     scheme: 'http',
     host: InternetAddress.loopbackIPv4.address,
     port: port,
   );
 
+  @override
   Uri bookUri(String bookId) => origin.replace(path: '/$bookId/');
 
+  @override
   Stream<void> get portChanges => _portChanges.stream;
 
   Future<void> ensureRunning() async {

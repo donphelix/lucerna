@@ -5,6 +5,7 @@ import '../controllers/library_controller.dart';
 import '../models/book.dart';
 import '../models/book_import_exception.dart';
 import '../models/book_import_result.dart';
+import 'reader_screen.dart';
 import 'widgets/book_card.dart';
 import 'widgets/empty_state.dart';
 
@@ -96,7 +97,13 @@ class _BookGrid extends StatelessWidget {
     itemCount: books.length,
     itemBuilder: (context, bookIndex) {
       final book = books[bookIndex];
-      return BookCard(book: book, onRemove: () => onRemove(book));
+      return BookCard(
+        book: book,
+        onOpen: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => ReaderScreen(book: book)),
+        ),
+        onRemove: () => onRemove(book),
+      );
     },
   );
 }

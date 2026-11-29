@@ -25,6 +25,18 @@ class EpubManifest {
   final List<int> chapterSizes;
   final List<TableOfContentsEntry> tableOfContents;
 
+  int get lastChapterIndex => chapterPaths.length - 1;
+
+  double bookProgressionAt(int chapterIndex, double chapterProgression) {
+    final totalSize = _sumOf(chapterSizes);
+    final sizeBeforeChapter = _sumOf(chapterSizes.take(chapterIndex));
+    final readSizeInChapter = chapterProgression * chapterSizes[chapterIndex];
+    return (sizeBeforeChapter + readSizeInChapter) / totalSize;
+  }
+
+  static int _sumOf(Iterable<int> sizes) =>
+      sizes.fold(0, (runningTotal, size) => runningTotal + size);
+
   static Future<EpubManifest> load(Directory bookDirectory) async {
     final json = jsonDecode(
       await _fileIn(bookDirectory).readAsString(),

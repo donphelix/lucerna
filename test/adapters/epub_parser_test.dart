@@ -8,6 +8,8 @@ import 'package:lucerna/adapters/epub_parser.dart';
 import 'package:path/path.dart' as path;
 
 import '../support/epub_builder.dart';
+import '../support/fake_book_content_server.dart';
+import '../support/recording_book_storage.dart';
 
 void main() {
   const parser = EpubParser();
@@ -169,7 +171,13 @@ void main() {
       test(path.basename(fixtureFile.path), () async {
         final fileBytes = await fixtureFile.readAsBytes();
 
-        expect(const EpubFormat().canOpen(fileBytes), isTrue);
+        expect(
+          EpubFormat(
+            RecordingBookStorage(),
+            FakeBookContentServer(),
+          ).canOpen(fileBytes),
+          isTrue,
+        );
         final metadata = await parser.parse(fileBytes, bookDirectory);
         final manifest = await parsedManifest();
 

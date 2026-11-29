@@ -9,6 +9,7 @@ import 'package:lucerna/services/book_importer.dart';
 import 'package:lucerna/services/file_book_storage.dart';
 
 import '../support/epub_builder.dart';
+import '../support/fake_book_content_server.dart';
 import '../support/in_memory_book_repository.dart';
 
 void main() {
@@ -20,9 +21,10 @@ void main() {
   setUp(() async {
     booksDirectory = await Directory.systemTemp.createTemp('lucerna_import_');
     books = InMemoryBookRepository();
+    final storage = FileBookStorage(booksDirectory);
     importer = BookImporter(
-      const FormatRegistry([EpubFormat()]),
-      FileBookStorage(booksDirectory),
+      FormatRegistry([EpubFormat(storage, FakeBookContentServer())]),
+      storage,
       books,
       clock: () => importedAt,
     );

@@ -1,0 +1,164 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../controllers/reader_controller.dart';
+import '../controllers/reader_state.dart';
+import '../interfaces/reader_adapter.dart';
+import '../models/book.dart';
+import 'widgets/table_of_contents_sheet.dart';
+
+class ReaderScreen extends ConsumerWidget {
+  const ReaderScreen({super.key, required this.book});
+
+  static const contentsTooltip = 'Contents';
+  static const openFailedMessage = 'Could not open this book.';
+
+  static const _swipeVelocityThreshold = 200.0;
+  static const _percent = 100;
+  static const _progressLabelSpacing = 12.0;
+
+  final Book book;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final readerState = ref.watch(readerControllerProvider(book));
+    final controller = ref.read(readerControllerProvider(book).notifier);
+    final areBarsVisible =
+        readerState.isMenuVisible || readerState.adapter == null;
+
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.arrowRight):
+            controller.nextPage,
+        const SingleActivator(LogicalKeyboardKey.arrowLeft):
+            controller.previousPage,
+      },
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
+          extendBodyBehindAppBar: true,
+          extendBody: true,
+          appBar: areBarsVisible
+              ? _ReaderTopBar(
+                  title: book.title,
+                  readerState: readerState,
+                  onChapterSelected: controller.goToChapter,
+                )
+              : null,
+          bottomNavigationBar: readerState.isMenuVisible
+              ? _ReaderProgressBar(bookProgression: readerState.bookProgression)
+              : null,
+          body: Padding(
+            padding: MediaQuery.paddingOf(context),
+            child: switch (readerState) {
+              ReaderState(openFailure: final _?) => const Center(
+                child: Text(openFailedMessage),
+              ),
+              ReaderState(adapter: final adapter?) => _PageWithTapZones(
+                adapter: adapter,
+                controller: controller,
+              ),
+              _ => const Center(child: CircularProgressIndicator()),
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReaderTopBar extends StatelessWidget implements PreferredSizeWidget {
+  const _ReaderTopBar({
+    required this.title,
+    required this.readerState,
+    required this.onChapterSelected,
+  });
+
+  final String title;
+  final ReaderState readerState;
+  final ValueChanged<int> onChapterSelected;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+  @override
+  Widget build(BuildContext context) => AppBar(
+    title: Text(title),
+    actions: [
+      if (readerState.tableOfContents.isNotEmpty)
+        IconButton(
+          icon: const Icon(Icons.list),
+          tooltip: ReaderScreen.contentsTooltip,
+          onPressed: () => TableOfContentsSheet.show(
+            context,
+            entries: readerState.tableOfContents,
+            onChapterSelected: onChapterSelected,
+          ),
+        ),
+    ],
+  );
+}
+
+class _ReaderProgressBar extends StatelessWidget {
+  const _ReaderProgressBar({required this.bookProgression});
+
+  final double bookProgression;
+
+  @override
+  Widget build(BuildContext context) => BottomAppBar(
+    child: Row(
+      spacing: ReaderScreen._progressLabelSpacing,
+      children: [
+        Expanded(child: LinearProgressIndicator(value: bookProgression)),
+        Text('${(bookProgression * ReaderScreen._percent).round()}%'),
+      ],
+    ),
+  );
+}
+
+class _PageWithTapZones extends StatelessWidget {
+  const _PageWithTapZones({required this.adapter, required this.controller});
+
+  final ReaderAdapter adapter;
+  final ReaderController controller;
+
+  void _turnPageOnSwipe(DragEndDetails swipe) {
+    final swipeVelocity = swipe.primaryVelocity ?? 0;
+    if (swipeVelocity < -ReaderScreen._swipeVelocityThreshold) {
+      controller.nextPage();
+    } else if (swipeVelocity > ReaderScreen._swipeVelocityThreshold) {
+      controller.previousPage();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Positioned.fill(child: adapter.buildView()),
+      Positioned.fill(
+        child: GestureDetector(
+          onHorizontalDragEnd: _turnPageOnSwipe,
+          child: Row(
+            children: [
+              _TapZone(onTap: controller.previousPage),
+              _TapZone(onTap: controller.toggleMenu),
+              _TapZone(onTap: controller.nextPage),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _TapZone extends StatelessWidget {
+  const _TapZone({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap),
+  );
+}
