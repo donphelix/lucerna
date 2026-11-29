@@ -1,0 +1,70 @@
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:path/path.dart' as path;
+
+import '../interfaces/book_parser.dart';
+import '../models/book_metadata.dart';
+import 'epub_archive_extractor.dart';
+import 'epub_content.dart';
+import 'epub_manifest.dart';
+import 'epub_package_document.dart';
+import 'epub_table_of_contents_reader.dart';
+
+class EpubParser implements BookParser {
+  const EpubParser();
+
+  static const _smallestCountedChapterSize = 1;
+
+  @override
+  Future<BookMetadata> parse(
+    Uint8List fileBytes,
+    Directory bookDirectory,
+  ) async {
+    final content = EpubContent(
+      Directory(path.join(bookDirectory.path, EpubManifest.contentFolderName)),
+    );
+    await EpubArchiveExtractor.extract(fileBytes, content.directory);
+
+    final package = await EpubPackageDocument.read(content);
+    final chapterPaths = package.chapterPaths;
+    if (chapterPaths.isEmpty) {
+      throw const FormatException('This EPUB has no readable chapters.');
+    }
+
+    await EpubManifest(
+      chapterPaths: chapterPaths,
+      chapterSizes: [
+        for (final chapterPath in chapterPaths)
+          await _sizeForProgress(content, chapterPath),
+      ],
+      tableOfContents: await EpubTableOfContentsReader(content)
+          .readOrEmptyWhenBroken(package, chapterPaths),
+    ).save(bookDirectory);
+
+    return BookMetadata(
+      title: package.title,
+      author: package.author,
+      coverPath: await _existingCoverPath(content, package.coverImagePath),
+    );
+  }
+
+  static Future<int> _sizeForProgress(
+    EpubContent content,
+    String chapterPath,
+  ) async {
+    final chapterFile = content.fileAt(chapterPath);
+    if (!await chapterFile.exists()) return _smallestCountedChapterSize;
+    return max(_smallestCountedChapterSize, await chapterFile.length());
+  }
+
+  static Future<String?> _existingCoverPath(
+    EpubContent content,
+    String? coverImagePath,
+  ) async {
+    if (coverImagePath == null) return null;
+    final coverFile = content.fileAt(coverImagePath);
+    return await coverFile.exists() ? coverFile.path : null;
+  }
+}

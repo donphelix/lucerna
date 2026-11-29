@@ -1,0 +1,61 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import '../interfaces/book_parser.dart';
+import '../interfaces/format_support.dart';
+import 'epub_parser.dart';
+
+class EpubFormat implements FormatSupport {
+  const EpubFormat();
+
+  static const id = 'epub';
+
+  static const _zipSignature = [0x50, 0x4B, 0x03, 0x04];
+  static const _localFileHeaderLength = 30;
+  static const _fileNameLengthOffset = 26;
+  static const _extraFieldLengthOffset = 28;
+  static const _mimeTypeEntryName = 'mimetype';
+  static const _epubMimeType = 'application/epub+zip';
+
+  @override
+  String get formatId => id;
+
+  @override
+  List<String> get fileExtensions => const [id];
+
+  @override
+  bool canOpen(Uint8List fileBytes) {
+    if (!_startsWithZipSignature(fileBytes)) return false;
+    final fileNameLength = _readUint16(fileBytes, _fileNameLengthOffset);
+    final extraFieldLength = _readUint16(fileBytes, _extraFieldLengthOffset);
+    final entryDataOffset =
+        _localFileHeaderLength + fileNameLength + extraFieldLength;
+    return fileNameLength == _mimeTypeEntryName.length &&
+        _asciiAt(fileBytes, _localFileHeaderLength, fileNameLength) ==
+            _mimeTypeEntryName &&
+        _asciiAt(fileBytes, entryDataOffset, _epubMimeType.length) ==
+            _epubMimeType;
+  }
+
+  @override
+  BookParser createParser() => const EpubParser();
+
+  static bool _startsWithZipSignature(Uint8List fileBytes) {
+    if (fileBytes.length < _localFileHeaderLength) return false;
+    for (var index = 0; index < _zipSignature.length; index++) {
+      if (fileBytes[index] != _zipSignature[index]) return false;
+    }
+    return true;
+  }
+
+  static int _readUint16(Uint8List fileBytes, int offset) =>
+      ByteData.sublistView(fileBytes).getUint16(offset, Endian.little);
+
+  static String? _asciiAt(Uint8List fileBytes, int offset, int length) {
+    if (fileBytes.length < offset + length) return null;
+    return ascii.decode(
+      fileBytes.sublist(offset, offset + length),
+      allowInvalid: true,
+    );
+  }
+}

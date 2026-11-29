@@ -5,7 +5,7 @@ class EmptyState extends StatelessWidget {
     super.key,
     required this.icon,
     required this.message,
-    required this.hint,
+    this.hint,
   });
 
   static const _iconSize = 64.0;
@@ -14,7 +14,7 @@ class EmptyState extends StatelessWidget {
 
   final IconData icon;
   final String message;
-  final String hint;
+  final String? hint;
 
   @override
   Widget build(BuildContext context) {
@@ -28,11 +28,12 @@ class EmptyState extends StatelessWidget {
           children: [
             Icon(icon, size: _iconSize, color: theme.colorScheme.outline),
             Text(message, style: theme.textTheme.titleMedium),
-            Text(
-              hint,
-              style: theme.textTheme.bodyMedium,
-              textAlign: TextAlign.center,
-            ),
+            if (hint case final hint?)
+              Text(
+                hint,
+                style: theme.textTheme.bodyMedium,
+                textAlign: TextAlign.center,
+              ),
           ],
         ),
       ),

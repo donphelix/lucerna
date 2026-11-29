@@ -1,21 +1,37 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucerna/providers.dart';
 import 'package:lucerna/views/library_screen.dart';
 import 'package:lucerna/views/lucerna_app.dart';
 import 'package:lucerna/views/routine_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/in_memory_book_repository.dart';
+
 void main() {
   Finder visibleText(String text) => find.text(text, skipOffstage: true);
 
+  Future<void> pumpApp(WidgetTester tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          bookRepositoryProvider.overrideWithValue(InMemoryBookRepository()),
+        ],
+        child: const LucernaApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('opens on the empty library tab', (tester) async {
-    await tester.pumpWidget(const LucernaApp());
+    await pumpApp(tester);
 
     expect(visibleText(LibraryScreen.emptyMessage), findsOneWidget);
     expect(visibleText(RoutineScreen.emptyMessage), findsNothing);
   });
 
   testWidgets('switches between the library and routine tabs', (tester) async {
-    await tester.pumpWidget(const LucernaApp());
+    await pumpApp(tester);
 
     await tester.tap(
       find.widgetWithText(NavigationDestination, RoutineScreen.title),
