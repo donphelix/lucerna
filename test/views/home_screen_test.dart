@@ -1,0 +1,33 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lucerna/views/library_screen.dart';
+import 'package:lucerna/views/lucerna_app.dart';
+import 'package:lucerna/views/routine_screen.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  Finder visibleText(String text) => find.text(text, skipOffstage: true);
+
+  testWidgets('opens on the empty library tab', (tester) async {
+    await tester.pumpWidget(const LucernaApp());
+
+    expect(visibleText(LibraryScreen.emptyMessage), findsOneWidget);
+    expect(visibleText(RoutineScreen.emptyMessage), findsNothing);
+  });
+
+  testWidgets('switches between the library and routine tabs', (tester) async {
+    await tester.pumpWidget(const LucernaApp());
+
+    await tester.tap(
+      find.widgetWithText(NavigationDestination, RoutineScreen.title),
+    );
+    await tester.pumpAndSettle();
+    expect(visibleText(RoutineScreen.emptyMessage), findsOneWidget);
+    expect(visibleText(LibraryScreen.emptyMessage), findsNothing);
+
+    await tester.tap(
+      find.widgetWithText(NavigationDestination, LibraryScreen.title),
+    );
+    await tester.pumpAndSettle();
+    expect(visibleText(LibraryScreen.emptyMessage), findsOneWidget);
+  });
+}

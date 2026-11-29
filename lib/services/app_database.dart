@@ -1,0 +1,72 @@
+import 'package:sqflite/sqflite.dart';
+
+abstract final class AppDatabase {
+  static const fileName = 'lucerna.db';
+  static const schemaVersion = 1;
+
+  static const _enableForeignKeys = 'PRAGMA foreign_keys = ON';
+
+  static const _createBooksTable = '''
+    CREATE TABLE books (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      author TEXT NOT NULL,
+      format TEXT NOT NULL,
+      cover TEXT,
+      added_at INTEGER NOT NULL
+    )''';
+
+  static const _createLocatorsTable = '''
+    CREATE TABLE locators (
+      book_id TEXT PRIMARY KEY REFERENCES books(id) ON DELETE CASCADE,
+      chapter INTEGER NOT NULL,
+      progression REAL NOT NULL,
+      total REAL NOT NULL,
+      updated_at INTEGER NOT NULL
+    )''';
+
+  static const _createSessionsTableThatOutlivesDeletedBooks = '''
+    CREATE TABLE sessions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      book_id TEXT NOT NULL,
+      started_at INTEGER NOT NULL,
+      ended_at INTEGER NOT NULL
+    )''';
+
+  static const _createSessionsStartedAtIndex =
+      'CREATE INDEX sessions_started_at ON sessions(started_at)';
+
+  static const _createSettingsTable =
+      'CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)';
+
+  static const _schemaStatements = [
+    _createBooksTable,
+    _createLocatorsTable,
+    _createSessionsTableThatOutlivesDeletedBooks,
+    _createSessionsStartedAtIndex,
+    _createSettingsTable,
+  ];
+
+  static Future<Database> open(
+    DatabaseFactory databaseFactory,
+    String databasePath,
+  ) => databaseFactory.openDatabase(
+    databasePath,
+    options: OpenDatabaseOptions(
+      version: schemaVersion,
+      onConfigure: _configure,
+      onCreate: _createSchema,
+    ),
+  );
+
+  static Future<void> _configure(Database database) =>
+      database.execute(_enableForeignKeys);
+
+  static Future<void> _createSchema(Database database, int version) async {
+    final batch = database.batch();
+    for (final statement in _schemaStatements) {
+      batch.execute(statement);
+    }
+    await batch.commit(noResult: true);
+  }
+}

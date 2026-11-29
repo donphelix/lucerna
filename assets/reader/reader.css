@@ -1,0 +1,37 @@
+:root {
+  --reader-background: #ffffff;
+  --reader-text: #1a1a1a;
+  --font-scale: 1;
+  --page-margin: 24px;
+  --page-vertical-padding: 32px;
+}
+
+html {
+  height: 100vh !important;
+  overflow: hidden !important;
+  background: var(--reader-background) !important;
+  font-size: calc(100% * var(--font-scale)) !important;
+  -webkit-text-size-adjust: none;
+}
+
+body {
+  height: 100vh !important;
+  margin: 0 !important;
+  padding: var(--page-vertical-padding) var(--page-margin) !important;
+  box-sizing: border-box !important;
+  column-width: calc(100vw - 2 * var(--page-margin)) !important;
+  column-gap: calc(2 * var(--page-margin)) !important;
+  column-fill: auto !important;
+  overflow-wrap: break-word;
+}
+
+body, body * {
+  color: var(--reader-text) !important;
+  background-color: transparent !important;
+}
+
+img, svg, video {
+  max-width: 100% !important;
+  max-height: calc(100vh - 2 * var(--page-vertical-padding)) !important;
+  object-fit: contain;
+}
