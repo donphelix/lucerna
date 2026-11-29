@@ -6,6 +6,7 @@ import 'package:lucerna/views/library_screen.dart';
 import 'package:lucerna/views/widgets/book_card.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/in_memory_progress_repository.dart';
 import '../support/in_memory_book_repository.dart';
 import '../support/recording_book_storage.dart';
 
@@ -33,6 +34,9 @@ void main() {
         overrides: [
           bookRepositoryProvider.overrideWithValue(books),
           bookStorageProvider.overrideWithValue(storage),
+          progressRepositoryProvider.overrideWithValue(
+            InMemoryProgressRepository(),
+          ),
         ],
         child: const MaterialApp(home: LibraryScreen()),
       ),

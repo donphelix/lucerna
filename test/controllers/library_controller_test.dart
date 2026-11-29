@@ -3,10 +3,13 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucerna/controllers/library_controller.dart';
+import 'package:lucerna/models/locator.dart';
 import 'package:lucerna/models/picked_file.dart';
+import 'package:lucerna/models/reader_event.dart';
 import 'package:lucerna/providers.dart';
 import 'package:lucerna/services/file_book_storage.dart';
 
+import '../support/in_memory_progress_repository.dart';
 import '../support/epub_builder.dart';
 import '../support/fake_book_content_server.dart';
 import '../support/fake_book_file_picker.dart';
@@ -16,11 +19,13 @@ void main() {
   late Directory booksDirectory;
   late InMemoryBookRepository books;
   late FakeBookFilePicker filePicker;
+  late InMemoryProgressRepository progress;
   late ProviderContainer container;
 
   setUp(() async {
     booksDirectory = await Directory.systemTemp.createTemp('lucerna_library_');
     books = InMemoryBookRepository();
+    progress = InMemoryProgressRepository();
     filePicker = FakeBookFilePicker(
       PickedFile(name: 'walden.epub', bytes: const EpubBuilder().build()),
     );
@@ -30,6 +35,7 @@ void main() {
         bookRepositoryProvider.overrideWithValue(books),
         bookFilePickerProvider.overrideWithValue(filePicker),
         bookServerProvider.overrideWithValue(FakeBookContentServer()),
+        progressRepositoryProvider.overrideWithValue(progress),
       ],
     );
   });
@@ -74,4 +80,31 @@ void main() {
     expect(await libraryTitles(), isEmpty);
     expect(booksDirectory.listSync(), isEmpty);
   });
+
+  test(
+    'reloads the library once the position of a closed book is saved',
+    () async {
+      final importResult = await controller().importFromDevice();
+      final bookId = importResult!.book.id;
+      await libraryTitles();
+
+      container
+          .read(readerEventsProvider)
+          .emit(
+            PositionChanged(
+              Locator(
+                bookId: bookId,
+                chapterIndex: 2,
+                chapterProgression: 0.5,
+                bookProgression: 0.45,
+              ),
+            ),
+          );
+      container.read(readerEventsProvider).emit(BookClosed(bookId));
+      await pumpEventQueue();
+
+      expect(progress.savedLocators.single.bookProgression, 0.45);
+      expect(container.read(libraryControllerProvider).isLoading, isTrue);
+    },
+  );
 }

@@ -5,11 +5,15 @@ import 'package:lucerna/controllers/reader_controller.dart';
 import 'package:lucerna/models/book.dart';
 import 'package:lucerna/models/locator.dart';
 import 'package:lucerna/models/reader_event.dart';
+import 'package:lucerna/models/reader_settings.dart';
+import 'package:lucerna/models/reader_theme.dart';
 import 'package:lucerna/models/table_of_contents_entry.dart';
 import 'package:lucerna/providers.dart';
 
 import '../support/fake_format_support.dart';
 import '../support/fake_reader_adapter.dart';
+import '../support/in_memory_progress_repository.dart';
+import '../support/in_memory_settings_repository.dart';
 
 void main() {
   final book = Book(
@@ -29,6 +33,8 @@ void main() {
   late FakeReaderAdapter adapter;
   late ProviderContainer container;
   late List<ReaderEvent> readerEvents;
+  late InMemoryProgressRepository progress;
+  late InMemorySettingsRepository settings;
 
   ProviderContainer containerFor(FakeReaderAdapter readerAdapter) {
     final providerContainer = ProviderContainer(
@@ -36,6 +42,8 @@ void main() {
         formatRegistryProvider.overrideWithValue(
           FormatRegistry([FakeFormatSupport(readerAdapter)]),
         ),
+        progressRepositoryProvider.overrideWithValue(progress),
+        settingsRepositoryProvider.overrideWithValue(settings),
       ],
     );
     providerContainer
@@ -47,6 +55,8 @@ void main() {
 
   setUp(() {
     readerEvents = [];
+    progress = InMemoryProgressRepository();
+    settings = InMemorySettingsRepository();
     adapter = FakeReaderAdapter(
       tableOfContents: const [
         TableOfContentsEntry(title: 'Economy', chapterIndex: 1),
@@ -149,6 +159,40 @@ void main() {
     expect(readerState.isOpening, isFalse);
     expect(failingAdapter.isClosed, isTrue);
     expect(readerEvents, isEmpty);
+  });
+
+  test('opens at the saved position with the saved display settings', () async {
+    progress.locatorsByBookId[book.id] = locator;
+    settings.storedReaderSettings = const ReaderSettings(
+      theme: ReaderTheme.sepia,
+      fontScale: 1.4,
+    );
+
+    await openReader();
+
+    final readerState = container.read(readerControllerProvider(book));
+    expect(adapter.openedAt, same(locator));
+    expect(adapter.appliedSettings.single.theme, ReaderTheme.sepia);
+    expect(readerState.settings.fontScale, 1.4);
+    expect(readerState.bookProgression, 0.3);
+    expect(readerState.canRestyle, isTrue);
+  });
+
+  test('applies and remembers new display settings', () async {
+    await openReader();
+    const darkSettings = ReaderSettings(
+      theme: ReaderTheme.dark,
+      fontScale: 1.2,
+    );
+
+    await controller().updateSettings(darkSettings);
+
+    expect(adapter.appliedSettings.last, same(darkSettings));
+    expect(settings.storedReaderSettings, same(darkSettings));
+    expect(
+      container.read(readerControllerProvider(book)).settings,
+      same(darkSettings),
+    );
   });
 }
 

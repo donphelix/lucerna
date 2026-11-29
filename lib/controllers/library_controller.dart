@@ -9,7 +9,14 @@ final libraryControllerProvider =
 
 class LibraryController extends AsyncNotifier<List<Book>> {
   @override
-  Future<List<Book>> build() => ref.watch(bookRepositoryProvider).getAll();
+  Future<List<Book>> build() {
+    final closedBookSubscription = ref
+        .watch(progressSaverProvider)
+        .bookIdsSavedOnClose
+        .listen((_) => ref.invalidateSelf());
+    ref.onDispose(closedBookSubscription.cancel);
+    return ref.watch(bookRepositoryProvider).getAll();
+  }
 
   Future<BookImportResult?> importFromDevice() async {
     final pickedFile = await ref

@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../interfaces/has_table_of_contents.dart';
 import '../interfaces/reader_adapter.dart';
+import '../interfaces/restylable.dart';
 import '../models/book.dart';
 import '../models/locator.dart';
 import '../models/reader_event.dart';
+import '../models/reader_settings.dart';
 import '../providers.dart';
 import '../services/reader_events.dart';
 import 'reader_state.dart';
@@ -45,14 +47,31 @@ class ReaderController extends Notifier<ReaderState> {
     state = state.copyWith(isMenuVisible: false);
   }
 
+  Future<void> updateSettings(ReaderSettings settings) async {
+    state = state.copyWith(settings: settings);
+    if (_adapter case final Restylable restylableBook) {
+      await restylableBook.applySettings(settings);
+    }
+    await ref.read(settingsRepositoryProvider).saveReaderSettings(settings);
+  }
+
   Future<void> _open() async {
+    final settingsRepository = ref.read(settingsRepositoryProvider);
+    final progressRepository = ref.read(progressRepositoryProvider);
     ReaderAdapter? openingAdapter;
+    ReaderSettings settings;
+    Locator? savedLocator;
     try {
       openingAdapter = ref
           .read(formatRegistryProvider)
           .byFormatId(book.formatId)
           .createAdapter();
-      await openingAdapter.open(book);
+      settings = await settingsRepository.readerSettings();
+      savedLocator = await progressRepository.findByBookId(book.id);
+      if (openingAdapter case final Restylable restylableBook) {
+        await restylableBook.applySettings(settings);
+      }
+      await openingAdapter.open(book, startAt: savedLocator);
     } on Exception catch (openFailure) {
       await openingAdapter?.close();
       if (ref.mounted) state = state.copyWith(openFailure: openFailure);
@@ -67,7 +86,11 @@ class ReaderController extends Notifier<ReaderState> {
       _onPositionChanged,
     );
     _readerEvents.emit(BookOpened(book.id));
-    state = state.copyWith(adapter: openingAdapter);
+    state = state.copyWith(
+      adapter: openingAdapter,
+      settings: settings,
+      bookProgression: savedLocator?.bookProgression,
+    );
   }
 
   void _onPositionChanged(Locator locator) {

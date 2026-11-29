@@ -6,6 +6,7 @@ import 'package:lucerna/views/lucerna_app.dart';
 import 'package:lucerna/views/routine_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/in_memory_progress_repository.dart';
 import '../support/in_memory_book_repository.dart';
 
 void main() {
@@ -16,6 +17,9 @@ void main() {
       ProviderScope(
         overrides: [
           bookRepositoryProvider.overrideWithValue(InMemoryBookRepository()),
+          progressRepositoryProvider.overrideWithValue(
+            InMemoryProgressRepository(),
+          ),
         ],
         child: const LucernaApp(),
       ),

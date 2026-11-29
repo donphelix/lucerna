@@ -7,9 +7,14 @@ import 'interfaces/book_content_server.dart';
 import 'interfaces/book_file_picker.dart';
 import 'interfaces/book_repository.dart';
 import 'interfaces/book_storage.dart';
+import 'interfaces/progress_repository.dart';
+import 'interfaces/settings_repository.dart';
 import 'repositories/local_book_repository.dart';
+import 'repositories/local_progress_repository.dart';
+import 'repositories/local_settings_repository.dart';
 import 'services/book_importer.dart';
 import 'services/device_file_picker.dart';
+import 'services/progress_saver.dart';
 import 'services/reader_events.dart';
 
 final databaseProvider = Provider<Database>(
@@ -53,6 +58,23 @@ final readerEventsProvider = Provider<ReaderEvents>((ref) {
   final readerEvents = ReaderEvents();
   ref.onDispose(readerEvents.dispose);
   return readerEvents;
+});
+
+final progressRepositoryProvider = Provider<ProgressRepository>(
+  (ref) => LocalProgressRepository(ref.watch(databaseProvider)),
+);
+
+final settingsRepositoryProvider = Provider<SettingsRepository>(
+  (ref) => LocalSettingsRepository(ref.watch(databaseProvider)),
+);
+
+final progressSaverProvider = Provider<ProgressSaver>((ref) {
+  final progressSaver = ProgressSaver(
+    ref.watch(readerEventsProvider).stream,
+    ref.watch(progressRepositoryProvider),
+  );
+  ref.onDispose(progressSaver.dispose);
+  return progressSaver;
 });
 
 class _MissingStartupOverrideError extends Error {

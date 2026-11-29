@@ -6,12 +6,15 @@ import '../controllers/reader_controller.dart';
 import '../controllers/reader_state.dart';
 import '../interfaces/reader_adapter.dart';
 import '../models/book.dart';
+import '../models/reader_settings.dart';
+import 'widgets/reader_display_sheet.dart';
 import 'widgets/table_of_contents_sheet.dart';
 
 class ReaderScreen extends ConsumerWidget {
   const ReaderScreen({super.key, required this.book});
 
   static const contentsTooltip = 'Contents';
+  static const displayTooltip = 'Display';
   static const openFailedMessage = 'Could not open this book.';
 
   static const _swipeVelocityThreshold = 200.0;
@@ -37,6 +40,9 @@ class ReaderScreen extends ConsumerWidget {
       child: Focus(
         autofocus: true,
         child: Scaffold(
+          backgroundColor: Color(
+            readerState.settings.theme.backgroundColorValue,
+          ),
           extendBodyBehindAppBar: true,
           extendBody: true,
           appBar: areBarsVisible
@@ -44,6 +50,7 @@ class ReaderScreen extends ConsumerWidget {
                   title: book.title,
                   readerState: readerState,
                   onChapterSelected: controller.goToChapter,
+                  onSettingsChanged: controller.updateSettings,
                 )
               : null,
           bottomNavigationBar: readerState.isMenuVisible
@@ -73,11 +80,13 @@ class _ReaderTopBar extends StatelessWidget implements PreferredSizeWidget {
     required this.title,
     required this.readerState,
     required this.onChapterSelected,
+    required this.onSettingsChanged,
   });
 
   final String title;
   final ReaderState readerState;
   final ValueChanged<int> onChapterSelected;
+  final ValueChanged<ReaderSettings> onSettingsChanged;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -94,6 +103,16 @@ class _ReaderTopBar extends StatelessWidget implements PreferredSizeWidget {
             context,
             entries: readerState.tableOfContents,
             onChapterSelected: onChapterSelected,
+          ),
+        ),
+      if (readerState.canRestyle)
+        IconButton(
+          icon: const Icon(Icons.text_fields),
+          tooltip: ReaderScreen.displayTooltip,
+          onPressed: () => ReaderDisplaySheet.show(
+            context,
+            initialSettings: readerState.settings,
+            onSettingsChanged: onSettingsChanged,
           ),
         ),
     ],
