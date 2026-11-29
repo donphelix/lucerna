@@ -1,5 +1,5 @@
-import 'package:lucerna/interfaces/settings_repository.dart';
-import 'package:lucerna/models/reader_settings.dart';
+import 'package:lucerna/core/settings/reader_settings.dart';
+import 'package:lucerna/core/settings/settings_repository.dart';
 
 class InMemorySettingsRepository implements SettingsRepository {
   InMemorySettingsRepository({

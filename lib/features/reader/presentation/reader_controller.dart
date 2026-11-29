@@ -1,0 +1,110 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:lucerna/core/books/book.dart';
+import 'package:lucerna/core/core_providers.dart';
+import 'package:lucerna/core/settings/reader_settings.dart';
+import 'package:lucerna/features/reader/data/reader_events.dart';
+import 'package:lucerna/features/reader/domain/reader_event.dart';
+import 'package:lucerna/features/reader/presentation/reader_state.dart';
+import 'package:lucerna/features/reader/reader_providers.dart';
+import 'package:lucerna/formats/format_providers.dart';
+import 'package:lucerna/formats/has_table_of_contents.dart';
+import 'package:lucerna/formats/locator.dart';
+import 'package:lucerna/formats/reader_adapter.dart';
+import 'package:lucerna/formats/restylable.dart';
+
+final readerControllerProvider = NotifierProvider.autoDispose
+    .family<ReaderController, ReaderState, Book>(ReaderController.new);
+
+class ReaderController extends Notifier<ReaderState> {
+  ReaderController(this.book);
+
+  final Book book;
+
+  late ReaderEvents _readerEvents;
+  ReaderAdapter? _adapter;
+  StreamSubscription<Locator>? _positionSubscription;
+
+  @override
+  ReaderState build() {
+    _readerEvents = ref.read(readerEventsProvider);
+    ref.onDispose(_release);
+    unawaited(_open());
+    return const ReaderState();
+  }
+
+  void nextPage() => unawaited(_adapter?.nextPage());
+
+  void previousPage() => unawaited(_adapter?.previousPage());
+
+  void toggleMenu() =>
+      state = state.copyWith(isMenuVisible: !state.isMenuVisible);
+
+  void goToChapter(int chapterIndex) {
+    if (_adapter case final HasTableOfContents bookWithContents) {
+      unawaited(bookWithContents.goToChapter(chapterIndex));
+    }
+    state = state.copyWith(isMenuVisible: false);
+  }
+
+  Future<void> updateSettings(ReaderSettings settings) async {
+    state = state.copyWith(settings: settings);
+    if (_adapter case final Restylable restylableBook) {
+      await restylableBook.applySettings(settings);
+    }
+    await ref.read(settingsRepositoryProvider).saveReaderSettings(settings);
+  }
+
+  Future<void> _open() async {
+    final settingsRepository = ref.read(settingsRepositoryProvider);
+    final progressRepository = ref.read(progressRepositoryProvider);
+    ReaderAdapter? openingAdapter;
+    ReaderSettings settings;
+    Locator? savedLocator;
+    try {
+      openingAdapter = ref
+          .read(formatRegistryProvider)
+          .byFormatId(book.formatId)
+          .createAdapter();
+      settings = await settingsRepository.readerSettings();
+      savedLocator = await progressRepository.findByBookId(book.id);
+      if (openingAdapter case final Restylable restylableBook) {
+        await restylableBook.applySettings(settings);
+      }
+      await openingAdapter.open(book, startAt: savedLocator);
+    } on Exception catch (openFailure) {
+      await openingAdapter?.close();
+      if (ref.mounted) state = state.copyWith(openFailure: openFailure);
+      return;
+    }
+    if (!ref.mounted) {
+      await openingAdapter.close();
+      return;
+    }
+    _adapter = openingAdapter;
+    _positionSubscription = openingAdapter.positionChanges.listen(
+      _onPositionChanged,
+    );
+    _readerEvents.emit(BookOpened(book.id));
+    state = state.copyWith(
+      adapter: openingAdapter,
+      settings: settings,
+      bookProgression: savedLocator?.bookProgression,
+    );
+  }
+
+  void _onPositionChanged(Locator locator) {
+    state = state.copyWith(bookProgression: locator.bookProgression);
+    _readerEvents.emit(PositionChanged(locator));
+  }
+
+  void _release() {
+    unawaited(_positionSubscription?.cancel());
+    final adapter = _adapter;
+    if (adapter == null) return;
+    _readerEvents.emit(BookClosed(book.id));
+    unawaited(adapter.close());
+  }
+}

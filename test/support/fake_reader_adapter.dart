@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:lucerna/interfaces/has_table_of_contents.dart';
-import 'package:lucerna/interfaces/reader_adapter.dart';
-import 'package:lucerna/interfaces/restylable.dart';
-import 'package:lucerna/models/book.dart';
-import 'package:lucerna/models/locator.dart';
-import 'package:lucerna/models/reader_settings.dart';
-import 'package:lucerna/models/table_of_contents_entry.dart';
+import 'package:lucerna/core/books/book.dart';
+import 'package:lucerna/core/settings/reader_settings.dart';
+import 'package:lucerna/formats/has_table_of_contents.dart';
+import 'package:lucerna/formats/locator.dart';
+import 'package:lucerna/formats/reader_adapter.dart';
+import 'package:lucerna/formats/restylable.dart';
+import 'package:lucerna/formats/table_of_contents_entry.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FakeReaderAdapter

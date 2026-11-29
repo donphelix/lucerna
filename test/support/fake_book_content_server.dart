@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:lucerna/interfaces/book_content_server.dart';
+import 'package:lucerna/core/book_server/book_content_server.dart';
 
 class FakeBookContentServer implements BookContentServer {
   final portChangeController = StreamController<void>.broadcast();

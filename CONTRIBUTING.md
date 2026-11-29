@@ -31,30 +31,45 @@ flutter run
    - Keep files focused; one main public type per file.
 4. **SOLID and design patterns.**
    - Single Responsibility: each class has one reason to change.
-   - Open/Closed: add formats, sources and features as new classes registered in `providers.dart`, not by editing controllers.
+   - Open/Closed: add formats, sources and features as new classes registered in a `*_providers.dart` file (a new format in `formats/format_providers.dart`), not by editing controllers.
    - Liskov Substitution: every implementation honours its interface; never throw `UnimplementedError` from an interface method.
    - Interface Segregation: small interfaces, with optional capabilities as separate interfaces (`HasTableOfContents`, `Restylable`).
-   - Dependency Inversion: controllers depend on `lib/interfaces/`, never on concrete classes.
+   - Dependency Inversion: controllers depend on interfaces in `domain/`, `formats/` or `core/`, never on concrete classes.
    - Use a design pattern when it removes real repetition or coupling (Abstract Factory, Template Method, Facade, Observer and Strategy are already in use). Do not add patterns, base classes or generic abstractions speculatively.
 
 ## Architecture
 
-MVC with adapters, interfaces and repositories, wired with Riverpod.
+Feature-first, with layers inside each feature, wired with Riverpod.
 
-| Folder | Responsibility |
+```
+lib/
+  main.dart     Startup: opens the database, storage and book server
+  app/          The app shell: theme and home tabs
+  core/         Shared by everything: books, storage, database, settings, book server, common widgets
+  formats/      Pluggable book formats: contracts, registry and base adapter
+    epub/       Everything EPUB
+  features/
+    library/    Importing and managing books
+    reader/     Reading, position and display settings
+    routine/    Reading time, goal and streak
+```
+
+Each feature has the same layers:
+
+| Layer | Holds |
 |---|---|
-| `lib/models/` | Plain, immutable data classes |
-| `lib/interfaces/` | Abstract interfaces that controllers depend on |
-| `lib/adapters/` | Turn outside formats (EPUB, later PDF) into the app's interfaces |
-| `lib/repositories/` | Single source of truth for each kind of data |
-| `lib/services/` | Device resources and cross-cutting helpers |
-| `lib/controllers/` | Screen state and user actions (Riverpod notifiers) |
-| `lib/views/` | Screens and widgets |
-| `lib/providers.dart`, `lib/main.dart` | The only places that choose concrete implementations |
+| `domain/` | Plain, immutable models and the interfaces the feature depends on |
+| `data/` | Implementations: repositories, device services and observers |
+| `presentation/` | Controllers (Riverpod notifiers), screens and widgets |
+| `<feature>_providers.dart` | Chooses the concrete implementation for each interface |
 
-1. Views contain no logic. They watch state and call controller methods.
-2. Controllers never import widgets and never construct adapters, repositories or services; they get them from providers, typed by interfaces.
-3. The database is the source of truth.
+1. Dependencies point inward: `app` → `features` → `formats` → `core`. `core` imports nothing from the others, and `formats` imports nothing from `features` or `app`.
+2. A feature may use another feature only through its domain, its providers or its screens. Today `library` depends on `reader` to open books and to refresh after reading, `routine` depends on `reader` to hear reader events, and `reader` depends on no other feature.
+3. Views contain no logic. They watch state and call controller methods.
+4. Controllers never import widgets and never construct repositories or services; they get them from providers, typed by interfaces.
+5. Only the `*_providers.dart` files and `main.dart` choose concrete implementations.
+6. The database is the source of truth.
+7. Tests mirror the `lib/` layout; shared fakes live in `test/support/`.
 
 ## Testing
 

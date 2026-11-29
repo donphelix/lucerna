@@ -1,5 +1,5 @@
-import 'package:lucerna/interfaces/book_repository.dart';
-import 'package:lucerna/models/book.dart';
+import 'package:lucerna/core/books/book.dart';
+import 'package:lucerna/features/library/domain/book_repository.dart';
 
 class InMemoryBookRepository implements BookRepository {
   InMemoryBookRepository([List<Book> initialBooks = const []])

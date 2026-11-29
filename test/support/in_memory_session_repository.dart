@@ -1,5 +1,5 @@
-import 'package:lucerna/interfaces/session_repository.dart';
-import 'package:lucerna/models/reading_session.dart';
+import 'package:lucerna/features/routine/domain/reading_session.dart';
+import 'package:lucerna/features/routine/domain/session_repository.dart';
 
 class InMemorySessionRepository implements SessionRepository {
   InMemorySessionRepository([Map<DateTime, int> minutesByDay = const {}])

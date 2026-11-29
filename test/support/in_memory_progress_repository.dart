@@ -1,5 +1,5 @@
-import 'package:lucerna/interfaces/progress_repository.dart';
-import 'package:lucerna/models/locator.dart';
+import 'package:lucerna/features/reader/domain/progress_repository.dart';
+import 'package:lucerna/formats/locator.dart';
 
 class InMemoryProgressRepository implements ProgressRepository {
   InMemoryProgressRepository([Iterable<Locator> savedLocators = const []])

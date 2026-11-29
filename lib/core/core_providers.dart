@@ -1,0 +1,49 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucerna/core/book_server/book_content_server.dart';
+import 'package:lucerna/core/books/book_storage.dart';
+import 'package:lucerna/core/settings/local_settings_repository.dart';
+import 'package:lucerna/core/settings/settings_repository.dart';
+import 'package:sqflite/sqflite.dart';
+
+final databaseProvider = Provider<Database>(
+  (ref) => throw _MissingStartupOverrideError('databaseProvider'),
+);
+
+final bookStorageProvider = Provider<BookStorage>(
+  (ref) => throw _MissingStartupOverrideError('bookStorageProvider'),
+);
+
+final bookServerProvider = Provider<BookContentServer>(
+  (ref) => throw _MissingStartupOverrideError('bookServerProvider'),
+);
+
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+final appShownProvider = Provider<Stream<void>>((ref) {
+  final appShownEvents = StreamController<void>.broadcast();
+  final appLifecycleListener = AppLifecycleListener(
+    onShow: () => appShownEvents.add(null),
+  );
+  ref.onDispose(() {
+    appLifecycleListener.dispose();
+    unawaited(appShownEvents.close());
+  });
+  return appShownEvents.stream;
+});
+
+final settingsRepositoryProvider = Provider<SettingsRepository>(
+  (ref) => LocalSettingsRepository(ref.watch(databaseProvider)),
+);
+
+class _MissingStartupOverrideError extends Error {
+  _MissingStartupOverrideError(this.providerName);
+
+  final String providerName;
+
+  @override
+  String toString() =>
+      '$providerName is created at startup and must be overridden in main().';
+}

@@ -7,12 +7,12 @@ import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
-import 'providers.dart';
-import 'services/app_database.dart';
-import 'services/book_server.dart';
-import 'services/file_book_storage.dart';
-import 'services/reader_assets.dart';
-import 'views/lucerna_app.dart';
+import 'package:lucerna/app/lucerna_app.dart';
+import 'package:lucerna/core/book_server/book_server.dart';
+import 'package:lucerna/core/book_server/reader_assets.dart';
+import 'package:lucerna/core/books/file_book_storage.dart';
+import 'package:lucerna/core/core_providers.dart';
+import 'package:lucerna/core/database/app_database.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

@@ -1,0 +1,110 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lucerna/core/books/book.dart';
+import 'package:lucerna/core/books/file_book_storage.dart';
+import 'package:lucerna/core/database/app_database.dart';
+import 'package:lucerna/features/library/data/local_book_repository.dart';
+import 'package:path/path.dart' as path;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+void main() {
+  sqfliteFfiInit();
+
+  final booksDirectory = Directory('/library/books');
+  late Database database;
+  late LocalBookRepository repository;
+
+  Book bookNamed(
+    String bookId, {
+    required int addedAtMinute,
+    String? coverPath,
+  }) => Book(
+    id: bookId,
+    title: 'Title of $bookId',
+    author: 'Author of $bookId',
+    formatId: 'epub',
+    addedAt: DateTime.fromMillisecondsSinceEpoch(
+      addedAtMinute * Duration.millisecondsPerMinute,
+    ),
+    coverPath: coverPath,
+  );
+
+  setUp(() async {
+    database = await AppDatabase.open(databaseFactoryFfi, inMemoryDatabasePath);
+    repository = LocalBookRepository(database, FileBookStorage(booksDirectory));
+  });
+
+  tearDown(() => database.close());
+
+  test('stores a book and finds it again', () async {
+    final coverPath = path.join(
+      booksDirectory.path,
+      'walden',
+      'content',
+      'cover.png',
+    );
+    await repository.add(
+      bookNamed('walden', addedAtMinute: 1, coverPath: coverPath),
+    );
+
+    final storedBook = await repository.findById('walden');
+
+    expect(storedBook?.title, 'Title of walden');
+    expect(storedBook?.author, 'Author of walden');
+    expect(storedBook?.formatId, 'epub');
+    expect(
+      storedBook?.addedAt,
+      DateTime.fromMillisecondsSinceEpoch(Duration.millisecondsPerMinute),
+    );
+    expect(storedBook?.coverPath, coverPath);
+    expect(storedBook?.readingProgress, 0);
+  });
+
+  test('stores the cover path relative to the book folder', () async {
+    await repository.add(
+      bookNamed(
+        'walden',
+        addedAtMinute: 1,
+        coverPath: path.join(booksDirectory.path, 'walden', 'cover.png'),
+      ),
+    );
+
+    final rows = await database.query('books', columns: ['cover']);
+
+    expect(rows.single['cover'], 'cover.png');
+  });
+
+  test('returns nothing for an unknown book', () async {
+    expect(await repository.findById('missing'), isNull);
+  });
+
+  test(
+    'lists the most recently read or added books first, with their progress',
+    () async {
+      await repository.add(bookNamed('older', addedAtMinute: 1));
+      await repository.add(bookNamed('newer', addedAtMinute: 2));
+      await repository.add(bookNamed('read', addedAtMinute: 0));
+      await database.insert('locators', {
+        'book_id': 'read',
+        'chapter': 2,
+        'progression': 0.5,
+        'total': 0.4,
+        'updated_at': 3 * Duration.millisecondsPerMinute,
+      });
+
+      final books = await repository.getAll();
+
+      expect(books.map((book) => book.id), ['read', 'newer', 'older']);
+      expect(books.first.readingProgress, 0.4);
+    },
+  );
+
+  test('deletes a book', () async {
+    await repository.add(bookNamed('walden', addedAtMinute: 1));
+
+    await repository.delete('walden');
+
+    expect(await repository.getAll(), isEmpty);
+  });
+}
