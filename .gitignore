@@ -52,3 +52,6 @@ app.*.map.json
 
 # IDE AI assistant settings
 .ai/
+
+# Local assistant instructions
+CLAUDE.md
