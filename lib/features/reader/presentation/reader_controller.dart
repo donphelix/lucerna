@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/core_providers.dart';
+import 'package:lucerna/core/settings/reader_layout.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
 import 'package:lucerna/core/settings/reader_theme.dart';
 import 'package:lucerna/core/settings/reader_theme_schedule.dart';
@@ -26,6 +27,7 @@ class ReaderController extends Notifier<ReaderState> {
   ReaderController(this.book);
 
   static const _themeSchedule = ReaderThemeSchedule();
+  static const scrollingTouchWindow = Duration(seconds: 3);
 
   final Book book;
 
@@ -36,7 +38,8 @@ class ReaderController extends Notifier<ReaderState> {
   StreamSubscription<void>? _appShownSubscription;
   Timer? _themeChangeTimer;
   bool _isMenuShownForChapterEnd = false;
-  bool _isNextPositionAJump = false;
+  bool _hasRequestedPageTurn = false;
+  DateTime? _pageLastTouchedAt;
 
   @override
   ReaderState build() {
@@ -46,7 +49,12 @@ class ReaderController extends Notifier<ReaderState> {
     return const ReaderState();
   }
 
-  void nextPage() => unawaited(_adapter?.nextPage());
+  void nextPage() {
+    _hasRequestedPageTurn = true;
+    unawaited(_adapter?.nextPage());
+  }
+
+  void notePageTouched() => _pageLastTouchedAt = ref.read(clockProvider)();
 
   void previousPage() => unawaited(_adapter?.previousPage());
 
@@ -63,6 +71,7 @@ class ReaderController extends Notifier<ReaderState> {
   void nextChapter() {
     final isFinishingChapter = state.chapterPage?.isLastInChapter ?? false;
     if (isFinishingChapter) {
+      _hasRequestedPageTurn = true;
       _openChapter(state.chapterIndex + 1);
     } else {
       _jumpToChapter(state.chapterIndex + 1);
@@ -72,7 +81,7 @@ class ReaderController extends Notifier<ReaderState> {
   void previousChapter() => _jumpToChapter(state.chapterIndex - 1);
 
   void _jumpToChapter(int chapterIndex) {
-    _isNextPositionAJump = true;
+    _hasRequestedPageTurn = false;
     _openChapter(chapterIndex);
   }
 
@@ -87,7 +96,7 @@ class ReaderController extends Notifier<ReaderState> {
     state = state.copyWith(settings: settings, theme: theme);
     _scheduleThemeChange();
     if (_adapter case final Restylable restylableBook) {
-      _isNextPositionAJump = true;
+      _hasRequestedPageTurn = false;
       await restylableBook.applySettings(settings, theme);
     }
     await ref.read(settingsRepositoryProvider).saveReaderSettings(settings);
@@ -112,7 +121,7 @@ class ReaderController extends Notifier<ReaderState> {
     if (theme != state.theme) {
       state = state.copyWith(theme: theme);
       if (_adapter case final Restylable restylableBook) {
-        _isNextPositionAJump = true;
+        _hasRequestedPageTurn = false;
         unawaited(restylableBook.applySettings(state.settings, theme));
       }
     }
@@ -187,9 +196,21 @@ class ReaderController extends Notifier<ReaderState> {
       bookProgression: locator.bookProgression,
       chapterIndex: locator.chapterIndex,
     );
-    final isJump = _isNextPositionAJump;
-    _isNextPositionAJump = false;
-    _readerEvents.emit(PositionChanged(locator, isJump: isJump));
+    final isMovedByReading = _hasRequestedPageTurn || _isScrollingByTouch();
+    _hasRequestedPageTurn = false;
+    _readerEvents.emit(PositionChanged(locator, isJump: !isMovedByReading));
+  }
+
+  bool _isScrollingByTouch() {
+    final pageLastTouchedAt = _pageLastTouchedAt;
+    if (state.settings.layout != ReaderLayout.scrolled ||
+        pageLastTouchedAt == null) {
+      return false;
+    }
+    final timeSinceTouch = ref
+        .read(clockProvider)()
+        .difference(pageLastTouchedAt);
+    return timeSinceTouch <= scrollingTouchWindow;
   }
 
   void _release() {

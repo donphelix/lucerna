@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucerna/core/settings/reader_theme_choice.dart';
 import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/core_providers.dart';
+import 'package:lucerna/core/settings/reader_layout.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
 import 'package:lucerna/core/settings/reader_theme.dart';
 import 'package:lucerna/features/reader/domain/reader_event.dart';
@@ -226,6 +227,12 @@ void main() {
       return (readerEvents.last as PositionChanged).isJump;
     }
 
+    test('a position reported while the book opens is a jump', () async {
+      await openReader();
+
+      expect(await nextPositionIsJump(), isTrue);
+    });
+
     test('a page turn is not a jump', () async {
       await openReader();
       controller().nextPage();
@@ -235,10 +242,10 @@ void main() {
 
     test('opening a chapter from the contents is a jump', () async {
       await openReader();
+      controller().nextPage();
       controller().goToChapter(1);
 
       expect(await nextPositionIsJump(), isTrue);
-      expect(await nextPositionIsJump(), isFalse);
     });
 
     test('skipping to the next chapter mid-chapter is a jump', () async {
@@ -255,6 +262,38 @@ void main() {
       controller().nextChapter();
 
       expect(await nextPositionIsJump(), isFalse);
+    });
+
+    test('scrolling by touch is not a jump', () async {
+      settings.storedReaderSettings = const ReaderSettings(
+        layout: ReaderLayout.scrolled,
+      );
+      await openReader();
+      controller().notePageTouched();
+      now = now.add(const Duration(seconds: 1));
+
+      expect(await nextPositionIsJump(), isFalse);
+      expect(await nextPositionIsJump(), isFalse);
+    });
+
+    test('a scroll position long after the last touch is a jump', () async {
+      settings.storedReaderSettings = const ReaderSettings(
+        layout: ReaderLayout.scrolled,
+      );
+      await openReader();
+      controller().notePageTouched();
+      now = now.add(
+        ReaderController.scrollingTouchWindow + const Duration(seconds: 1),
+      );
+
+      expect(await nextPositionIsJump(), isTrue);
+    });
+
+    test('touching the page does not count in page mode', () async {
+      await openReader();
+      controller().notePageTouched();
+
+      expect(await nextPositionIsJump(), isTrue);
     });
 
     test('new display settings are a jump', () async {

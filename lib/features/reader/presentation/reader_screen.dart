@@ -263,20 +263,27 @@ class _PageWithTapZones extends StatelessWidget {
       controller.toggleMenu,
       controller.nextPage,
     ];
-    return Stack(
-      children: [
-        Positioned.fill(child: adapter.buildView()),
-        Positioned.fill(
-          child: switch (layout) {
-            ReaderLayout.paged => _PagedTapZones(
-              tapActions: tapActions,
-              onSwipeToNext: controller.nextPage,
-              onSwipeToPrevious: controller.previousPage,
-            ),
-            ReaderLayout.scrolled => _ScrollingTapZones(tapActions: tapActions),
-          },
-        ),
-      ],
+    return Listener(
+      onPointerDown: (_) => controller.notePageTouched(),
+      onPointerMove: (_) => controller.notePageTouched(),
+      onPointerUp: (_) => controller.notePageTouched(),
+      child: Stack(
+        children: [
+          Positioned.fill(child: adapter.buildView()),
+          Positioned.fill(
+            child: switch (layout) {
+              ReaderLayout.paged => _PagedTapZones(
+                tapActions: tapActions,
+                onSwipeToNext: controller.nextPage,
+                onSwipeToPrevious: controller.previousPage,
+              ),
+              ReaderLayout.scrolled => _ScrollingTapZones(
+                tapActions: tapActions,
+              ),
+            },
+          ),
+        ],
+      ),
     );
   }
 }
