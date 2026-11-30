@@ -8,7 +8,7 @@ A lightweight, open-source EPUB reader with a simple reading routine, built with
 
 - Import EPUB files from your device
 - Library with covers, titles, authors and reading progress
-- Paginated reader with light, sepia and dark themes, adjustable text size and a table of contents
+- Reader with page turning or scrolling, light, sepia and dark themes, a choice of fonts, adjustable text size, page numbers and a table of contents
 - Reading position saved automatically
 - Reading routine: daily goal, today's minutes, streak and the last 7 days
 

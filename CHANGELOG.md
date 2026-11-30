@@ -14,6 +14,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Reader: table of contents to jump to any chapter.
 - Reader: light, sepia and dark themes and adjustable text size, remembered between books.
 - Reader: reopening a book returns to the page you left.
+- Reader: choose the font: Serif, Sans or the book's original fonts. Serif is the default, so books stay readable on phones with an unusual system font.
+- Reader: choose between turning pages and scrolling through each chapter.
+- Reader: a footer shows the page within the chapter and how far you are through the book.
+- Reader: more comfortable line spacing, and the page colour fills the screen behind the system bars.
 - Routine: reading time is recorded automatically, pausing while the app is in the background and after five minutes without a page turn.
 - Routine: daily reading goal, today's progress ring, reading streak and the last seven days of reading.
 - Routine: today's numbers refresh when you come back to the app, so they roll over to a new day.

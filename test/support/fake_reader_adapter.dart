@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
+import 'package:lucerna/formats/chapter_page.dart';
+import 'package:lucerna/formats/has_page_numbers.dart';
 import 'package:lucerna/formats/has_table_of_contents.dart';
 import 'package:lucerna/formats/locator.dart';
 import 'package:lucerna/formats/reader_adapter.dart';
@@ -10,7 +12,7 @@ import 'package:lucerna/formats/table_of_contents_entry.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FakeReaderAdapter
-    implements ReaderAdapter, HasTableOfContents, Restylable {
+    implements ReaderAdapter, HasTableOfContents, HasPageNumbers, Restylable {
   FakeReaderAdapter({this.openFailure, this.tableOfContents = const []});
 
   static const pageKey = Key('fake-reader-page');
@@ -20,6 +22,7 @@ class FakeReaderAdapter
   final List<TableOfContentsEntry> tableOfContents;
 
   final positionController = StreamController<Locator>.broadcast();
+  final chapterPageController = StreamController<ChapterPage>.broadcast();
   final calls = <String>[];
   final appliedSettings = <ReaderSettings>[];
   Book? openedBook;
@@ -50,6 +53,9 @@ class FakeReaderAdapter
 
   @override
   Stream<Locator> get positionChanges => positionController.stream;
+
+  @override
+  Stream<ChapterPage> get chapterPageChanges => chapterPageController.stream;
 
   @override
   Widget buildView() => const SizedBox.expand(key: pageKey);

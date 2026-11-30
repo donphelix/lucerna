@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:lucerna/formats/chapter_page.dart';
+
 sealed class ReaderScriptMessage {
   const ReaderScriptMessage();
 
@@ -7,6 +9,16 @@ sealed class ReaderScriptMessage {
     try {
       return switch (jsonDecode(rawMessage)) {
         {'type': 'ready'} => const ChapterReady(),
+        {
+          'type': 'position',
+          'progression': final num progression,
+          'page': final int pageNumber,
+          'pages': final int pageCount,
+        } =>
+          PositionReported(
+            progression.toDouble().clamp(0, 1),
+            chapterPage: ChapterPage(number: pageNumber, count: pageCount),
+          ),
         {'type': 'position', 'progression': final num progression} =>
           PositionReported(progression.toDouble().clamp(0, 1)),
         {'type': 'end'} => const ReachedChapterEnd(),
@@ -24,9 +36,10 @@ final class ChapterReady extends ReaderScriptMessage {
 }
 
 final class PositionReported extends ReaderScriptMessage {
-  const PositionReported(this.chapterProgression);
+  const PositionReported(this.chapterProgression, {this.chapterPage});
 
   final double chapterProgression;
+  final ChapterPage? chapterPage;
 }
 
 final class ReachedChapterEnd extends ReaderScriptMessage {

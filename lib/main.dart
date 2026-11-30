@@ -16,6 +16,7 @@ import 'package:lucerna/core/database/app_database.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final supportDirectory = await getApplicationSupportDirectory();
   final booksDirectory = await Directory(
     path.join(supportDirectory.path, FileBookStorage.folderName),

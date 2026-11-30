@@ -1,33 +1,64 @@
 :root {
   --reader-background: #ffffff;
   --reader-text: #1a1a1a;
+  --reader-font: serif;
+  --reader-line-height: 1.5;
   --font-scale: 1;
   --page-margin: 24px;
   --page-vertical-padding: 32px;
 }
 
 html {
-  height: 100vh !important;
-  overflow: hidden !important;
   background: var(--reader-background) !important;
   font-size: calc(100% * var(--font-scale)) !important;
   -webkit-text-size-adjust: none;
 }
 
 body {
-  height: 100vh !important;
   margin: 0 !important;
-  padding: var(--page-vertical-padding) var(--page-margin) !important;
   box-sizing: border-box !important;
+  overflow-wrap: break-word;
+}
+
+html[data-layout="paged"] {
+  height: 100vh !important;
+  overflow: hidden !important;
+}
+
+html[data-layout="paged"] body {
+  height: 100vh !important;
+  padding: var(--page-vertical-padding) var(--page-margin) !important;
   column-width: calc(100vw - 2 * var(--page-margin)) !important;
   column-gap: calc(2 * var(--page-margin)) !important;
   column-fill: auto !important;
-  overflow-wrap: break-word;
+}
+
+html[data-layout="scrolled"] {
+  height: auto !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+
+html[data-layout="scrolled"] body {
+  height: auto !important;
+  padding: var(--page-vertical-padding) var(--page-margin) !important;
+  columns: auto !important;
 }
 
 body, body * {
   color: var(--reader-text) !important;
   background-color: transparent !important;
+}
+
+html[data-font] body,
+html[data-font] body :not(code, pre, kbd, samp, tt) {
+  font-family: var(--reader-font) !important;
+}
+
+html[data-font] body p,
+html[data-font] body li,
+html[data-font] body blockquote {
+  line-height: var(--reader-line-height) !important;
 }
 
 img, svg, video {

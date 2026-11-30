@@ -3,10 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/core_providers.dart';
+import 'package:lucerna/core/settings/reader_font.dart';
+import 'package:lucerna/core/settings/reader_layout.dart';
 import 'package:lucerna/core/settings/reader_theme.dart';
 import 'package:lucerna/features/reader/presentation/reader_screen.dart';
 import 'package:lucerna/features/reader/presentation/widgets/reader_display_sheet.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
+import 'package:lucerna/formats/chapter_page.dart';
 import 'package:lucerna/formats/format_providers.dart';
 import 'package:lucerna/formats/format_registry.dart';
 import 'package:lucerna/formats/table_of_contents_entry.dart';
@@ -169,5 +172,38 @@ void main() {
       tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor,
       Color(ReaderTheme.sepia.backgroundColorValue),
     );
+  });
+
+  testWidgets('changes the font and page turning from the display sheet', (
+    tester,
+  ) async {
+    final adapter = FakeReaderAdapter();
+    await pumpReader(tester, adapter);
+
+    await tester.tapAt(pointInThird(tester, 1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(ReaderScreen.displayTooltip));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(ReaderFont.original.label));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(ReaderLayout.scrolled.label));
+    await tester.pumpAndSettle();
+
+    expect(adapter.appliedSettings.last.font, ReaderFont.original);
+    expect(adapter.appliedSettings.last.layout, ReaderLayout.scrolled);
+    expect(settings.storedReaderSettings.layout, ReaderLayout.scrolled);
+  });
+
+  testWidgets('shows the page within the chapter and the book percentage', (
+    tester,
+  ) async {
+    final adapter = FakeReaderAdapter();
+    await pumpReader(tester, adapter);
+
+    adapter.chapterPageController.add(const ChapterPage(number: 4, count: 12));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Page 4 of 12'), findsOneWidget);
+    expect(find.text('0%'), findsOneWidget);
   });
 }

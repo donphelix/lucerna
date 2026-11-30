@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucerna/formats/chapter_page.dart';
 import 'package:lucerna/formats/epub/reader_script_message.dart';
 
 void main() {
@@ -26,6 +27,17 @@ void main() {
         'chapterProgression',
         0.4,
       ),
+    );
+  });
+
+  test('reads the page number reported with a position', () {
+    final message = ReaderScriptMessage.parse(
+      '{"type":"position","progression":0.5,"page":3,"pages":5}',
+    );
+
+    expect(
+      (message as PositionReported).chapterPage,
+      const ChapterPage(number: 3, count: 5),
     );
   });
 

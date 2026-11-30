@@ -7,6 +7,7 @@ import 'package:lucerna/core/settings/reader_theme.dart';
 import 'package:lucerna/features/reader/domain/reader_event.dart';
 import 'package:lucerna/features/reader/presentation/reader_controller.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
+import 'package:lucerna/formats/chapter_page.dart';
 import 'package:lucerna/formats/format_providers.dart';
 import 'package:lucerna/formats/format_registry.dart';
 import 'package:lucerna/formats/locator.dart';
@@ -131,6 +132,18 @@ void main() {
         'locator',
         locator,
       ),
+    );
+  });
+
+  test('tracks the page number within the chapter', () async {
+    await openReader();
+
+    adapter.chapterPageController.add(const ChapterPage(number: 2, count: 9));
+    await pumpEventQueue();
+
+    expect(
+      container.read(readerControllerProvider(book)).chapterPage,
+      const ChapterPage(number: 2, count: 9),
     );
   });
 

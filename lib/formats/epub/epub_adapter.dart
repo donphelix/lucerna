@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -9,16 +11,18 @@ import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/books/book_storage.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
 import 'package:lucerna/formats/base_reader_adapter.dart';
+import 'package:lucerna/formats/chapter_page.dart';
 import 'package:lucerna/formats/epub/epub_manifest.dart';
 import 'package:lucerna/formats/epub/reader_page_style.dart';
 import 'package:lucerna/formats/epub/reader_script_message.dart';
+import 'package:lucerna/formats/has_page_numbers.dart';
 import 'package:lucerna/formats/has_table_of_contents.dart';
 import 'package:lucerna/formats/locator.dart';
 import 'package:lucerna/formats/restylable.dart';
 import 'package:lucerna/formats/table_of_contents_entry.dart';
 
 class EpubAdapter extends BaseReaderAdapter
-    implements HasTableOfContents, Restylable {
+    implements HasTableOfContents, HasPageNumbers, Restylable {
   EpubAdapter(this._storage, this._contentServer);
 
   static const _bridgeChannelName = 'ReaderBridge';
@@ -32,6 +36,7 @@ class EpubAdapter extends BaseReaderAdapter
   late final WebViewController _webView;
   late final String _bookId;
   late final EpubManifest _manifest;
+  final _chapterPageChanges = StreamController<ChapterPage>.broadcast();
   StreamSubscription<void>? _portChangesSubscription;
   ReaderSettings _settings = const ReaderSettings();
   int _chapterIndex = _firstChapterIndex;
@@ -40,6 +45,9 @@ class EpubAdapter extends BaseReaderAdapter
 
   @override
   List<TableOfContentsEntry> get tableOfContents => _manifest.tableOfContents;
+
+  @override
+  Stream<ChapterPage> get chapterPageChanges => _chapterPageChanges.stream;
 
   @override
   Future<void> onOpen(Book book, Locator? startAt) async {
@@ -86,10 +94,18 @@ class EpubAdapter extends BaseReaderAdapter
   }
 
   @override
-  Widget buildView() => WebViewWidget(controller: _webView);
+  Widget buildView() => WebViewWidget(
+    controller: _webView,
+    gestureRecognizers: {
+      Factory<VerticalDragGestureRecognizer>(VerticalDragGestureRecognizer.new),
+    },
+  );
 
   @override
-  Future<void> onClose() async => _portChangesSubscription?.cancel();
+  Future<void> onClose() async {
+    await _portChangesSubscription?.cancel();
+    await _chapterPageChanges.close();
+  }
 
   Color get _backgroundColor => Color(_settings.theme.backgroundColorValue);
 
@@ -117,9 +133,12 @@ class EpubAdapter extends BaseReaderAdapter
       case ChapterReady():
         _isChapterScriptReady = true;
         unawaited(_initializeChapterScript());
-      case PositionReported(:final chapterProgression):
+      case PositionReported(:final chapterProgression, :final chapterPage):
         _chapterProgression = chapterProgression;
         reportPosition(_currentLocator());
+        if (chapterPage != null && !_chapterPageChanges.isClosed) {
+          _chapterPageChanges.add(chapterPage);
+        }
       case ReachedChapterEnd() when _hasNextChapter:
         unawaited(_loadChapter(_chapterIndex + 1, _chapterStart));
       case ReachedChapterStart() when _hasPreviousChapter:

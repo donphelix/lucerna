@@ -6,6 +6,7 @@ class ReaderPageStyle {
   static const _rgbMask = 0xFFFFFF;
   static const _hexadecimal = 16;
   static const _cssHexColorDigits = 6;
+  static const _keepBookFonts = '';
 
   final ReaderSettings settings;
 
@@ -13,6 +14,8 @@ class ReaderPageStyle {
     'background': _cssColor(settings.theme.backgroundColorValue),
     'text': _cssColor(settings.theme.textColorValue),
     'fontScale': settings.fontScale,
+    'fontFamily': settings.font.cssFontFamily ?? _keepBookFonts,
+    'layout': settings.layout.name,
   };
 
   static String _cssColor(int argbColorValue) =>

@@ -9,7 +9,9 @@ import 'package:lucerna/features/reader/data/reader_events.dart';
 import 'package:lucerna/features/reader/domain/reader_event.dart';
 import 'package:lucerna/features/reader/presentation/reader_state.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
+import 'package:lucerna/formats/chapter_page.dart';
 import 'package:lucerna/formats/format_providers.dart';
+import 'package:lucerna/formats/has_page_numbers.dart';
 import 'package:lucerna/formats/has_table_of_contents.dart';
 import 'package:lucerna/formats/locator.dart';
 import 'package:lucerna/formats/reader_adapter.dart';
@@ -26,6 +28,7 @@ class ReaderController extends Notifier<ReaderState> {
   late ReaderEvents _readerEvents;
   ReaderAdapter? _adapter;
   StreamSubscription<Locator>? _positionSubscription;
+  StreamSubscription<ChapterPage>? _chapterPageSubscription;
 
   @override
   ReaderState build() {
@@ -87,6 +90,11 @@ class ReaderController extends Notifier<ReaderState> {
     _positionSubscription = openingAdapter.positionChanges.listen(
       _onPositionChanged,
     );
+    if (openingAdapter case final HasPageNumbers bookWithPageNumbers) {
+      _chapterPageSubscription = bookWithPageNumbers.chapterPageChanges.listen(
+        (chapterPage) => state = state.copyWith(chapterPage: chapterPage),
+      );
+    }
     _readerEvents.emit(BookOpened(book.id));
     state = state.copyWith(
       adapter: openingAdapter,
@@ -102,6 +110,7 @@ class ReaderController extends Notifier<ReaderState> {
 
   void _release() {
     unawaited(_positionSubscription?.cancel());
+    unawaited(_chapterPageSubscription?.cancel());
     final adapter = _adapter;
     if (adapter == null) return;
     _readerEvents.emit(BookClosed(book.id));

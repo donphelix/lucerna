@@ -1,4 +1,5 @@
 import 'package:lucerna/core/settings/reader_settings.dart';
+import 'package:lucerna/formats/chapter_page.dart';
 import 'package:lucerna/formats/has_table_of_contents.dart';
 import 'package:lucerna/formats/reader_adapter.dart';
 import 'package:lucerna/formats/restylable.dart';
@@ -11,6 +12,7 @@ class ReaderState {
     this.bookProgression = 0,
     this.isMenuVisible = false,
     this.openFailure,
+    this.chapterPage,
   });
 
   final ReaderAdapter? adapter;
@@ -18,6 +20,7 @@ class ReaderState {
   final double bookProgression;
   final bool isMenuVisible;
   final Object? openFailure;
+  final ChapterPage? chapterPage;
 
   bool get isOpening => adapter == null && openFailure == null;
 
@@ -35,11 +38,13 @@ class ReaderState {
     double? bookProgression,
     bool? isMenuVisible,
     Object? openFailure,
+    ChapterPage? chapterPage,
   }) => ReaderState(
     adapter: adapter ?? this.adapter,
     settings: settings ?? this.settings,
     bookProgression: bookProgression ?? this.bookProgression,
     isMenuVisible: isMenuVisible ?? this.isMenuVisible,
     openFailure: openFailure ?? this.openFailure,
+    chapterPage: chapterPage ?? this.chapterPage,
   );
 }

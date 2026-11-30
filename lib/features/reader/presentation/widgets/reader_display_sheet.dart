@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:lucerna/core/settings/reader_font.dart';
+import 'package:lucerna/core/settings/reader_layout.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
 import 'package:lucerna/core/settings/reader_theme.dart';
 
@@ -12,6 +14,8 @@ class ReaderDisplaySheet extends StatefulWidget {
 
   static const themeHeading = 'Theme';
   static const textSizeHeading = 'Text size';
+  static const fontHeading = 'Font';
+  static const layoutHeading = 'Page turning';
   static const smallestFontScale = 0.8;
   static const largestFontScale = 1.8;
   static const _fontScaleSteps = 10;
@@ -50,6 +54,18 @@ class _ReaderDisplaySheetState extends State<ReaderDisplaySheet> {
     widget.onSettingsChanged(_settings);
   }
 
+  void _selectFont(Set<ReaderFont> selectedFonts) {
+    setState(() => _settings = _settings.copyWith(font: selectedFonts.single));
+    widget.onSettingsChanged(_settings);
+  }
+
+  void _selectLayout(Set<ReaderLayout> selectedLayouts) {
+    setState(
+      () => _settings = _settings.copyWith(layout: selectedLayouts.single),
+    );
+    widget.onSettingsChanged(_settings);
+  }
+
   void _previewFontScale(double fontScale) =>
       setState(() => _settings = _settings.copyWith(fontScale: fontScale));
 
@@ -77,6 +93,34 @@ class _ReaderDisplaySheetState extends State<ReaderDisplaySheet> {
               ],
               selected: {_settings.theme},
               onSelectionChanged: _selectTheme,
+            ),
+            const SizedBox(height: ReaderDisplaySheet._sectionSpacing),
+            Text(ReaderDisplaySheet.fontHeading, style: headingStyle),
+            const SizedBox(height: ReaderDisplaySheet._headingSpacing),
+            SegmentedButton<ReaderFont>(
+              segments: [
+                for (final readerFont in ReaderFont.values)
+                  ButtonSegment(
+                    value: readerFont,
+                    label: Text(readerFont.label),
+                  ),
+              ],
+              selected: {_settings.font},
+              onSelectionChanged: _selectFont,
+            ),
+            const SizedBox(height: ReaderDisplaySheet._sectionSpacing),
+            Text(ReaderDisplaySheet.layoutHeading, style: headingStyle),
+            const SizedBox(height: ReaderDisplaySheet._headingSpacing),
+            SegmentedButton<ReaderLayout>(
+              segments: [
+                for (final readerLayout in ReaderLayout.values)
+                  ButtonSegment(
+                    value: readerLayout,
+                    label: Text(readerLayout.label),
+                  ),
+              ],
+              selected: {_settings.layout},
+              onSelectionChanged: _selectLayout,
             ),
             const SizedBox(height: ReaderDisplaySheet._sectionSpacing),
             Text(ReaderDisplaySheet.textSizeHeading, style: headingStyle),
