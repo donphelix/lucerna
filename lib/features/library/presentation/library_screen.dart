@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/widgets/empty_state.dart';
 import 'package:lucerna/features/library/domain/book_import_exception.dart';
-import 'package:lucerna/features/library/domain/book_import_result.dart';
 import 'package:lucerna/features/library/presentation/library_controller.dart';
 import 'package:lucerna/features/library/presentation/widgets/book_card.dart';
 import 'package:lucerna/features/reader/presentation/reader_screen.dart';
@@ -18,6 +17,14 @@ class LibraryScreen extends ConsumerWidget {
   static const emptyHint = 'Tap "$addBookLabel" to import an EPUB.';
   static const loadFailedMessage = 'Could not load your books.';
   static const importFailedMessage = 'Could not import this book.';
+
+  static String alreadyInLibraryMessage(Book book) =>
+      '"${book.title}" is already in your library, so it opened where you '
+      'left off.';
+
+  static Future<void> openBook(BuildContext context, Book book) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => ReaderScreen(book: book)));
 
   static const _gridPadding = EdgeInsets.all(16);
   static const _gridSpacing = 16.0;
@@ -65,18 +72,17 @@ class LibraryScreen extends ConsumerWidget {
 
     try {
       final importResult = await controller.importFromDevice();
-      if (importResult != null) showMessage(_importedMessage(importResult));
+      if (importResult == null || !context.mounted) return;
+      if (importResult.wasAlreadyInLibrary) {
+        showMessage(alreadyInLibraryMessage(importResult.book));
+      }
+      await openBook(context, importResult.book);
     } on BookImportException catch (importFailure) {
       showMessage(importFailure.message);
     } on Exception {
       showMessage(importFailedMessage);
     }
   }
-
-  static String _importedMessage(BookImportResult importResult) =>
-      importResult.wasAlreadyInLibrary
-      ? '"${importResult.book.title}" is already in your library.'
-      : 'Added "${importResult.book.title}".';
 }
 
 class _BookGrid extends StatelessWidget {
@@ -99,9 +105,7 @@ class _BookGrid extends StatelessWidget {
       final book = books[bookIndex];
       return BookCard(
         book: book,
-        onOpen: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => ReaderScreen(book: book)),
-        ),
+        onOpen: () => LibraryScreen.openBook(context, book),
         onRemove: () => onRemove(book),
       );
     },

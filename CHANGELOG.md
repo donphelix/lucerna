@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- Library: import EPUB files from the device, with covers, titles and authors. A book is never added twice: the same file, or another edition with the same title and author, opens the copy already in the library. A damaged file is rejected without leaving files behind.
+- Library: import EPUB files from the device, with covers, titles and authors. A book is never added twice: the same file, or another edition with the same title and author, opens the copy already in the library where you left off. A newly added book opens straight away. A damaged file is rejected without leaving files behind.
 - Library: books are sorted with the most recently read first and show how far you have read. Long-press a book to remove it.
 - Reader: read EPUB books page by page, with tap zones, swipes and arrow keys, moving across chapter boundaries.
 - Reader: table of contents to jump to any chapter, with the chapter you are reading highlighted.

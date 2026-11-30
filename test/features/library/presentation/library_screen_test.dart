@@ -1,15 +1,28 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/core_providers.dart';
+import 'package:lucerna/features/library/data/book_importer.dart';
+import 'package:lucerna/features/library/domain/book_import_result.dart';
+import 'package:lucerna/features/library/domain/book_repository.dart';
+import 'package:lucerna/features/library/domain/picked_file.dart';
 import 'package:lucerna/features/library/library_providers.dart';
 import 'package:lucerna/features/library/presentation/library_screen.dart';
 import 'package:lucerna/features/library/presentation/widgets/book_card.dart';
+import 'package:lucerna/features/reader/presentation/reader_screen.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
+import 'package:lucerna/formats/format_providers.dart';
+import 'package:lucerna/formats/format_registry.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../support/in_memory_progress_repository.dart';
+import '../../../support/fake_book_file_picker.dart';
+import '../../../support/fake_format_support.dart';
+import '../../../support/fake_reader_adapter.dart';
 import '../../../support/in_memory_book_repository.dart';
+import '../../../support/in_memory_progress_repository.dart';
+import '../../../support/in_memory_settings_repository.dart';
 import '../../../support/recording_book_storage.dart';
 
 void main() {
@@ -95,4 +108,87 @@ void main() {
 
     expect(await books.getAll(), hasLength(1));
   });
+
+  group('adding a book', () {
+    final pickedBook = Book(
+      id: 'picked',
+      title: 'Walden',
+      author: 'Henry David Thoreau',
+      formatId: FakeFormatSupport.id,
+      addedAt: DateTime(2026),
+    );
+
+    Future<void> addBook(
+      WidgetTester tester, {
+      required bool wasAlreadyInLibrary,
+    }) async {
+      final books = InMemoryBookRepository();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            bookRepositoryProvider.overrideWithValue(books),
+            bookStorageProvider.overrideWithValue(storage),
+            progressRepositoryProvider.overrideWithValue(
+              InMemoryProgressRepository(),
+            ),
+            settingsRepositoryProvider.overrideWithValue(
+              InMemorySettingsRepository(),
+            ),
+            formatRegistryProvider.overrideWithValue(
+              FormatRegistry([FakeFormatSupport(FakeReaderAdapter())]),
+            ),
+            bookFilePickerProvider.overrideWithValue(
+              FakeBookFilePicker(
+                PickedFile(name: 'walden.epub', bytes: Uint8List(0)),
+              ),
+            ),
+            bookImporterProvider.overrideWithValue(
+              _ImporterReturning(
+                BookImportResult(
+                  book: pickedBook,
+                  wasAlreadyInLibrary: wasAlreadyInLibrary,
+                ),
+                books,
+              ),
+            ),
+          ],
+          child: const MaterialApp(home: LibraryScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(LibraryScreen.addBookLabel));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('opens a newly added book straight away', (tester) async {
+      await addBook(tester, wasAlreadyInLibrary: false);
+
+      expect(find.byType(ReaderScreen), findsOneWidget);
+    });
+
+    testWidgets('opens a book already in the library and says so', (
+      tester,
+    ) async {
+      await addBook(tester, wasAlreadyInLibrary: true);
+
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      expect(
+        find.text(LibraryScreen.alreadyInLibraryMessage(pickedBook)),
+        findsOneWidget,
+      );
+    });
+  });
+}
+
+class _ImporterReturning extends BookImporter {
+  _ImporterReturning(this._result, BookRepository books)
+    : super(FormatRegistry(const []), RecordingBookStorage(), books);
+
+  final BookImportResult _result;
+
+  @override
+  Future<BookImportResult> importBook(
+    Uint8List fileBytes, {
+    required String fileName,
+  }) async => _result;
 }
