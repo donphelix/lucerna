@@ -18,6 +18,8 @@ import '../../../support/fake_book_file_picker.dart';
 import '../../../support/in_memory_book_repository.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late Directory booksDirectory;
   late InMemoryBookRepository books;
   late FakeBookFilePicker filePicker;

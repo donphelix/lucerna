@@ -34,6 +34,18 @@ final appShownProvider = Provider<Stream<void>>((ref) {
   return appShownEvents.stream;
 });
 
+final appHiddenProvider = Provider<Stream<void>>((ref) {
+  final appHiddenEvents = StreamController<void>.broadcast();
+  final appLifecycleListener = AppLifecycleListener(
+    onHide: () => appHiddenEvents.add(null),
+  );
+  ref.onDispose(() {
+    appLifecycleListener.dispose();
+    unawaited(appHiddenEvents.close());
+  });
+  return appHiddenEvents.stream;
+});
+
 final settingsRepositoryProvider = Provider<SettingsRepository>(
   (ref) => LocalSettingsRepository(ref.watch(databaseProvider)),
 );

@@ -12,8 +12,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Library: books are sorted with the most recently read first and show how far you have read. Long-press a book to remove it.
 - Reader: read EPUB books page by page, with tap zones, swipes and arrow keys, moving across chapter boundaries.
 - Reader: table of contents to jump to any chapter, with the chapter you are reading highlighted.
-- Reader: light, sepia and dark themes and adjustable text size, remembered between books.
-- Reader: reopening a book returns to the page you left.
+- Reader: Day, Evening, Night and Midnight themes designed to be easy on the eyes. By default the theme follows the time of day (Day from 7:00, Evening from 18:00, Night from 21:00), even while you read; choosing a theme keeps it fixed.
+- Reader: adjustable text size, remembered between books.
+- Reader: reopening a book returns to exactly where you left off, in both page and scroll mode, even if the app is closed straight after reading.
 - Reader: choose the font: Serif, Sans or the book's original fonts. Serif is the default, so books stay readable on phones with an unusual system font.
 - Reader: choose between turning pages and scrolling through each chapter.
 - Reader: a footer shows the page within the chapter and how far you are through the book.

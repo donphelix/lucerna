@@ -19,6 +19,7 @@ final progressSaverProvider = Provider<ProgressSaver>((ref) {
   final progressSaver = ProgressSaver(
     ref.watch(readerEventsProvider).stream,
     ref.watch(progressRepositoryProvider),
+    saveNowRequests: ref.watch(appHiddenProvider),
   );
   ref.onDispose(progressSaver.dispose);
   return progressSaver;

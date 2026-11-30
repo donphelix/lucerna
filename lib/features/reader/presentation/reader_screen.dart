@@ -42,7 +42,7 @@ class ReaderScreen extends ConsumerWidget {
     final controller = ref.read(readerControllerProvider(book).notifier);
     final areBarsVisible =
         readerState.isMenuVisible || readerState.adapter == null;
-    final pageColor = Color(readerState.settings.theme.backgroundColorValue);
+    final pageColor = Color(readerState.theme.backgroundColorValue);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: _systemBarsStyleOver(pageColor),
@@ -133,13 +133,13 @@ class _ReaderTopBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) => AppBar(
-    backgroundColor: Color(readerState.settings.theme.backgroundColorValue),
-    foregroundColor: Color(readerState.settings.theme.textColorValue),
+    backgroundColor: Color(readerState.theme.backgroundColorValue),
+    foregroundColor: Color(readerState.theme.textColorValue),
     surfaceTintColor: Colors.transparent,
     shape: Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
     centerTitle: true,
     titleTextStyle: Theme.of(context).textTheme.titleMedium
-        ?.copyWith(color: Color(readerState.settings.theme.textColorValue)),
+        ?.copyWith(color: Color(readerState.theme.textColorValue)),
     title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
     actions: [
       if (readerState.tableOfContents.isNotEmpty)
@@ -181,9 +181,9 @@ class _ReaderProgressBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bookProgression = readerState.bookProgression;
-    final textColor = Color(readerState.settings.theme.textColorValue);
+    final textColor = Color(readerState.theme.textColorValue);
     return BottomAppBar(
-      color: Color(readerState.settings.theme.backgroundColorValue),
+      color: Color(readerState.theme.backgroundColorValue),
       surfaceTintColor: Colors.transparent,
       child: Row(
         spacing: ReaderScreen._progressLabelSpacing,
@@ -223,7 +223,7 @@ class _ReadingFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final footerStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
-      color: Color(readerState.settings.theme.textColorValue)
+      color: Color(readerState.theme.textColorValue)
           .withValues(alpha: ReaderScreen._footerTextOpacity),
     );
     final chapterPage = readerState.chapterPage;

@@ -6,6 +6,7 @@ import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/core/settings/reader_font.dart';
 import 'package:lucerna/core/settings/reader_layout.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
+import 'package:lucerna/core/settings/reader_theme_choice.dart';
 import 'package:lucerna/core/settings/reader_theme.dart';
 import 'package:lucerna/features/reader/presentation/reader_screen.dart';
 import 'package:lucerna/core/widgets/reader_settings_form.dart';
@@ -222,12 +223,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip(ReaderScreen.displayTooltip));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(ReaderTheme.sepia.label));
+    await tester.tap(find.text(ReaderThemeChoice.evening.label));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byType(Slider));
     await tester.drag(find.byType(Slider), const Offset(1000, 0));
     await tester.pumpAndSettle();
 
-    expect(adapter.appliedSettings.last.theme, ReaderTheme.sepia);
+    expect(adapter.appliedSettings.last.themeChoice, ReaderThemeChoice.evening);
+    expect(adapter.appliedThemes.last, ReaderTheme.evening);
     expect(
       adapter.appliedSettings.last.fontScale,
       ReaderSettingsForm.largestFontScale,
@@ -238,7 +241,7 @@ void main() {
     );
     expect(
       tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor,
-      Color(ReaderTheme.sepia.backgroundColorValue),
+      Color(ReaderTheme.evening.backgroundColorValue),
     );
   });
 

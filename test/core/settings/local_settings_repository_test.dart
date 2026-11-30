@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucerna/core/database/app_database.dart';
 import 'package:lucerna/core/settings/local_settings_repository.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
-import 'package:lucerna/core/settings/reader_theme.dart';
+import 'package:lucerna/core/settings/reader_theme_choice.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -21,7 +21,7 @@ void main() {
   test('starts with the default settings', () async {
     final readerSettings = await repository.readerSettings();
 
-    expect(readerSettings.theme, ReaderSettings.defaultTheme);
+    expect(readerSettings.themeChoice, ReaderSettings.defaultThemeChoice);
     expect(readerSettings.fontScale, ReaderSettings.defaultFontScale);
     expect(
       await repository.dailyGoalMinutes(),
@@ -31,15 +31,18 @@ void main() {
 
   test('remembers the latest reader settings', () async {
     await repository.saveReaderSettings(
-      const ReaderSettings(theme: ReaderTheme.sepia),
+      const ReaderSettings(themeChoice: ReaderThemeChoice.evening),
     );
     await repository.saveReaderSettings(
-      const ReaderSettings(theme: ReaderTheme.dark, fontScale: 1.6),
+      const ReaderSettings(
+        themeChoice: ReaderThemeChoice.night,
+        fontScale: 1.6,
+      ),
     );
 
     final readerSettings = await repository.readerSettings();
 
-    expect(readerSettings.theme, ReaderTheme.dark);
+    expect(readerSettings.themeChoice, ReaderThemeChoice.night);
     expect(readerSettings.fontScale, 1.6);
   });
 

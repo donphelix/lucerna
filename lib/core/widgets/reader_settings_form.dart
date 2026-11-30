@@ -4,7 +4,8 @@ import 'package:lucerna/core/settings/reader_font.dart';
 import 'package:lucerna/core/settings/reader_layout.dart';
 import 'package:lucerna/core/settings/reader_line_spacing.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
-import 'package:lucerna/core/settings/reader_theme.dart';
+import 'package:lucerna/core/settings/reader_theme_choice.dart';
+import 'package:lucerna/core/settings/reader_theme_schedule.dart';
 
 class ReaderSettingsForm extends StatefulWidget {
   const ReaderSettingsForm({
@@ -19,6 +20,10 @@ class ReaderSettingsForm extends StatefulWidget {
   static const layoutHeading = 'Page turning';
   static const textSizeHeading = 'Text size';
   static const restoreDefaultsLabel = 'Restore defaults';
+  static const automaticThemeHint =
+      'Day from ${ReaderThemeSchedule.dayStartHour}:00, '
+      'Evening from ${ReaderThemeSchedule.eveningStartHour}:00, '
+      'Night from ${ReaderThemeSchedule.nightStartHour}:00';
   static const smallestFontScale = 0.8;
   static const largestFontScale = 1.8;
   static const _fontScaleSteps = 10;
@@ -60,12 +65,10 @@ class _ReaderSettingsFormState extends State<ReaderSettingsForm> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _ChoiceSection<ReaderTheme>(
-          heading: ReaderSettingsForm.themeHeading,
-          choices: ReaderTheme.values,
-          labelOf: (readerTheme) => readerTheme.label,
-          selected: settings.theme,
-          onSelected: (theme) => _change(settings.copyWith(theme: theme)),
+        _ThemeSection(
+          selected: settings.themeChoice,
+          onSelected: (themeChoice) =>
+              _change(settings.copyWith(themeChoice: themeChoice)),
         ),
         _ChoiceSection<ReaderFont>(
           heading: ReaderSettingsForm.fontHeading,
@@ -112,6 +115,82 @@ class _ReaderSettingsFormState extends State<ReaderSettingsForm> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ThemeSection extends StatelessWidget {
+  const _ThemeSection({required this.selected, required this.onSelected});
+
+  static const _chipSpacing = 8.0;
+
+  final ReaderThemeChoice selected;
+  final ValueChanged<ReaderThemeChoice> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(
+        bottom: ReaderSettingsForm._sectionSpacing,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: ReaderSettingsForm._headingSpacing,
+        children: [
+          Text(ReaderSettingsForm.themeHeading, style: textTheme.titleSmall),
+          Wrap(
+            spacing: _chipSpacing,
+            runSpacing: _chipSpacing,
+            children: [
+              for (final themeChoice in ReaderThemeChoice.values)
+                ChoiceChip(
+                  avatar: _ThemeSwatch(themeChoice: themeChoice),
+                  label: Text(themeChoice.label),
+                  selected: themeChoice == selected,
+                  showCheckmark: false,
+                  onSelected: (_) => onSelected(themeChoice),
+                ),
+            ],
+          ),
+          if (selected.followsTimeOfDay)
+            Text(
+              ReaderSettingsForm.automaticThemeHint,
+              style: textTheme.bodySmall,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ThemeSwatch extends StatelessWidget {
+  const _ThemeSwatch({required this.themeChoice});
+
+  static const _borderWidth = 1.0;
+  static const _sampleLetter = 'A';
+
+  final ReaderThemeChoice themeChoice;
+
+  @override
+  Widget build(BuildContext context) {
+    final fixedTheme = themeChoice.fixedTheme;
+    if (fixedTheme == null) return const Icon(Icons.schedule);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Color(fixedTheme.backgroundColorValue),
+        border: Border.all(
+          color: Color(fixedTheme.textColorValue),
+          width: _borderWidth,
+        ),
+      ),
+      child: Center(
+        child: Text(
+          _sampleLetter,
+          style: TextStyle(color: Color(fixedTheme.textColorValue)),
+        ),
+      ),
     );
   }
 }

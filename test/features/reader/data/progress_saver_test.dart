@@ -64,6 +64,27 @@ void main() {
     expect(await announcedBookIds, ['walden']);
   });
 
+  test('saves at once when the app is hidden', () async {
+    final appHidden = StreamController<void>();
+    final saverWithLongDelay = ProgressSaver(
+      readerEvents.stream,
+      progress,
+      saveNowRequests: appHidden.stream,
+      saveDelay: const Duration(hours: 1),
+    );
+    addTearDown(saverWithLongDelay.dispose);
+    addTearDown(appHidden.close);
+
+    readerEvents.add(PositionChanged(locatorAt(0.7)));
+    await pumpEventQueue();
+    expect(progress.savedLocators, isEmpty);
+
+    appHidden.add(null);
+    await pumpEventQueue();
+
+    expect(progress.savedLocators.single.chapterProgression, 0.7);
+  });
+
   test('saves a pending position when it is disposed', () async {
     readerEvents.add(PositionChanged(locatorAt(0.8)));
     await pumpEventQueue();

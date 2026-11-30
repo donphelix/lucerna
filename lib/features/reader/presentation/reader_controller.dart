@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
+import 'package:lucerna/core/settings/reader_theme.dart';
+import 'package:lucerna/core/settings/reader_theme_schedule.dart';
 import 'package:lucerna/features/reader/data/reader_events.dart';
 import 'package:lucerna/features/reader/domain/reader_event.dart';
 import 'package:lucerna/features/reader/presentation/reader_state.dart';
@@ -23,12 +25,16 @@ final readerControllerProvider = NotifierProvider.autoDispose
 class ReaderController extends Notifier<ReaderState> {
   ReaderController(this.book);
 
+  static const _themeSchedule = ReaderThemeSchedule();
+
   final Book book;
 
   late ReaderEvents _readerEvents;
   ReaderAdapter? _adapter;
   StreamSubscription<Locator>? _positionSubscription;
   StreamSubscription<ChapterPage>? _chapterPageSubscription;
+  StreamSubscription<void>? _appShownSubscription;
+  Timer? _themeChangeTimer;
 
   @override
   ReaderState build() {
@@ -61,11 +67,38 @@ class ReaderController extends Notifier<ReaderState> {
   }
 
   Future<void> updateSettings(ReaderSettings settings) async {
-    state = state.copyWith(settings: settings);
+    final theme = _themeNow(settings);
+    state = state.copyWith(settings: settings, theme: theme);
+    _scheduleThemeChange();
     if (_adapter case final Restylable restylableBook) {
-      await restylableBook.applySettings(settings);
+      await restylableBook.applySettings(settings, theme);
     }
     await ref.read(settingsRepositoryProvider).saveReaderSettings(settings);
+  }
+
+  ReaderTheme _themeNow(ReaderSettings settings) =>
+      _themeSchedule.themeFor(settings.themeChoice, ref.read(clockProvider)());
+
+  void _scheduleThemeChange() {
+    _themeChangeTimer?.cancel();
+    if (!state.settings.themeChoice.followsTimeOfDay) return;
+    final now = ref.read(clockProvider)();
+    _themeChangeTimer = Timer(
+      _themeSchedule.nextChangeAfter(now).difference(now),
+      _refreshTheme,
+    );
+  }
+
+  void _refreshTheme() {
+    if (!ref.mounted) return;
+    final theme = _themeNow(state.settings);
+    if (theme != state.theme) {
+      state = state.copyWith(theme: theme);
+      if (_adapter case final Restylable restylableBook) {
+        unawaited(restylableBook.applySettings(state.settings, theme));
+      }
+    }
+    _scheduleThemeChange();
   }
 
   Future<void> _open() async {
@@ -82,7 +115,7 @@ class ReaderController extends Notifier<ReaderState> {
       settings = await settingsRepository.readerSettings();
       savedLocator = await progressRepository.findByBookId(book.id);
       if (openingAdapter case final Restylable restylableBook) {
-        await restylableBook.applySettings(settings);
+        await restylableBook.applySettings(settings, _themeNow(settings));
       }
       await openingAdapter.open(book, startAt: savedLocator);
     } on Exception catch (openFailure) {
@@ -107,9 +140,14 @@ class ReaderController extends Notifier<ReaderState> {
     state = state.copyWith(
       adapter: openingAdapter,
       settings: settings,
+      theme: _themeNow(settings),
       bookProgression: savedLocator?.bookProgression,
       chapterIndex: savedLocator?.chapterIndex,
     );
+    _scheduleThemeChange();
+    _appShownSubscription = ref
+        .read(appShownProvider)
+        .listen((_) => _refreshTheme());
   }
 
   void _onPositionChanged(Locator locator) {
@@ -123,6 +161,8 @@ class ReaderController extends Notifier<ReaderState> {
   void _release() {
     unawaited(_positionSubscription?.cancel());
     unawaited(_chapterPageSubscription?.cancel());
+    unawaited(_appShownSubscription?.cancel());
+    _themeChangeTimer?.cancel();
     final adapter = _adapter;
     if (adapter == null) return;
     _readerEvents.emit(BookClosed(book.id));

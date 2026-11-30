@@ -1,7 +1,8 @@
 import 'package:lucerna/core/settings/reader_settings.dart';
+import 'package:lucerna/core/settings/reader_theme.dart';
 
 class ReaderPageStyle {
-  const ReaderPageStyle(this.settings);
+  const ReaderPageStyle(this.settings, this.theme);
 
   static const _rgbMask = 0xFFFFFF;
   static const _hexadecimal = 16;
@@ -9,10 +10,11 @@ class ReaderPageStyle {
   static const _keepBookFonts = '';
 
   final ReaderSettings settings;
+  final ReaderTheme theme;
 
   Map<String, Object> toJson() => {
-    'background': _cssColor(settings.theme.backgroundColorValue),
-    'text': _cssColor(settings.theme.textColorValue),
+    'background': _cssColor(theme.backgroundColorValue),
+    'text': _cssColor(theme.textColorValue),
     'fontScale': settings.fontScale,
     'fontFamily': settings.font.cssFontFamily ?? _keepBookFonts,
     'layout': settings.layout.name,

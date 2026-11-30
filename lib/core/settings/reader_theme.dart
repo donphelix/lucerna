@@ -1,18 +1,23 @@
 enum ReaderTheme {
-  light(
-    label: 'Light',
-    backgroundColorValue: 0xFFFFFFFF,
-    textColorValue: 0xFF1A1A1A,
+  day(
+    label: 'Day',
+    backgroundColorValue: 0xFFFBF9F4,
+    textColorValue: 0xFF222222,
   ),
-  sepia(
-    label: 'Sepia',
-    backgroundColorValue: 0xFFF4ECD8,
-    textColorValue: 0xFF3B2F2F,
+  evening(
+    label: 'Evening',
+    backgroundColorValue: 0xFFF1E4C8,
+    textColorValue: 0xFF4A3A28,
   ),
-  dark(
-    label: 'Dark',
-    backgroundColorValue: 0xFF121212,
-    textColorValue: 0xFFDDDDDD,
+  night(
+    label: 'Night',
+    backgroundColorValue: 0xFF1B1A18,
+    textColorValue: 0xFFC8C0B0,
+  ),
+  midnight(
+    label: 'Midnight',
+    backgroundColorValue: 0xFF000000,
+    textColorValue: 0xFF9C9488,
   );
 
   const ReaderTheme({

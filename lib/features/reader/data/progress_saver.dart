@@ -8,9 +8,13 @@ class ProgressSaver {
   ProgressSaver(
     Stream<ReaderEvent> readerEvents,
     this._progress, {
+    Stream<void> saveNowRequests = const Stream.empty(),
     this.saveDelay = defaultSaveDelay,
   }) {
     _readerEventsSubscription = readerEvents.listen(_onReaderEvent);
+    _saveNowSubscription = saveNowRequests.listen(
+      (_) => unawaited(_saveUnsavedLocator()),
+    );
   }
 
   static const defaultSaveDelay = Duration(seconds: 1);
@@ -19,6 +23,7 @@ class ProgressSaver {
   final Duration saveDelay;
   final _savedOnClose = StreamController<String>.broadcast();
   late final StreamSubscription<ReaderEvent> _readerEventsSubscription;
+  late final StreamSubscription<void> _saveNowSubscription;
   Timer? _delayedSave;
   Locator? _unsavedLocator;
   Future<void> _previousSave = Future.value();
@@ -27,6 +32,7 @@ class ProgressSaver {
 
   Future<void> dispose() async {
     await _readerEventsSubscription.cancel();
+    await _saveNowSubscription.cancel();
     await _saveUnsavedLocator();
     await _savedOnClose.close();
   }

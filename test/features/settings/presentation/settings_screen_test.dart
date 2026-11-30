@@ -4,7 +4,7 @@ import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/core/settings/reader_font.dart';
 import 'package:lucerna/core/settings/reader_line_spacing.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
-import 'package:lucerna/core/settings/reader_theme.dart';
+import 'package:lucerna/core/settings/reader_theme_choice.dart';
 import 'package:lucerna/core/widgets/reader_settings_form.dart';
 import 'package:lucerna/features/settings/presentation/settings_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -46,7 +46,7 @@ void main() {
 
   testWidgets('restores the default reading settings', (tester) async {
     settings.storedReaderSettings = const ReaderSettings(
-      theme: ReaderTheme.dark,
+      themeChoice: ReaderThemeChoice.night,
       font: ReaderFont.original,
       fontScale: 1.5,
     );
@@ -56,7 +56,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final restoredSettings = settings.storedReaderSettings;
-    expect(restoredSettings.theme, ReaderSettings.defaultTheme);
+    expect(restoredSettings.themeChoice, ReaderSettings.defaultThemeChoice);
     expect(restoredSettings.font, ReaderSettings.defaultFont);
     expect(restoredSettings.fontScale, ReaderSettings.defaultFontScale);
   });

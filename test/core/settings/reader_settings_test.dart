@@ -3,12 +3,12 @@ import 'package:lucerna/core/settings/reader_font.dart';
 import 'package:lucerna/core/settings/reader_layout.dart';
 import 'package:lucerna/core/settings/reader_line_spacing.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
-import 'package:lucerna/core/settings/reader_theme.dart';
+import 'package:lucerna/core/settings/reader_theme_choice.dart';
 
 void main() {
   test('survives a round trip through JSON', () {
     const settings = ReaderSettings(
-      theme: ReaderTheme.sepia,
+      themeChoice: ReaderThemeChoice.evening,
       fontScale: 1.25,
       font: ReaderFont.original,
       layout: ReaderLayout.scrolled,
@@ -17,7 +17,7 @@ void main() {
 
     final restoredSettings = ReaderSettings.fromJson(settings.toJson());
 
-    expect(restoredSettings.theme, ReaderTheme.sepia);
+    expect(restoredSettings.themeChoice, ReaderThemeChoice.evening);
     expect(restoredSettings.fontScale, 1.25);
     expect(restoredSettings.font, ReaderFont.original);
     expect(restoredSettings.layout, ReaderLayout.scrolled);
@@ -25,9 +25,9 @@ void main() {
   });
 
   test('falls back to defaults for unknown or missing values', () {
-    final restoredSettings = ReaderSettings.fromJson({'theme': 'neon'});
+    final restoredSettings = ReaderSettings.fromJson({'themeChoice': 'neon'});
 
-    expect(restoredSettings.theme, ReaderSettings.defaultTheme);
+    expect(restoredSettings.themeChoice, ReaderSettings.defaultThemeChoice);
     expect(restoredSettings.fontScale, ReaderSettings.defaultFontScale);
     expect(restoredSettings.font, ReaderSettings.defaultFont);
     expect(restoredSettings.layout, ReaderSettings.defaultLayout);
@@ -35,11 +35,14 @@ void main() {
   });
 
   test('copies with only the given values changed', () {
-    const settings = ReaderSettings(theme: ReaderTheme.dark, fontScale: 1.5);
+    const settings = ReaderSettings(
+      themeChoice: ReaderThemeChoice.night,
+      fontScale: 1.5,
+    );
 
     final copiedSettings = settings.copyWith(fontScale: 0.9);
 
-    expect(copiedSettings.theme, ReaderTheme.dark);
+    expect(copiedSettings.themeChoice, ReaderThemeChoice.night);
     expect(copiedSettings.fontScale, 0.9);
   });
 }

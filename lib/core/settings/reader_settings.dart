@@ -1,11 +1,11 @@
 import 'package:lucerna/core/settings/reader_font.dart';
 import 'package:lucerna/core/settings/reader_layout.dart';
 import 'package:lucerna/core/settings/reader_line_spacing.dart';
-import 'package:lucerna/core/settings/reader_theme.dart';
+import 'package:lucerna/core/settings/reader_theme_choice.dart';
 
 class ReaderSettings {
   const ReaderSettings({
-    this.theme = defaultTheme,
+    this.themeChoice = defaultThemeChoice,
     this.fontScale = defaultFontScale,
     this.font = defaultFont,
     this.layout = defaultLayout,
@@ -15,7 +15,9 @@ class ReaderSettings {
   factory ReaderSettings.fromJson(Map<String, Object?> json) {
     final fontScale = json[_fontScaleKey];
     return ReaderSettings(
-      theme: ReaderTheme.values.asNameMap()[json[_themeKey]] ?? defaultTheme,
+      themeChoice:
+          ReaderThemeChoice.values.asNameMap()[json[_themeChoiceKey]] ??
+          defaultThemeChoice,
       fontScale: fontScale is num ? fontScale.toDouble() : defaultFontScale,
       font: ReaderFont.values.asNameMap()[json[_fontKey]] ?? defaultFont,
       layout:
@@ -26,31 +28,31 @@ class ReaderSettings {
     );
   }
 
-  static const defaultTheme = ReaderTheme.light;
+  static const defaultThemeChoice = ReaderThemeChoice.automatic;
   static const defaultFontScale = 1.0;
   static const defaultFont = ReaderFont.serif;
   static const defaultLayout = ReaderLayout.paged;
   static const defaultLineSpacing = ReaderLineSpacing.comfortable;
-  static const _themeKey = 'theme';
+  static const _themeChoiceKey = 'themeChoice';
   static const _fontScaleKey = 'fontScale';
   static const _fontKey = 'font';
   static const _layoutKey = 'layout';
   static const _lineSpacingKey = 'lineSpacing';
 
-  final ReaderTheme theme;
+  final ReaderThemeChoice themeChoice;
   final double fontScale;
   final ReaderFont font;
   final ReaderLayout layout;
   final ReaderLineSpacing lineSpacing;
 
   ReaderSettings copyWith({
-    ReaderTheme? theme,
+    ReaderThemeChoice? themeChoice,
     double? fontScale,
     ReaderFont? font,
     ReaderLayout? layout,
     ReaderLineSpacing? lineSpacing,
   }) => ReaderSettings(
-    theme: theme ?? this.theme,
+    themeChoice: themeChoice ?? this.themeChoice,
     fontScale: fontScale ?? this.fontScale,
     font: font ?? this.font,
     layout: layout ?? this.layout,
@@ -58,7 +60,7 @@ class ReaderSettings {
   );
 
   Map<String, Object> toJson() => {
-    _themeKey: theme.name,
+    _themeChoiceKey: themeChoice.name,
     _fontScaleKey: fontScale,
     _fontKey: font.name,
     _layoutKey: layout.name,

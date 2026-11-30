@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucerna/core/settings/reader_theme_choice.dart';
 import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
@@ -38,6 +41,8 @@ void main() {
   late List<ReaderEvent> readerEvents;
   late InMemoryProgressRepository progress;
   late InMemorySettingsRepository settings;
+  late StreamController<void> appShown;
+  var now = DateTime(2026, 11, 30, 10);
 
   ProviderContainer containerFor(FakeReaderAdapter readerAdapter) {
     final providerContainer = ProviderContainer(
@@ -47,6 +52,8 @@ void main() {
         ),
         progressRepositoryProvider.overrideWithValue(progress),
         settingsRepositoryProvider.overrideWithValue(settings),
+        clockProvider.overrideWithValue(() => now),
+        appShownProvider.overrideWithValue(appShown.stream),
       ],
     );
     providerContainer
@@ -57,6 +64,8 @@ void main() {
   }
 
   setUp(() {
+    now = DateTime(2026, 11, 30, 10);
+    appShown = StreamController<void>.broadcast();
     readerEvents = [];
     progress = InMemoryProgressRepository();
     settings = InMemorySettingsRepository();
@@ -68,7 +77,10 @@ void main() {
     container = containerFor(adapter);
   });
 
-  tearDown(() => container.dispose());
+  tearDown(() async {
+    container.dispose();
+    await appShown.close();
+  });
 
   Future<ProviderSubscription<Object?>> openReader() async {
     final subscription = container.listen(
@@ -204,7 +216,7 @@ void main() {
   test('opens at the saved position with the saved display settings', () async {
     progress.locatorsByBookId[book.id] = locator;
     settings.storedReaderSettings = const ReaderSettings(
-      theme: ReaderTheme.sepia,
+      themeChoice: ReaderThemeChoice.evening,
       fontScale: 1.4,
     );
 
@@ -212,16 +224,54 @@ void main() {
 
     final readerState = container.read(readerControllerProvider(book));
     expect(adapter.openedAt, same(locator));
-    expect(adapter.appliedSettings.single.theme, ReaderTheme.sepia);
+    expect(
+      adapter.appliedSettings.single.themeChoice,
+      ReaderThemeChoice.evening,
+    );
+    expect(adapter.appliedThemes.single, ReaderTheme.evening);
     expect(readerState.settings.fontScale, 1.4);
     expect(readerState.bookProgression, 0.3);
     expect(readerState.canRestyle, isTrue);
   });
 
+  test('follows the time of day with the automatic theme', () async {
+    await openReader();
+    expect(
+      container.read(readerControllerProvider(book)).theme,
+      ReaderTheme.day,
+    );
+
+    now = DateTime(2026, 11, 30, 22);
+    appShown.add(null);
+    await pumpEventQueue();
+
+    expect(
+      container.read(readerControllerProvider(book)).theme,
+      ReaderTheme.night,
+    );
+    expect(adapter.appliedThemes.last, ReaderTheme.night);
+  });
+
+  test('keeps a chosen theme whatever the time of day', () async {
+    settings.storedReaderSettings = const ReaderSettings(
+      themeChoice: ReaderThemeChoice.midnight,
+    );
+    await openReader();
+
+    now = DateTime(2026, 11, 30, 12);
+    appShown.add(null);
+    await pumpEventQueue();
+
+    expect(
+      container.read(readerControllerProvider(book)).theme,
+      ReaderTheme.midnight,
+    );
+  });
+
   test('applies and remembers new display settings', () async {
     await openReader();
     const darkSettings = ReaderSettings(
-      theme: ReaderTheme.dark,
+      themeChoice: ReaderThemeChoice.night,
       fontScale: 1.2,
     );
 

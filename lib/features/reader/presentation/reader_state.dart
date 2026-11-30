@@ -1,4 +1,5 @@
 import 'package:lucerna/core/settings/reader_settings.dart';
+import 'package:lucerna/core/settings/reader_theme.dart';
 import 'package:lucerna/formats/chapter_page.dart';
 import 'package:lucerna/formats/has_table_of_contents.dart';
 import 'package:lucerna/formats/reader_adapter.dart';
@@ -9,6 +10,7 @@ class ReaderState {
   const ReaderState({
     this.adapter,
     this.settings = const ReaderSettings(),
+    this.theme = ReaderTheme.day,
     this.bookProgression = 0,
     this.isMenuVisible = false,
     this.openFailure,
@@ -18,6 +20,7 @@ class ReaderState {
 
   final ReaderAdapter? adapter;
   final ReaderSettings settings;
+  final ReaderTheme theme;
   final double bookProgression;
   final bool isMenuVisible;
   final Object? openFailure;
@@ -45,6 +48,7 @@ class ReaderState {
   ReaderState copyWith({
     ReaderAdapter? adapter,
     ReaderSettings? settings,
+    ReaderTheme? theme,
     double? bookProgression,
     bool? isMenuVisible,
     Object? openFailure,
@@ -53,6 +57,7 @@ class ReaderState {
   }) => ReaderState(
     adapter: adapter ?? this.adapter,
     settings: settings ?? this.settings,
+    theme: theme ?? this.theme,
     bookProgression: bookProgression ?? this.bookProgression,
     isMenuVisible: isMenuVisible ?? this.isMenuVisible,
     openFailure: openFailure ?? this.openFailure,

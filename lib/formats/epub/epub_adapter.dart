@@ -11,6 +11,7 @@ import 'package:lucerna/core/book_server/book_content_server.dart';
 import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/books/book_storage.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
+import 'package:lucerna/core/settings/reader_theme.dart';
 import 'package:lucerna/formats/base_reader_adapter.dart';
 import 'package:lucerna/formats/chapter_page.dart';
 import 'package:lucerna/formats/epub/epub_manifest.dart';
@@ -40,6 +41,7 @@ class EpubAdapter extends BaseReaderAdapter
   final _chapterPageChanges = StreamController<ChapterPage>.broadcast();
   StreamSubscription<void>? _portChangesSubscription;
   ReaderSettings _settings = const ReaderSettings();
+  ReaderTheme _theme = ReaderTheme.day;
   int _chapterIndex = _firstChapterIndex;
   double _chapterProgression = _chapterStart;
   bool _isChapterScriptReady = false;
@@ -85,16 +87,17 @@ class EpubAdapter extends BaseReaderAdapter
       whenOpen(() => _loadChapter(chapterIndex, _chapterStart));
 
   @override
-  Future<void> applySettings(ReaderSettings settings) {
+  Future<void> applySettings(ReaderSettings settings, ReaderTheme theme) {
     final isLayoutChanging = settings.layout != _settings.layout;
     _settings = settings;
+    _theme = theme;
     return whenOpen(() async {
       await _webView.setBackgroundColor(_backgroundColor);
       if (isLayoutChanging) {
         return _loadChapter(_chapterIndex, _chapterProgression);
       }
       await _runChapterScript(
-        'reader.applySettings(${jsonEncode(ReaderPageStyle(settings).toJson())})',
+        'reader.applySettings(${jsonEncode(ReaderPageStyle(settings, theme).toJson())})',
       );
     });
   }
@@ -127,7 +130,7 @@ class EpubAdapter extends BaseReaderAdapter
     await _chapterPageChanges.close();
   }
 
-  Color get _backgroundColor => Color(_settings.theme.backgroundColorValue);
+  Color get _backgroundColor => Color(_theme.backgroundColorValue);
 
   bool get _hasNextChapter => _chapterIndex < _manifest.lastChapterIndex;
 
@@ -172,7 +175,7 @@ class EpubAdapter extends BaseReaderAdapter
 
   Future<void> _initializeChapterScript() {
     final initialState = {
-      ...ReaderPageStyle(_settings).toJson(),
+      ...ReaderPageStyle(_settings, _theme).toJson(),
       'progression': _chapterProgression,
     };
     return _runChapterScript('reader.init(${jsonEncode(initialState)})');

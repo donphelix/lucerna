@@ -10,16 +10,16 @@ void main() {
   test('turns reader settings into CSS colours, font and layout', () {
     const style = ReaderPageStyle(
       ReaderSettings(
-        theme: ReaderTheme.sepia,
         fontScale: 1.2,
         font: ReaderFont.sans,
         layout: ReaderLayout.scrolled,
       ),
+      ReaderTheme.evening,
     );
 
     expect(style.toJson(), {
-      'background': '#f4ecd8',
-      'text': '#3b2f2f',
+      'background': '#f1e4c8',
+      'text': '#4a3a28',
       'fontScale': 1.2,
       'fontFamily': 'sans-serif',
       'layout': 'scrolled',
@@ -28,14 +28,17 @@ void main() {
   });
 
   test('leaves the font family empty to keep the book fonts', () {
-    const style = ReaderPageStyle(ReaderSettings(font: ReaderFont.original));
+    const style = ReaderPageStyle(
+      ReaderSettings(font: ReaderFont.original),
+      ReaderTheme.day,
+    );
 
     expect(style.toJson()['fontFamily'], isEmpty);
   });
 
   test('pads short colour values to six digits', () {
-    const style = ReaderPageStyle(ReaderSettings(theme: ReaderTheme.dark));
+    const style = ReaderPageStyle(ReaderSettings(), ReaderTheme.midnight);
 
-    expect(style.toJson()['background'], '#121212');
+    expect(style.toJson()['background'], '#000000');
   });
 }

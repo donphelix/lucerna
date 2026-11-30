@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
+import 'package:lucerna/core/settings/reader_theme.dart';
 import 'package:lucerna/formats/chapter_page.dart';
 import 'package:lucerna/formats/has_page_numbers.dart';
 import 'package:lucerna/formats/has_table_of_contents.dart';
@@ -25,6 +26,7 @@ class FakeReaderAdapter
   final chapterPageController = StreamController<ChapterPage>.broadcast();
   final calls = <String>[];
   final appliedSettings = <ReaderSettings>[];
+  final appliedThemes = <ReaderTheme>[];
   Book? openedBook;
   Locator? openedAt;
   bool isClosed = false;
@@ -48,8 +50,10 @@ class FakeReaderAdapter
       calls.add('chapter $chapterIndex');
 
   @override
-  Future<void> applySettings(ReaderSettings settings) async =>
-      appliedSettings.add(settings);
+  Future<void> applySettings(ReaderSettings settings, ReaderTheme theme) async {
+    appliedSettings.add(settings);
+    appliedThemes.add(theme);
+  }
 
   @override
   Stream<Locator> get positionChanges => positionController.stream;

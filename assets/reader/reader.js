@@ -10,6 +10,12 @@
     Math.min(Math.max(value, lowest), highest);
 
   let chapterProgression = 0;
+  let progressionAwaitingViewport = null;
+  let lastViewportSize = '';
+
+  const hasViewport = () => window.innerWidth > 0 && window.innerHeight > 0;
+
+  const viewportSize = () => `${window.innerWidth}x${window.innerHeight}`;
 
   const reportPosition = (progression, page, pages) => {
     chapterProgression = progression;
@@ -17,22 +23,22 @@
   };
 
   const pagedLayout = {
+    shownPageIndex: 0,
     exactViewportWidth: () =>
       document.documentElement.getBoundingClientRect().width,
     pageCount() {
-      return Math.max(1, Math.round(scrollingRoot.scrollWidth / this.exactViewportWidth()));
-    },
-    currentPageIndex() {
-      return Math.round(scrollingRoot.scrollLeft / this.exactViewportWidth());
+      return Math.max(1, Math.round(document.body.scrollWidth / this.exactViewportWidth()));
     },
     showPage(pageIndex) {
       const lastPageIndex = this.pageCount() - 1;
-      const targetPageIndex = clamp(pageIndex, 0, lastPageIndex);
+      this.shownPageIndex = clamp(pageIndex, 0, lastPageIndex);
       scrollingRoot.scrollTop = 0;
-      scrollingRoot.scrollLeft = targetPageIndex * this.exactViewportWidth();
+      scrollingRoot.scrollLeft = 0;
+      const pageOffset = this.shownPageIndex * this.exactViewportWidth();
+      document.body.style.transform = `translateX(${-pageOffset}px)`;
       reportPosition(
-        lastPageIndex > 0 ? targetPageIndex / lastPageIndex : 0,
-        targetPageIndex + 1,
+        lastPageIndex > 0 ? this.shownPageIndex / lastPageIndex : 0,
+        this.shownPageIndex + 1,
         lastPageIndex + 1,
       );
     },
@@ -40,18 +46,16 @@
       this.showPage(Math.round(progression * (this.pageCount() - 1)));
     },
     next() {
-      const isOnLastPage = this.currentPageIndex() >= this.pageCount() - 1;
-      isOnLastPage ? sendToApp({ type: 'end' }) : this.showPage(this.currentPageIndex() + 1);
+      const isOnLastPage = this.shownPageIndex >= this.pageCount() - 1;
+      isOnLastPage ? sendToApp({ type: 'end' }) : this.showPage(this.shownPageIndex + 1);
     },
     prev() {
-      const isOnFirstPage = this.currentPageIndex() <= 0;
-      isOnFirstPage ? sendToApp({ type: 'start' }) : this.showPage(this.currentPageIndex() - 1);
+      const isOnFirstPage = this.shownPageIndex <= 0;
+      isOnFirstPage ? sendToApp({ type: 'start' }) : this.showPage(this.shownPageIndex - 1);
     },
     onScroll() {
       if (scrollingRoot.scrollTop !== 0) scrollingRoot.scrollTop = 0;
-    },
-    onResize() {
-      this.goToProgression(chapterProgression);
+      if (scrollingRoot.scrollLeft !== 0) scrollingRoot.scrollLeft = 0;
     },
   };
 
@@ -88,7 +92,6 @@
     onScroll() {
       this.report();
     },
-    onResize() {},
   };
 
   let layout = pagedLayout;
@@ -108,17 +111,30 @@
     }
     root.dataset.layout = settings.layout;
     layout = settings.layout === 'scrolled' ? scrolledLayout : pagedLayout;
+    if (layout === scrolledLayout) document.body.style.transform = '';
   }
+
+  function goToProgression(progression) {
+    if (!hasViewport()) {
+      progressionAwaitingViewport = progression;
+      return;
+    }
+    progressionAwaitingViewport = null;
+    lastViewportSize = viewportSize();
+    layout.goToProgression(progression);
+  }
+
+  const progressionToKeep = () => progressionAwaitingViewport ?? chapterProgression;
 
   window.reader = {
     init(settings) {
       applyStyle(settings);
-      layout.goToProgression(settings.progression);
+      goToProgression(settings.progression);
     },
     applySettings(settings) {
-      const progressionBeforeRestyle = chapterProgression;
+      const progressionBeforeRestyle = progressionToKeep();
       applyStyle(settings);
-      layout.goToProgression(progressionBeforeRestyle);
+      goToProgression(progressionBeforeRestyle);
     },
     next: () => layout.next(),
     prev: () => layout.prev(),
@@ -126,8 +142,12 @@
 
   window.addEventListener('scroll', () => {
     clearTimeout(pendingScrollReport);
-    pendingScrollReport = setTimeout(() => layout.onScroll(), scrollReportDelayMilliseconds);
+    pendingScrollReport = setTimeout(() => {
+      if (progressionAwaitingViewport === null && hasViewport()) layout.onScroll();
+    }, scrollReportDelayMilliseconds);
   });
-  window.addEventListener('resize', () => layout.onResize());
+  window.addEventListener('resize', () => {
+    if (viewportSize() !== lastViewportSize) goToProgression(progressionToKeep());
+  });
   window.addEventListener('load', () => sendToApp({ type: 'ready' }));
 })();
