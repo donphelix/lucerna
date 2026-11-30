@@ -2,7 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 abstract final class AppDatabase {
   static const fileName = 'lucerna.db';
-  static const schemaVersion = 1;
+  static const schemaVersion = 2;
 
   static const _enableForeignKeys = 'PRAGMA foreign_keys = ON';
 
@@ -30,7 +30,9 @@ abstract final class AppDatabase {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       book_id TEXT NOT NULL,
       started_at INTEGER NOT NULL,
-      ended_at INTEGER NOT NULL
+      ended_at INTEGER NOT NULL,
+      start_progress REAL,
+      end_progress REAL
     )''';
 
   static const _createSessionsStartedAtIndex =
@@ -47,6 +49,13 @@ abstract final class AppDatabase {
     _createSettingsTable,
   ];
 
+  static const _sessionProgressVersion = 2;
+
+  static const _addSessionProgressStatements = [
+    'ALTER TABLE sessions ADD COLUMN start_progress REAL',
+    'ALTER TABLE sessions ADD COLUMN end_progress REAL',
+  ];
+
   static Future<Database> open(
     DatabaseFactory databaseFactory,
     String databasePath,
@@ -56,6 +65,7 @@ abstract final class AppDatabase {
       version: schemaVersion,
       onConfigure: _configure,
       onCreate: _createSchema,
+      onUpgrade: _upgradeSchema,
     ),
   );
 
@@ -68,5 +78,19 @@ abstract final class AppDatabase {
       batch.execute(statement);
     }
     await batch.commit(noResult: true);
+  }
+
+  static Future<void> _upgradeSchema(
+    Database database,
+    int oldVersion,
+    int newVersion,
+  ) async {
+    if (oldVersion < _sessionProgressVersion) {
+      final batch = database.batch();
+      for (final statement in _addSessionProgressStatements) {
+        batch.execute(statement);
+      }
+      await batch.commit(noResult: true);
+    }
   }
 }

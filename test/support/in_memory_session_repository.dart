@@ -14,4 +14,10 @@ class InMemorySessionRepository implements SessionRepository {
   @override
   Future<Map<DateTime, int>> minutesByDay({required DateTime since}) async =>
       reportedMinutesByDay;
+
+  @override
+  Future<double> progressGainedSince(DateTime since) async => [
+    for (final session in addedSessions)
+      if (!session.startedAt.isBefore(since)) session.progressGained,
+  ].fold<double>(0, (total, progressGained) => total + progressGained);
 }

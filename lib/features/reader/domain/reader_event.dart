@@ -11,9 +11,10 @@ final class BookOpened extends ReaderEvent {
 }
 
 final class PositionChanged extends ReaderEvent {
-  PositionChanged(this.locator) : super(locator.bookId);
+  PositionChanged(this.locator, {this.isJump = false}) : super(locator.bookId);
 
   final Locator locator;
+  final bool isJump;
 }
 
 final class BookClosed extends ReaderEvent {

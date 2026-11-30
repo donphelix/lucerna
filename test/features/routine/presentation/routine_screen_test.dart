@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucerna/core/core_providers.dart';
+import 'package:lucerna/features/routine/domain/reading_session.dart';
 import 'package:lucerna/features/routine/presentation/routine_screen.dart';
 import 'package:lucerna/features/routine/routine_providers.dart';
 import 'package:material_ui/material_ui.dart';
@@ -43,7 +44,8 @@ void main() {
       minutesByDay: {DateTime(2026, 11, 29): 12, DateTime(2026, 11, 28): 30},
     );
 
-    expect(find.text('12 / 20\nmin today'), findsOneWidget);
+    expect(find.text(RoutineScreen.todayRingLabel(12, 20)), findsOneWidget);
+    expect(find.text('12 min\nof 20 min'), findsOneWidget);
     expect(find.text(RoutineScreen.streakLabel(1)), findsOneWidget);
     expect(find.text(RoutineScreen.minutesLeftMessage(8)), findsOneWidget);
     expect(
@@ -89,10 +91,59 @@ void main() {
 
     await tester.tap(find.text(RoutineScreen.goalChoiceLabel(20)));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(RoutineScreen.goalChoiceLabel(10)).last);
+    await tester.tap(find.text(RoutineScreen.goalChoiceLabel(180)).last);
     await tester.pumpAndSettle();
 
-    expect(settings.storedDailyGoalMinutes, 10);
-    expect(find.text(RoutineScreen.goalReachedMessage), findsOneWidget);
+    expect(settings.storedDailyGoalMinutes, 180);
+    expect(find.text('2 h 48 min left to reach today\'s goal'), findsOneWidget);
+  });
+
+  testWidgets('shows reading time in hours and minutes', (tester) async {
+    await pumpRoutine(
+      tester,
+      minutesByDay: {DateTime(2026, 11, 29): 135},
+      goalMinutes: 180,
+    );
+
+    expect(find.text('2 h 15 min\nof 3 h'), findsOneWidget);
+    expect(find.text('45 min left to reach today\'s goal'), findsOneWidget);
+    expect(find.text('2h15'), findsOneWidget);
+  });
+
+  testWidgets('shows how much further through the book you got today', (
+    tester,
+  ) async {
+    final sessions = InMemorySessionRepository({DateTime(2026, 11, 29): 40})
+      ..addedSessions.add(
+        ReadingSession(
+          bookId: 'walden',
+          startedAt: DateTime(2026, 11, 29, 19),
+          endedAt: DateTime(2026, 11, 29, 19, 40),
+          startProgress: 0.34,
+          endProgress: 0.46,
+        ),
+      );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          clockProvider.overrideWithValue(() => sunday),
+          sessionRepositoryProvider.overrideWithValue(sessions),
+          settingsRepositoryProvider.overrideWithValue(
+            InMemorySettingsRepository(),
+          ),
+        ],
+        child: const MaterialApp(home: RoutineScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('12% further through your book today'), findsOneWidget);
+  });
+
+  test('says less than 1% for a small step forward', () {
+    expect(
+      RoutineScreen.progressGainedMessage(0.004),
+      'Less than 1% further through your book today',
+    );
   });
 }

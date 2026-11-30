@@ -36,6 +36,7 @@ class ReaderController extends Notifier<ReaderState> {
   StreamSubscription<void>? _appShownSubscription;
   Timer? _themeChangeTimer;
   bool _isMenuShownForChapterEnd = false;
+  bool _isNextPositionAJump = false;
 
   @override
   ReaderState build() {
@@ -55,13 +56,25 @@ class ReaderController extends Notifier<ReaderState> {
   }
 
   void goToChapter(int chapterIndex) {
-    _openChapter(chapterIndex);
+    _jumpToChapter(chapterIndex);
     state = state.copyWith(isMenuVisible: false);
   }
 
-  void nextChapter() => _openChapter(state.chapterIndex + 1);
+  void nextChapter() {
+    final isFinishingChapter = state.chapterPage?.isLastInChapter ?? false;
+    if (isFinishingChapter) {
+      _openChapter(state.chapterIndex + 1);
+    } else {
+      _jumpToChapter(state.chapterIndex + 1);
+    }
+  }
 
-  void previousChapter() => _openChapter(state.chapterIndex - 1);
+  void previousChapter() => _jumpToChapter(state.chapterIndex - 1);
+
+  void _jumpToChapter(int chapterIndex) {
+    _isNextPositionAJump = true;
+    _openChapter(chapterIndex);
+  }
 
   void _openChapter(int chapterIndex) {
     if (_adapter case final HasTableOfContents bookWithContents) {
@@ -74,6 +87,7 @@ class ReaderController extends Notifier<ReaderState> {
     state = state.copyWith(settings: settings, theme: theme);
     _scheduleThemeChange();
     if (_adapter case final Restylable restylableBook) {
+      _isNextPositionAJump = true;
       await restylableBook.applySettings(settings, theme);
     }
     await ref.read(settingsRepositoryProvider).saveReaderSettings(settings);
@@ -98,6 +112,7 @@ class ReaderController extends Notifier<ReaderState> {
     if (theme != state.theme) {
       state = state.copyWith(theme: theme);
       if (_adapter case final Restylable restylableBook) {
+        _isNextPositionAJump = true;
         unawaited(restylableBook.applySettings(state.settings, theme));
       }
     }
@@ -172,7 +187,9 @@ class ReaderController extends Notifier<ReaderState> {
       bookProgression: locator.bookProgression,
       chapterIndex: locator.chapterIndex,
     );
-    _readerEvents.emit(PositionChanged(locator));
+    final isJump = _isNextPositionAJump;
+    _isNextPositionAJump = false;
+    _readerEvents.emit(PositionChanged(locator, isJump: isJump));
   }
 
   void _release() {

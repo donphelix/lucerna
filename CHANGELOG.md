@@ -21,8 +21,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Reader: larger text, clearer headings, a little space between paragraphs and adjustable line spacing (compact, comfortable or spacious), and the page colour fills the screen behind the system bars.
 - Reader: the menu shows the current chapter's name and has buttons for the previous and next chapter. It appears by itself at the end of a chapter and hides again when you move on.
 - Settings: a Settings tab to choose the default theme, font, line spacing, page turning and text size, with a button to restore the defaults (also in the reader's Display sheet).
-- Routine: reading time is recorded automatically, pausing while the app is in the background and after five minutes without a page turn.
-- Routine: daily reading goal, today's progress ring, reading streak and the last seven days of reading.
+- Routine: only real reading counts. Time on a page counts once you move forward from it, up to three minutes a page; going back, jumping through the contents, leaving a book open without turning pages and time with the app in the background count nothing. Reading across midnight is split between the two days.
+- Routine: daily reading goal (1 hour by default; 30 minutes to 4 hours), today's progress ring, reading streak and the last seven days of reading, all shown in hours and minutes, plus how far further through your book you got today.
 - Routine: today's numbers refresh when you come back to the app, so they roll over to a new day.
 - EPUB books whose `mimetype` entry is not the first file in the archive are accepted.
 - Library: open EPUB files with Lucerna from Google Drive, the Files app or the share menu. The book is added to the library (or found there already) and opens straight away.

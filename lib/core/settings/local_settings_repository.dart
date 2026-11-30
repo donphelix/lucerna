@@ -8,7 +8,7 @@ import 'package:lucerna/core/settings/settings_repository.dart';
 class LocalSettingsRepository implements SettingsRepository {
   const LocalSettingsRepository(this._database);
 
-  static const defaultDailyGoalMinutes = 15;
+  static const defaultDailyGoalMinutes = 60;
 
   static const _settingsTable = 'settings';
   static const _keyColumn = 'key';

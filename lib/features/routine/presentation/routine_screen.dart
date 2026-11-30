@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:lucerna/core/formatting/reading_time_format.dart';
 import 'package:lucerna/core/widgets/empty_state.dart';
 import 'package:lucerna/features/routine/domain/routine_stats.dart';
 import 'package:lucerna/features/routine/presentation/routine_controller.dart';
@@ -24,11 +25,24 @@ class RoutineScreen extends ConsumerWidget {
   static String streakLabel(int streakDays) =>
       streakDays == 1 ? '1-day streak' : '$streakDays-day streak';
 
-  static String minutesLeftMessage(int minutesLeft) => minutesLeft == 1
-      ? '1 more minute to reach today\'s goal'
-      : '$minutesLeft more minutes to reach today\'s goal';
+  static String minutesLeftMessage(int minutesLeft) =>
+      '${ReadingTimeFormat.full(minutesLeft)} left to reach today\'s goal';
 
-  static String goalChoiceLabel(int goalMinutes) => '$goalMinutes min';
+  static String goalChoiceLabel(int goalMinutes) =>
+      ReadingTimeFormat.full(goalMinutes);
+
+  static String todayRingLabel(int todayMinutes, int goalMinutes) =>
+      '${ReadingTimeFormat.full(todayMinutes)}\n'
+      'of ${ReadingTimeFormat.full(goalMinutes)}';
+
+  static String progressGainedMessage(double progressGained) {
+    final percentGained = (progressGained * _percent).round();
+    return percentGained < 1
+        ? 'Less than 1% further through your book today'
+        : '$percentGained% further through your book today';
+  }
+
+  static const _percent = 100;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -66,6 +80,13 @@ class _RoutineOverview extends StatelessWidget {
     padding: RoutineScreen._padding,
     children: [
       _TodayRing(stats: stats),
+      if (stats.progressGainedToday > 0) ...[
+        const SizedBox(height: RoutineScreen._headingSpacing),
+        Text(
+          RoutineScreen.progressGainedMessage(stats.progressGainedToday),
+          textAlign: TextAlign.center,
+        ),
+      ],
       const SizedBox(height: RoutineScreen._sectionSpacing),
       ListTile(
         leading: const Icon(Icons.local_fire_department),
@@ -129,7 +150,10 @@ class _TodayRing extends StatelessWidget {
           ),
           Center(
             child: Text(
-              '${stats.todayMinutes} / ${stats.goalMinutes}\nmin today',
+              RoutineScreen.todayRingLabel(
+                stats.todayMinutes,
+                stats.goalMinutes,
+              ),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleMedium,
             ),
@@ -173,7 +197,10 @@ class _WeekBars extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  Text('$minutesRead', style: labelStyle),
+                  Text(
+                    ReadingTimeFormat.compact(minutesRead),
+                    style: labelStyle,
+                  ),
                   const SizedBox(height: _labelSpacing),
                   Container(
                     height: _tallestBarHeight * minutesRead / scaleTopMinutes,

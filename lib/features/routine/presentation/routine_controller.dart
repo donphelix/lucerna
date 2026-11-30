@@ -12,7 +12,7 @@ final routineControllerProvider =
 class RoutineController extends AsyncNotifier<RoutineStats> {
   static const shortestGoalMinutes = 1;
   static const longestGoalMinutes = 600;
-  static const suggestedGoalMinutes = [5, 10, 15, 20, 30, 45, 60];
+  static const suggestedGoalMinutes = [30, 60, 90, 120, 180, 240];
   static const _historyLength = Duration(days: 366);
 
   static List<int> goalChoicesIncluding(int currentGoalMinutes) =>
@@ -34,6 +34,9 @@ class RoutineController extends AsyncNotifier<RoutineStats> {
     final minutesByDay = await ref
         .watch(sessionRepositoryProvider)
         .minutesByDay(since: today.subtract(_historyLength));
+    final progressGainedToday = await ref
+        .watch(sessionRepositoryProvider)
+        .progressGainedSince(DateTime(today.year, today.month, today.day));
     final goalMinutes = await ref
         .watch(settingsRepositoryProvider)
         .dailyGoalMinutes();
@@ -42,6 +45,7 @@ class RoutineController extends AsyncNotifier<RoutineStats> {
       minutesByDay: minutesByDay,
       goalMinutes: goalMinutes,
       today: today,
+      progressGainedToday: progressGainedToday,
     );
   }
 

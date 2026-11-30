@@ -219,6 +219,52 @@ void main() {
     );
   });
 
+  group('marks positions reached by jumping', () {
+    Future<bool> nextPositionIsJump() async {
+      adapter.positionController.add(locator);
+      await pumpEventQueue();
+      return (readerEvents.last as PositionChanged).isJump;
+    }
+
+    test('a page turn is not a jump', () async {
+      await openReader();
+      controller().nextPage();
+
+      expect(await nextPositionIsJump(), isFalse);
+    });
+
+    test('opening a chapter from the contents is a jump', () async {
+      await openReader();
+      controller().goToChapter(1);
+
+      expect(await nextPositionIsJump(), isTrue);
+      expect(await nextPositionIsJump(), isFalse);
+    });
+
+    test('skipping to the next chapter mid-chapter is a jump', () async {
+      await openReader();
+      await showPage(2);
+      controller().nextChapter();
+
+      expect(await nextPositionIsJump(), isTrue);
+    });
+
+    test('the next chapter button at the end of a chapter is not', () async {
+      await openReader();
+      await showPage(5);
+      controller().nextChapter();
+
+      expect(await nextPositionIsJump(), isFalse);
+    });
+
+    test('new display settings are a jump', () async {
+      await openReader();
+      await controller().updateSettings(const ReaderSettings(fontScale: 1.4));
+
+      expect(await nextPositionIsJump(), isTrue);
+    });
+  });
+
   test('tracks the page number within the chapter', () async {
     await openReader();
 

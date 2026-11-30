@@ -9,7 +9,7 @@ import '../../../support/in_memory_session_repository.dart';
 
 void main() {
   final readingStartsAt = DateTime(2026, 11, 29, 20);
-  const pageTurn = PositionChangedFactory();
+  const longestCountedPage = SessionTracker.defaultLongestCountedPage;
   late DateTime now;
   late StreamController<ReaderEvent> readerEvents;
   late InMemorySessionRepository sessions;
@@ -33,93 +33,161 @@ void main() {
 
   void passTime(Duration duration) => now = now.add(duration);
 
-  List<Duration> recordedDurations() => [
-    for (final session in sessions.addedSessions) session.duration,
-  ];
+  void openBook() => readerEvents.add(const BookOpened('walden'));
 
-  Future<void> settle() => pumpEventQueue();
+  void closeBook() => readerEvents.add(const BookClosed('walden'));
 
-  test('records the time between opening and closing a book', () async {
-    readerEvents.add(const BookOpened('walden'));
-    passTime(const Duration(minutes: 2));
-    readerEvents.add(pageTurn.create());
-    passTime(const Duration(minutes: 1));
-    readerEvents.add(const BookClosed('walden'));
-    await settle();
+  void showPosition(double bookProgression, {bool isJump = false}) =>
+      readerEvents.add(
+        PositionChanged(
+          Locator(
+            bookId: 'walden',
+            chapterIndex: 0,
+            chapterProgression: bookProgression,
+            bookProgression: bookProgression,
+          ),
+          isJump: isJump,
+        ),
+      );
 
-    expect(recordedDurations(), [const Duration(minutes: 3)]);
-    expect(sessions.addedSessions.single.bookId, 'walden');
-    expect(sessions.addedSessions.single.startedAt, readingStartsAt);
+  void readPage(Duration timeOnPage, {required double nextPosition}) {
+    passTime(timeOnPage);
+    showPosition(nextPosition);
+  }
+
+  Future<List<Duration>> recordedDurations() async {
+    await pumpEventQueue();
+    return [for (final session in sessions.addedSessions) session.duration];
+  }
+
+  test('counts the time on each page left by moving forward', () async {
+    openBook();
+    showPosition(0.10);
+    readPage(const Duration(minutes: 1), nextPosition: 0.11);
+    readPage(const Duration(minutes: 2), nextPosition: 0.12);
+    closeBook();
+
+    expect(await recordedDurations(), [const Duration(minutes: 3)]);
+    final session = sessions.addedSessions.single;
+    expect(session.bookId, 'walden');
+    expect(session.startedAt, readingStartsAt);
+    expect(session.startProgress, 0.10);
+    expect(session.endProgress, 0.12);
   });
 
-  test('ignores sessions that are too short to count', () async {
-    readerEvents.add(const BookOpened('walden'));
-    passTime(const Duration(seconds: 5));
-    readerEvents.add(const BookClosed('walden'));
-    await settle();
+  test('counts nothing for a book left open without turning a page', () async {
+    openBook();
+    showPosition(0.10);
+    passTime(const Duration(hours: 2));
+    closeBook();
 
-    expect(sessions.addedSessions, isEmpty);
+    expect(await recordedDurations(), isEmpty);
   });
 
-  test('splits the session after a long pause and counts no more than the idle limit', () async {
-    readerEvents.add(const BookOpened('walden'));
+  test('counts nothing for the page you are on when the book closes', () async {
+    openBook();
+    showPosition(0.10);
+    readPage(const Duration(minutes: 1), nextPosition: 0.11);
     passTime(const Duration(minutes: 2));
-    readerEvents.add(pageTurn.create());
-    passTime(const Duration(minutes: 40));
-    readerEvents.add(pageTurn.create());
-    passTime(const Duration(minutes: 3));
-    readerEvents.add(const BookClosed('walden'));
-    await settle();
+    closeBook();
 
-    expect(recordedDurations(), [
-      const Duration(minutes: 2) + SessionTracker.defaultIdleLimit,
-      const Duration(minutes: 3),
-    ]);
+    expect(await recordedDurations(), [const Duration(minutes: 1)]);
   });
 
-  test(
-    'caps a session left open without page turns at the idle limit',
-    () async {
-      readerEvents.add(const BookOpened('walden'));
-      passTime(const Duration(hours: 2));
-      readerEvents.add(const BookClosed('walden'));
-      await settle();
+  test('counts at most the longest counted page for one page', () async {
+    openBook();
+    showPosition(0.10);
+    readPage(const Duration(minutes: 1), nextPosition: 0.11);
+    readPage(const Duration(minutes: 40), nextPosition: 0.12);
+    readPage(const Duration(minutes: 2), nextPosition: 0.13);
+    closeBook();
 
-      expect(recordedDurations(), [SessionTracker.defaultIdleLimit]);
-    },
-  );
-
-  test('stops counting while the app is in the background', () async {
-    readerEvents.add(const BookOpened('walden'));
-    passTime(const Duration(minutes: 4));
-    sessionTracker.pause();
-    passTime(const Duration(hours: 1));
-    sessionTracker.resume();
-    passTime(const Duration(minutes: 2));
-    readerEvents.add(const BookClosed('walden'));
-    await settle();
-
-    expect(recordedDurations(), [
-      const Duration(minutes: 4),
+    expect(await recordedDurations(), [
+      const Duration(minutes: 1) + longestCountedPage,
       const Duration(minutes: 2),
     ]);
   });
 
-  test('does not start a session on resume when no book is open', () async {
+  test('counts nothing for a page left by going back', () async {
+    openBook();
+    showPosition(0.10);
+    readPage(const Duration(minutes: 1), nextPosition: 0.11);
+    readPage(const Duration(minutes: 2), nextPosition: 0.10);
+    readPage(const Duration(minutes: 1), nextPosition: 0.11);
+    closeBook();
+
+    expect(await recordedDurations(), [
+      const Duration(minutes: 1),
+      const Duration(minutes: 1),
+    ]);
+  });
+
+  test('counts nothing for a page left by jumping ahead', () async {
+    openBook();
+    showPosition(0.10);
+    passTime(const Duration(minutes: 2));
+    showPosition(0.50, isJump: true);
+    readPage(const Duration(minutes: 1), nextPosition: 0.51);
+    closeBook();
+
+    expect(await recordedDurations(), [const Duration(minutes: 1)]);
+    expect(sessions.addedSessions.single.startProgress, 0.50);
+  });
+
+  test('ignores repeated reports of the same place', () async {
+    openBook();
+    showPosition(0.10);
+    passTime(const Duration(seconds: 30));
+    showPosition(0.10);
+    readPage(const Duration(seconds: 30), nextPosition: 0.11);
+    closeBook();
+
+    expect(await recordedDurations(), [const Duration(minutes: 1)]);
+  });
+
+  test('counts scrolling forward like turning pages', () async {
+    openBook();
+    showPosition(0.100);
+    readPage(const Duration(seconds: 20), nextPosition: 0.102);
+    readPage(const Duration(seconds: 25), nextPosition: 0.105);
+    readPage(const Duration(seconds: 15), nextPosition: 0.107);
+    closeBook();
+
+    expect(await recordedDurations(), [const Duration(minutes: 1)]);
+  });
+
+  test('stops counting while the app is in the background', () async {
+    openBook();
+    showPosition(0.10);
+    readPage(const Duration(minutes: 1), nextPosition: 0.11);
+    passTime(const Duration(seconds: 30));
+    sessionTracker.pause();
+    passTime(const Duration(hours: 1));
+    sessionTracker.resume();
+    readPage(const Duration(minutes: 2), nextPosition: 0.12);
+    closeBook();
+
+    expect(await recordedDurations(), [
+      const Duration(minutes: 1),
+      const Duration(minutes: 2),
+    ]);
+  });
+
+  test('records nothing when no book is open', () async {
     sessionTracker.resume();
     passTime(const Duration(minutes: 3));
     sessionTracker.pause();
-    await settle();
 
-    expect(sessions.addedSessions, isEmpty);
+    expect(await recordedDurations(), isEmpty);
   });
 
   test('announces each session after it is saved', () async {
     final announcedSessions = sessionTracker.recordedSessions.toList();
 
-    readerEvents.add(const BookOpened('walden'));
-    passTime(const Duration(minutes: 1));
-    readerEvents.add(const BookClosed('walden'));
+    openBook();
+    showPosition(0.10);
+    readPage(const Duration(minutes: 1), nextPosition: 0.11);
+    closeBook();
     await sessionTracker.dispose();
 
     expect(
@@ -127,17 +195,4 @@ void main() {
       const Duration(minutes: 1),
     );
   });
-}
-
-class PositionChangedFactory {
-  const PositionChangedFactory();
-
-  PositionChanged create() => PositionChanged(
-    const Locator(
-      bookId: 'walden',
-      chapterIndex: 0,
-      chapterProgression: 0.5,
-      bookProgression: 0.1,
-    ),
-  );
 }

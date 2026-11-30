@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucerna/core/database/app_database.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -69,5 +71,50 @@ void main() {
     });
 
     await expectLater(insertOrphanLocator, throwsA(isA<DatabaseException>()));
+  });
+
+  test('keeps earlier reading sessions when upgrading to version 2', () async {
+    final upgradeDirectory = await Directory.systemTemp.createTemp(
+      'lucerna_upgrade_',
+    );
+    final databasePath = '${upgradeDirectory.path}/lucerna.db';
+    final versionOneDatabase = await databaseFactoryFfi.openDatabase(
+      databasePath,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: (versionOne, _) => versionOne.execute('''
+          CREATE TABLE sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            book_id TEXT NOT NULL,
+            started_at INTEGER NOT NULL,
+            ended_at INTEGER NOT NULL
+          )'''),
+      ),
+    );
+    await versionOneDatabase.insert('sessions', {
+      'book_id': 'walden',
+      'started_at': 0,
+      'ended_at': 60000,
+    });
+    await versionOneDatabase.close();
+
+    final upgradedDatabase = await AppDatabase.open(
+      databaseFactoryFfi,
+      databasePath,
+    );
+    await upgradedDatabase.insert('sessions', {
+      'book_id': 'walden',
+      'started_at': 60000,
+      'ended_at': 120000,
+      'start_progress': 0.1,
+      'end_progress': 0.2,
+    });
+    final sessions = await upgradedDatabase.query('sessions', orderBy: 'id');
+    await upgradedDatabase.close();
+    await upgradeDirectory.delete(recursive: true);
+
+    expect(sessions, hasLength(2));
+    expect(sessions.first['start_progress'], isNull);
+    expect(sessions.last['end_progress'], 0.2);
   });
 }

@@ -83,18 +83,17 @@ void main() {
   });
 
   test('offers the suggested goals plus the current one, in order', () {
-    expect(RoutineController.goalChoicesIncluding(25), [
-      5,
-      10,
-      15,
-      20,
-      25,
+    expect(RoutineController.goalChoicesIncluding(45), [
       30,
       45,
       60,
+      90,
+      120,
+      180,
+      240,
     ]);
     expect(
-      RoutineController.goalChoicesIncluding(15),
+      RoutineController.goalChoicesIncluding(60),
       RoutineController.suggestedGoalMinutes,
     );
   });
@@ -103,23 +102,24 @@ void main() {
     await routineStats();
     final readerEvents = container.read(readerEventsProvider);
 
-    readerEvents.emit(const BookOpened('walden'));
-    await pumpEventQueue();
-    now = now.add(const Duration(minutes: 4));
-    readerEvents.emit(
-      PositionChanged(
-        const Locator(
-          bookId: 'walden',
-          chapterIndex: 0,
-          chapterProgression: 0.2,
-          bookProgression: 0.1,
-        ),
+    PositionChanged positionAt(double bookProgression) => PositionChanged(
+      Locator(
+        bookId: 'walden',
+        chapterIndex: 0,
+        chapterProgression: bookProgression,
+        bookProgression: bookProgression,
       ),
     );
+
+    readerEvents.emit(const BookOpened('walden'));
+    readerEvents.emit(positionAt(0.1));
+    await pumpEventQueue();
+    now = now.add(const Duration(minutes: 2));
+    readerEvents.emit(positionAt(0.11));
     readerEvents.emit(const BookClosed('walden'));
     await pumpEventQueue();
 
-    expect(sessions.addedSessions.single.duration, const Duration(minutes: 4));
+    expect(sessions.addedSessions.single.duration, const Duration(minutes: 2));
     expect(container.read(routineControllerProvider).isLoading, isTrue);
   });
 
