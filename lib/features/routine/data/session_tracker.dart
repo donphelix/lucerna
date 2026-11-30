@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:lucerna/features/reader/domain/reader_event.dart';
 import 'package:lucerna/features/routine/domain/reading_session.dart';
 import 'package:lucerna/features/routine/domain/session_repository.dart';
+import 'package:lucerna/formats/locator.dart';
 
 class SessionTracker {
   SessionTracker(
@@ -15,6 +17,8 @@ class SessionTracker {
   }
 
   static const defaultLongestCountedPage = Duration(minutes: 3);
+  static const fastestReadingWordsPerMinute = 600;
+  static const largestReadingAllowanceWords = 600;
 
   final SessionRepository _sessions;
   final DateTime Function() _clock;
@@ -24,13 +28,14 @@ class SessionTracker {
   Future<void> _previousRecording = Future.value();
   String? _openBookId;
   DateTime? _pageShownAt;
-  double? _pageProgress;
+  Locator? _pagePosition;
+  double _readingAllowanceWords = 0;
   ReadingSession? _sessionInProgress;
 
   Stream<ReadingSession> get recordedSessions => _recordedSessions.stream;
 
   void pause() {
-    _finishSession();
+    _stopCounting();
     _pageShownAt = null;
   }
 
@@ -48,56 +53,115 @@ class SessionTracker {
   void _onReaderEvent(ReaderEvent event) {
     switch (event) {
       case BookOpened(:final bookId):
-        _finishSession();
+        _stopCounting();
         _openBookId = bookId;
         _pageShownAt = _clock();
-        _pageProgress = null;
+        _pagePosition = null;
       case PositionChanged(:final locator, :final isJump):
-        _onPositionChanged(locator.bookProgression, isJump: isJump);
+        _onPositionChanged(locator, isJump: isJump);
       case BookClosed():
-        _finishSession();
+        _stopCounting();
         _openBookId = null;
         _pageShownAt = null;
-        _pageProgress = null;
+        _pagePosition = null;
     }
   }
 
-  void _onPositionChanged(double newProgress, {required bool isJump}) {
-    final leftProgress = _pageProgress;
+  void _onPositionChanged(Locator newPosition, {required bool isJump}) {
+    final leftPosition = _pagePosition;
     final leftPageShownAt = _pageShownAt;
-    final hasStayedInPlace = !isJump && newProgress == leftProgress;
+    final hasStayedInPlace =
+        !isJump && newPosition.bookProgression == leftPosition?.bookProgression;
     if (hasStayedInPlace) return;
 
     final hasMovedForward =
-        !isJump && leftProgress != null && newProgress > leftProgress;
+        !isJump &&
+        leftPosition != null &&
+        newPosition.bookProgression > leftPosition.bookProgression;
     if (hasMovedForward && leftPageShownAt != null) {
-      _countPage(leftPageShownAt, leftProgress, newProgress);
+      _readForward(leftPageShownAt, leftPosition, newPosition);
     } else {
-      _finishSession();
+      _stopCounting();
     }
-    _pageProgress = newProgress;
+    _pagePosition = newPosition;
     _pageShownAt = _clock();
+  }
+
+  void _readForward(
+    DateTime pageShownAt,
+    Locator leftPosition,
+    Locator newPosition,
+  ) {
+    final now = _clock();
+    final latestCountedMoment = pageShownAt.add(longestCountedPage);
+    final wasPageTooLong = now.isAfter(latestCountedMoment);
+    final countedUntil = wasPageTooLong ? latestCountedMoment : now;
+    final wordsPassed = _wordsPassed(leftPosition, newPosition);
+    if (wordsPassed != null &&
+        !_hadTimeToRead(wordsPassed, countedUntil.difference(pageShownAt))) {
+      _stopCounting();
+      return;
+    }
+    _countPage(
+      pageShownAt,
+      countedUntil,
+      leftPosition.bookProgression,
+      newPosition.bookProgression,
+    );
+    if (wasPageTooLong) _finishSession();
+  }
+
+  bool _hadTimeToRead(int wordsPassed, Duration timeOnPage) {
+    final wordsReadableInTime =
+        timeOnPage.inMilliseconds *
+        fastestReadingWordsPerMinute /
+        Duration.millisecondsPerMinute;
+    final allowanceWords = min(
+      _readingAllowanceWords + wordsReadableInTime,
+      max(largestReadingAllowanceWords, wordsPassed).toDouble(),
+    );
+    if (wordsPassed > allowanceWords) return false;
+    _readingAllowanceWords = allowanceWords - wordsPassed;
+    return true;
+  }
+
+  static int? _wordsPassed(Locator leftPosition, Locator newPosition) {
+    final leftWords = leftPosition.chapterWords;
+    final newWords = newPosition.chapterWords;
+    if (leftWords == null || newWords == null) return null;
+    if (newPosition.chapterIndex == leftPosition.chapterIndex) {
+      return max(
+        newWords.wordsBeforePosition - leftWords.wordsBeforePosition,
+        0,
+      );
+    }
+    if (newPosition.chapterIndex == leftPosition.chapterIndex + 1) {
+      return leftWords.wordsAfterPosition + newWords.wordsBeforePosition;
+    }
+    return null;
   }
 
   void _countPage(
     DateTime pageShownAt,
+    DateTime countedUntil,
     double progressOnPage,
     double progressAfterPage,
   ) {
     final bookId = _openBookId;
     if (bookId == null) return;
-    final now = _clock();
-    final latestCountedMoment = pageShownAt.add(longestCountedPage);
-    final wasPageTooLong = now.isAfter(latestCountedMoment);
     final sessionInProgress = _sessionInProgress;
     _sessionInProgress = ReadingSession(
       bookId: bookId,
       startedAt: sessionInProgress?.startedAt ?? pageShownAt,
       startProgress: sessionInProgress?.startProgress ?? progressOnPage,
-      endedAt: wasPageTooLong ? latestCountedMoment : now,
+      endedAt: countedUntil,
       endProgress: progressAfterPage,
     );
-    if (wasPageTooLong) _finishSession();
+  }
+
+  void _stopCounting() {
+    _finishSession();
+    _readingAllowanceWords = 0;
   }
 
   void _finishSession() {

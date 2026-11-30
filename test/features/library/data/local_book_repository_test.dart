@@ -122,4 +122,36 @@ void main() {
 
     expect(await repository.getAll(), isEmpty);
   });
+
+  test('works out how much of each book was read', () async {
+    await repository.add(bookNamed('walden', addedAtMinute: 1));
+    await repository.add(bookNamed('emma', addedAtMinute: 2));
+    Future<void> addReadStretch(String bookId, double start, double end) =>
+        database.insert('sessions', {
+          'book_id': bookId,
+          'started_at': 0,
+          'ended_at': 60000,
+          'start_progress': start,
+          'end_progress': end,
+        });
+    await addReadStretch('walden', 0.0, 0.2);
+    await addReadStretch('walden', 0.1, 0.3);
+    await addReadStretch('walden', 0.6, 0.7);
+    await database.insert('sessions', {
+      'book_id': 'walden',
+      'started_at': 0,
+      'ended_at': 60000,
+    });
+
+    final readFractions = {
+      for (final book in await repository.getAll()) book.id: book.readFraction,
+    };
+
+    expect(readFractions['walden'], closeTo(0.4, 1e-9));
+    expect(readFractions['emma'], 0);
+    expect(
+      (await repository.findById('walden'))!.readFraction,
+      closeTo(0.4, 1e-9),
+    );
+  });
 }

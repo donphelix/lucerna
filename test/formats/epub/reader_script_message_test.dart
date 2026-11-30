@@ -52,6 +52,26 @@ void main() {
     },
   );
 
+  test('reads the words around a reported position', () {
+    final message = ReaderScriptMessage.parse(
+      '{"type":"position","progression":0.4,"page":3,"pages":9,'
+      '"wordIndex":520,"wordCount":2400}',
+    );
+
+    final position = message as PositionReported;
+    expect(position.chapterWords?.wordsBeforePosition, 520);
+    expect(position.chapterWords?.wordsAfterPosition, 1880);
+    expect(position.chapterPage, const ChapterPage(number: 3, count: 9));
+  });
+
+  test('leaves the words out when the script does not report them', () {
+    final message = ReaderScriptMessage.parse(
+      '{"type":"position","progression":0.4}',
+    );
+
+    expect((message as PositionReported).chapterWords, isNull);
+  });
+
   test('treats anything else as unrecognized', () {
     for (final rawMessage in [
       'not json',

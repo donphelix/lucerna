@@ -16,6 +16,15 @@ class BookCard extends StatelessWidget {
   static const cancelLabel = 'Cancel';
   static const removeExplanation =
       'The book and its reading position will be deleted.';
+  static const finishedLabel = 'Finished';
+
+  static String readLabel(double readFraction) =>
+      'Read ${_readPercent(readFraction)}%';
+
+  static int _readPercent(double readFraction) =>
+      (readFraction * _percent).floor();
+
+  static const _percent = 100;
 
   static const _cornerRadius = BorderRadius.all(Radius.circular(8));
   static const _coverToProgressSpacing = 8.0;
@@ -62,6 +71,12 @@ class BookCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodySmall,
           ),
+          if (book.isFinished || _readPercent(book.readFraction) > 0)
+            Text(
+              book.isFinished ? finishedLabel : readLabel(book.readFraction),
+              maxLines: _authorMaximumLines,
+              style: theme.textTheme.labelSmall,
+            ),
         ],
       ),
     );

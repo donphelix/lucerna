@@ -14,6 +14,7 @@ import 'package:lucerna/core/settings/reader_settings.dart';
 import 'package:lucerna/core/settings/reader_theme.dart';
 import 'package:lucerna/formats/base_reader_adapter.dart';
 import 'package:lucerna/formats/chapter_page.dart';
+import 'package:lucerna/formats/chapter_words.dart';
 import 'package:lucerna/formats/epub/epub_manifest.dart';
 import 'package:lucerna/formats/epub/reader_page_style.dart';
 import 'package:lucerna/formats/epub/reader_script_message.dart';
@@ -44,6 +45,7 @@ class EpubAdapter extends BaseReaderAdapter
   ReaderTheme _theme = ReaderTheme.day;
   int _chapterIndex = _firstChapterIndex;
   double _chapterProgression = _chapterStart;
+  ChapterWords? _chapterWords;
   bool _isChapterScriptReady = false;
   late final Widget _view = _createView();
 
@@ -142,6 +144,7 @@ class EpubAdapter extends BaseReaderAdapter
       _manifest.lastChapterIndex,
     );
     _chapterProgression = chapterProgression;
+    _chapterWords = null;
     _isChapterScriptReady = false;
     final contentRoot = _contentServer
         .bookUri(_bookId)
@@ -156,8 +159,13 @@ class EpubAdapter extends BaseReaderAdapter
       case ChapterReady():
         _isChapterScriptReady = true;
         unawaited(_initializeChapterScript());
-      case PositionReported(:final chapterProgression, :final chapterPage):
+      case PositionReported(
+        :final chapterProgression,
+        :final chapterPage,
+        :final chapterWords,
+      ):
         _chapterProgression = chapterProgression;
+        _chapterWords = chapterWords;
         reportPosition(_currentLocator());
         if (chapterPage != null && !_chapterPageChanges.isClosed) {
           _chapterPageChanges.add(chapterPage);
@@ -185,6 +193,7 @@ class EpubAdapter extends BaseReaderAdapter
     bookId: _bookId,
     chapterIndex: _chapterIndex,
     chapterProgression: _chapterProgression,
+    chapterWords: _chapterWords,
     bookProgression: _manifest.bookProgressionAt(
       _chapterIndex,
       _chapterProgression,

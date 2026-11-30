@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/books/book_storage.dart';
+import 'package:lucerna/core/books/read_coverage.dart';
 import 'package:lucerna/features/library/domain/book_repository.dart';
 
 class LocalBookRepository implements BookRepository {
@@ -17,6 +18,9 @@ class LocalBookRepository implements BookRepository {
   static const _addedAtColumn = 'added_at';
   static const _readingProgressColumn = 'reading_progress';
   static const _unreadProgress = 0.0;
+  static const _readStretchesOfBooks = '''
+    SELECT book_id, start_progress, end_progress FROM sessions
+    WHERE start_progress IS NOT NULL AND end_progress IS NOT NULL''';
 
   static const _selectBooksWithProgress =
       '''
@@ -35,7 +39,8 @@ class LocalBookRepository implements BookRepository {
     final rows = await _database.rawQuery(
       '$_selectBooksWithProgress $_mostRecentlyUsedFirst',
     );
-    return rows.map(_bookFromRow).toList();
+    final readFractions = await _readFractionsByBook();
+    return [for (final row in rows) _bookFromRow(row, readFractions)];
   }
 
   @override
@@ -44,7 +49,8 @@ class LocalBookRepository implements BookRepository {
       '$_selectBooksWithProgress WHERE books.id = ?',
       [bookId],
     );
-    return rows.isEmpty ? null : _bookFromRow(rows.first);
+    if (rows.isEmpty) return null;
+    return _bookFromRow(rows.first, await _readFractionsByBook(bookId));
   }
 
   @override
@@ -54,7 +60,29 @@ class LocalBookRepository implements BookRepository {
       'WHERE LOWER(TRIM(books.title)) = ? AND LOWER(TRIM(books.author)) = ?',
       [_comparable(title), _comparable(author)],
     );
-    return rows.isEmpty ? null : _bookFromRow(rows.first);
+    if (rows.isEmpty) return null;
+    final bookId = rows.first[_idColumn]! as String;
+    return _bookFromRow(rows.first, await _readFractionsByBook(bookId));
+  }
+
+  Future<Map<String, double>> _readFractionsByBook([String? onlyBookId]) async {
+    final rows = await _database.rawQuery(
+      onlyBookId == null
+          ? _readStretchesOfBooks
+          : '$_readStretchesOfBooks AND book_id = ?',
+      [?onlyBookId],
+    );
+    final readStretchesByBook = <String, List<(double, double)>>{};
+    for (final row in rows) {
+      (readStretchesByBook[row['book_id']! as String] ??= []).add((
+        (row['start_progress']! as num).toDouble(),
+        (row['end_progress']! as num).toDouble(),
+      ));
+    }
+    return readStretchesByBook.map(
+      (bookId, readStretches) =>
+          MapEntry(bookId, ReadCoverage.fractionOf(readStretches)),
+    );
   }
 
   static String _comparable(String text) => text.trim().toLowerCase();
@@ -82,7 +110,10 @@ class LocalBookRepository implements BookRepository {
     return path.relative(coverPath, from: _storage.bookDirectory(book.id).path);
   }
 
-  Book _bookFromRow(Map<String, Object?> row) {
+  Book _bookFromRow(
+    Map<String, Object?> row,
+    Map<String, double> readFractions,
+  ) {
     final bookId = row[_idColumn] as String;
     final relativeCoverPath = row[_coverColumn] as String?;
     return Book(
@@ -96,6 +127,7 @@ class LocalBookRepository implements BookRepository {
           : path.join(_storage.bookDirectory(bookId).path, relativeCoverPath),
       readingProgress:
           (row[_readingProgressColumn] as num?)?.toDouble() ?? _unreadProgress,
+      readFraction: readFractions[bookId] ?? _unreadProgress,
     );
   }
 }

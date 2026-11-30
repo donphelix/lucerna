@@ -5,6 +5,7 @@ import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/widgets/empty_state.dart';
 import 'package:lucerna/features/library/domain/book_import_exception.dart';
 import 'package:lucerna/features/library/domain/book_import_result.dart';
+import 'package:lucerna/features/library/presentation/books_closed_at_end.dart';
 import 'package:lucerna/features/library/presentation/library_controller.dart';
 import 'package:lucerna/features/library/presentation/opened_book_imports.dart';
 import 'package:lucerna/features/library/presentation/widgets/book_card.dart';
@@ -24,6 +25,16 @@ class LibraryScreen extends ConsumerWidget {
       '"${book.title}" is already in your library, so it opened where you '
       'left off.';
 
+  static String finishedMessage(Book book) =>
+      'You finished "${book.title}". Well done!';
+
+  static String reachedEndUnreadMessage(Book book) =>
+      'You reached the end of "${book.title}", but only '
+      '${(book.readFraction * _percent).floor()}% of it was read at a reading '
+      'pace. Go back to the parts you skipped to finish it.';
+
+  static const _percent = 100;
+
   static Future<void> openBook(BuildContext context, Book book) => Navigator.of(
     context,
   ).push(MaterialPageRoute<void>(builder: (_) => ReaderScreen(book: book)));
@@ -41,6 +52,16 @@ class LibraryScreen extends ConsumerWidget {
       openedBookImportsProvider,
       (_, openedBookImport) => _showOpenedBook(context, openedBookImport),
     );
+    ref.listen(booksClosedAtEndProvider, (_, closedBook) {
+      if (closedBook case AsyncData(value: final book)) {
+        _showMessage(
+          context,
+          book.isFinished
+              ? finishedMessage(book)
+              : reachedEndUnreadMessage(book),
+        );
+      }
+    });
 
     return Scaffold(
       appBar: AppBar(title: const Text(title)),

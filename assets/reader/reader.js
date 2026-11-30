@@ -17,9 +17,48 @@
 
   const viewportSize = () => `${window.innerWidth}x${window.innerHeight}`;
 
+  const wordPattern = /\S+/g;
+
+  const countWords = (text) => (text.match(wordPattern) || []).length;
+
+  const isReadableTextNode = (node) =>
+    !['SCRIPT', 'STYLE'].includes(node.parentElement?.tagName) && /\S/.test(node.textContent);
+
+  const readableTextNodes = () => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode: (node) => (isReadableTextNode(node) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+    });
+    const textNodes = [];
+    while (walker.nextNode()) textNodes.push(walker.currentNode);
+    return textNodes;
+  };
+
+  const visibleLineBoxes = (textRange) =>
+    Array.from(textRange.getClientRects()).filter((box) => box.width > 0 && box.height > 0);
+
+  const measureWords = () => {
+    const textRange = document.createRange();
+    let wordCount = 0;
+    let wordsBeforeShownPosition = 0;
+    for (const textNode of readableTextNodes()) {
+      textRange.selectNodeContents(textNode);
+      const lineBoxes = visibleLineBoxes(textRange);
+      if (lineBoxes.length === 0) continue;
+      const wordsInNode = countWords(textNode.textContent);
+      const totalLineWidth = lineBoxes.reduce((widthSoFar, box) => widthSoFar + box.width, 0);
+      wordCount += wordsInNode;
+      for (const box of lineBoxes) {
+        if (layout.isBeforeShownPosition(box)) {
+          wordsBeforeShownPosition += (wordsInNode * box.width) / totalLineWidth;
+        }
+      }
+    }
+    return { wordIndex: Math.round(wordsBeforeShownPosition), wordCount };
+  };
+
   const reportPosition = (progression, page, pages) => {
     chapterProgression = progression;
-    sendToApp({ type: 'position', progression, page, pages });
+    sendToApp({ type: 'position', progression, page, pages, ...measureWords() });
   };
 
   const pagedLayout = {
@@ -53,6 +92,7 @@
       const isOnFirstPage = this.shownPageIndex <= 0;
       isOnFirstPage ? sendToApp({ type: 'start' }) : this.showPage(this.shownPageIndex - 1);
     },
+    isBeforeShownPosition: (box) => box.left + box.width / 2 < 0,
     onScroll() {
       if (scrollingRoot.scrollTop !== 0) scrollingRoot.scrollTop = 0;
       if (scrollingRoot.scrollLeft !== 0) scrollingRoot.scrollLeft = 0;
@@ -70,6 +110,7 @@
       return scrollingRoot.scrollTop >= this.scrollableHeight() - 1;
     },
     isAtStart: () => scrollingRoot.scrollTop <= 0,
+    isBeforeShownPosition: (box) => box.top + box.height / 2 < 0,
     scrollStep: () => window.innerHeight * (1 - scrollOverlapFraction),
     report() {
       const screenCount = Math.max(1, Math.ceil(scrollingRoot.scrollHeight / window.innerHeight));

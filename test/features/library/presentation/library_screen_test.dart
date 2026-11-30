@@ -77,6 +77,71 @@ void main() {
     expect(find.byIcon(Icons.menu_book), findsOneWidget);
   });
 
+  testWidgets('shows how much of a book was read, or that it is finished', (
+    tester,
+  ) async {
+    await pumpLibrary(tester, [
+      Book(
+        id: 'walden',
+        title: 'Walden',
+        author: 'Henry David Thoreau',
+        formatId: 'epub',
+        addedAt: DateTime(2026),
+        readingProgress: 0.8,
+        readFraction: 0.357,
+      ),
+      Book(
+        id: 'emma',
+        title: 'Emma',
+        author: 'Jane Austen',
+        formatId: 'epub',
+        addedAt: DateTime(2026),
+        readingProgress: 1,
+        readFraction: 0.95,
+      ),
+    ]);
+
+    expect(find.text('Read 35%'), findsOneWidget);
+    expect(find.text(BookCard.finishedLabel), findsOneWidget);
+  });
+
+  testWidgets('says nothing about reading below 1%', (tester) async {
+    await pumpLibrary(tester, [
+      Book(
+        id: 'walden',
+        title: 'Walden',
+        author: 'Henry David Thoreau',
+        formatId: 'epub',
+        addedAt: DateTime(2026),
+        readFraction: 0.004,
+      ),
+    ]);
+
+    expect(find.textContaining('Read'), findsNothing);
+  });
+
+  test('says whether a book reached at the end was read or skimmed', () {
+    final skimmedBook = Book(
+      id: 'walden',
+      title: 'Walden',
+      author: 'Henry David Thoreau',
+      formatId: 'epub',
+      addedAt: DateTime(2026),
+      readingProgress: 1,
+      readFraction: 0.35,
+    );
+
+    expect(
+      LibraryScreen.reachedEndUnreadMessage(skimmedBook),
+      'You reached the end of "Walden", but only 35% of it was read at a '
+      'reading pace. Go back to the parts you skipped to finish it.',
+    );
+    expect(
+      LibraryScreen.finishedMessage(skimmedBook),
+      'You finished "Walden". Well done!',
+    );
+  });
+
   testWidgets('shows a hint when the library is empty', (tester) async {
     await pumpLibrary(tester, []);
 

@@ -73,7 +73,7 @@ void main() {
     await expectLater(insertOrphanLocator, throwsA(isA<DatabaseException>()));
   });
 
-  test('keeps earlier reading sessions when upgrading to version 2', () async {
+  test('keeps earlier reading and counts it as read when upgrading', () async {
     final upgradeDirectory = await Directory.systemTemp.createTemp(
       'lucerna_upgrade_',
     );
@@ -82,19 +82,46 @@ void main() {
       databasePath,
       options: OpenDatabaseOptions(
         version: 1,
-        onCreate: (versionOne, _) => versionOne.execute('''
-          CREATE TABLE sessions (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            book_id TEXT NOT NULL,
-            started_at INTEGER NOT NULL,
-            ended_at INTEGER NOT NULL
-          )'''),
+        onCreate: (versionOne, _) async {
+          await versionOne.execute('''
+            CREATE TABLE books (
+              id TEXT PRIMARY KEY, title TEXT NOT NULL, author TEXT NOT NULL,
+              format TEXT NOT NULL, cover TEXT, added_at INTEGER NOT NULL
+            )''');
+          await versionOne.execute('''
+            CREATE TABLE locators (
+              book_id TEXT PRIMARY KEY REFERENCES books(id) ON DELETE CASCADE,
+              chapter INTEGER NOT NULL, progression REAL NOT NULL,
+              total REAL NOT NULL, updated_at INTEGER NOT NULL
+            )''');
+          await versionOne.execute('''
+            CREATE TABLE sessions (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              book_id TEXT NOT NULL,
+              started_at INTEGER NOT NULL,
+              ended_at INTEGER NOT NULL
+            )''');
+        },
       ),
     );
+    await versionOneDatabase.insert('books', {
+      'id': 'walden',
+      'title': 'Walden',
+      'author': 'Henry David Thoreau',
+      'format': 'epub',
+      'added_at': 0,
+    });
+    await versionOneDatabase.insert('locators', {
+      'book_id': 'walden',
+      'chapter': 4,
+      'progression': 0.5,
+      'total': 0.3,
+      'updated_at': 90000,
+    });
     await versionOneDatabase.insert('sessions', {
       'book_id': 'walden',
-      'started_at': 0,
-      'ended_at': 60000,
+      'started_at': 60000,
+      'ended_at': 120000,
     });
     await versionOneDatabase.close();
 
@@ -102,19 +129,15 @@ void main() {
       databaseFactoryFfi,
       databasePath,
     );
-    await upgradedDatabase.insert('sessions', {
-      'book_id': 'walden',
-      'started_at': 60000,
-      'ended_at': 120000,
-      'start_progress': 0.1,
-      'end_progress': 0.2,
-    });
     final sessions = await upgradedDatabase.query('sessions', orderBy: 'id');
     await upgradedDatabase.close();
     await upgradeDirectory.delete(recursive: true);
 
     expect(sessions, hasLength(2));
+    expect(sessions.first['ended_at'], 120000);
     expect(sessions.first['start_progress'], isNull);
-    expect(sessions.last['end_progress'], 0.2);
+    expect(sessions.last, containsPair('start_progress', 0.0));
+    expect(sessions.last, containsPair('end_progress', 0.3));
+    expect(sessions.last['ended_at'], sessions.last['started_at']);
   });
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucerna/features/reader/domain/reader_event.dart';
 import 'package:lucerna/features/routine/data/session_tracker.dart';
+import 'package:lucerna/formats/chapter_words.dart';
 import 'package:lucerna/formats/locator.dart';
 
 import '../../../support/in_memory_session_repository.dart';
@@ -194,5 +195,167 @@ void main() {
       (await announcedSessions).single.duration,
       const Duration(minutes: 1),
     );
+  });
+
+  group('skimming', () {
+    const wordsPerPage = 250;
+    const chapterWordCount = 50 * wordsPerPage;
+
+    void showPage(int pageIndex, {int chapterIndex = 0}) => readerEvents.add(
+      PositionChanged(
+        Locator(
+          bookId: 'walden',
+          chapterIndex: chapterIndex,
+          chapterProgression: pageIndex / 50,
+          bookProgression: chapterIndex / 10 + pageIndex / 500,
+          chapterWords: const ChapterWords(
+            wordsBeforePosition: 0,
+            wordCount: chapterWordCount,
+          ).atWord(pageIndex * wordsPerPage),
+        ),
+      ),
+    );
+
+    void turnTo(int pageIndex, {required Duration after}) {
+      passTime(after);
+      showPage(pageIndex);
+    }
+
+    test('counts a page read at a fast but real pace', () async {
+      openBook();
+      showPage(0);
+      turnTo(1, after: const Duration(seconds: 30));
+      closeBook();
+
+      expect(await recordedDurations(), [const Duration(seconds: 30)]);
+    });
+
+    test('counts nothing for a page turned too quickly to read', () async {
+      openBook();
+      showPage(0);
+      turnTo(1, after: const Duration(seconds: 30));
+      turnTo(2, after: const Duration(seconds: 5));
+      turnTo(3, after: const Duration(seconds: 40));
+      closeBook();
+
+      expect(await recordedDurations(), [
+        const Duration(seconds: 30),
+        const Duration(seconds: 40),
+      ]);
+      expect(sessions.addedSessions.last.startProgress, closeTo(2 / 500, 1e-9));
+    });
+
+    test('counts nothing when flipping through a book', () async {
+      openBook();
+      showPage(0);
+      for (var pageIndex = 1; pageIndex <= 40; pageIndex++) {
+        turnTo(pageIndex, after: const Duration(seconds: 2));
+      }
+      closeBook();
+
+      expect(await recordedDurations(), isEmpty);
+    });
+
+    test(
+      'lets time saved on a slow page cover one more page at most',
+      () async {
+        openBook();
+        showPage(0);
+        turnTo(1, after: const Duration(minutes: 3));
+        turnTo(2, after: const Duration(seconds: 1));
+        turnTo(3, after: const Duration(seconds: 1));
+        turnTo(4, after: const Duration(seconds: 1));
+        turnTo(5, after: const Duration(seconds: 1));
+        closeBook();
+        await recordedDurations();
+
+        final session = sessions.addedSessions.single;
+        expect(session.startProgress, 0);
+        expect(session.endProgress, closeTo(2 / 500, 1e-9));
+      },
+    );
+
+    test('counts smooth scrolling after reading the screen', () async {
+      openBook();
+      readerEvents.add(
+        PositionChanged(
+          const Locator(
+            bookId: 'walden',
+            chapterIndex: 0,
+            chapterProgression: 0,
+            bookProgression: 0,
+            chapterWords: ChapterWords(wordsBeforePosition: 0, wordCount: 5000),
+          ),
+        ),
+      );
+      passTime(const Duration(seconds: 30));
+      for (var step = 1; step <= 4; step++) {
+        readerEvents.add(
+          PositionChanged(
+            Locator(
+              bookId: 'walden',
+              chapterIndex: 0,
+              chapterProgression: step / 100,
+              bookProgression: step / 1000,
+              chapterWords: ChapterWords(
+                wordsBeforePosition: step * 60,
+                wordCount: 5000,
+              ),
+            ),
+          ),
+        );
+        passTime(const Duration(milliseconds: 250));
+      }
+      closeBook();
+      await recordedDurations();
+
+      expect(sessions.addedSessions.single.endProgress, closeTo(0.004, 1e-9));
+    });
+
+    test(
+      'counts the words left in a chapter when moving to the next',
+      () async {
+        openBook();
+        showPage(49);
+        passTime(const Duration(seconds: 10));
+        showPage(0, chapterIndex: 1);
+        closeBook();
+
+        expect(await recordedDurations(), isEmpty);
+      },
+    );
+
+    test('allows a long page enough time', () async {
+      openBook();
+      readerEvents.add(
+        PositionChanged(
+          const Locator(
+            bookId: 'walden',
+            chapterIndex: 0,
+            chapterProgression: 0,
+            bookProgression: 0,
+            chapterWords: ChapterWords(wordsBeforePosition: 0, wordCount: 9000),
+          ),
+        ),
+      );
+      passTime(const Duration(minutes: 2));
+      readerEvents.add(
+        PositionChanged(
+          const Locator(
+            bookId: 'walden',
+            chapterIndex: 0,
+            chapterProgression: 0.1,
+            bookProgression: 0.01,
+            chapterWords: ChapterWords(
+              wordsBeforePosition: 900,
+              wordCount: 9000,
+            ),
+          ),
+        ),
+      );
+      closeBook();
+
+      expect(await recordedDurations(), [const Duration(minutes: 2)]);
+    });
   });
 }

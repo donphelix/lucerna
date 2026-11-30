@@ -2,7 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 abstract final class AppDatabase {
   static const fileName = 'lucerna.db';
-  static const schemaVersion = 2;
+  static const schemaVersion = 3;
 
   static const _enableForeignKeys = 'PRAGMA foreign_keys = ON';
 
@@ -50,6 +50,12 @@ abstract final class AppDatabase {
   ];
 
   static const _sessionProgressVersion = 2;
+  static const _earlierReadingCountsAsReadVersion = 3;
+
+  static const _countEarlierReadingAsRead = '''
+    INSERT INTO sessions
+      (book_id, started_at, ended_at, start_progress, end_progress)
+    SELECT book_id, 0, 0, 0, total FROM locators''';
 
   static const _addSessionProgressStatements = [
     'ALTER TABLE sessions ADD COLUMN start_progress REAL',
@@ -91,6 +97,9 @@ abstract final class AppDatabase {
         batch.execute(statement);
       }
       await batch.commit(noResult: true);
+    }
+    if (oldVersion < _earlierReadingCountsAsReadVersion) {
+      await database.execute(_countEarlierReadingAsRead);
     }
   }
 }
