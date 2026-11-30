@@ -5,6 +5,7 @@
   --reader-line-height: 1.9;
   --base-font-size: 118.75%;
   --heading-line-height: 1.3;
+  --paragraph-spacing: 0.6em;
   --heading-margin: 1.2em 0 0.9em;
   --font-scale: 1;
   --page-margin: 24px;
@@ -64,6 +65,10 @@ body blockquote,
 body dd,
 body dt {
   line-height: var(--reader-line-height) !important;
+}
+
+body p {
+  margin-bottom: var(--paragraph-spacing) !important;
 }
 
 html[data-font] body :is(h1, h2, h3, h4, h5, h6) {

@@ -17,7 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Reader: choose the font: Serif, Sans or the book's original fonts. Serif is the default, so books stay readable on phones with an unusual system font.
 - Reader: choose between turning pages and scrolling through each chapter.
 - Reader: a footer shows the page within the chapter and how far you are through the book.
-- Reader: larger text, clearer headings and adjustable line spacing (compact, comfortable or spacious), and the page colour fills the screen behind the system bars.
+- Reader: larger text, clearer headings, a little space between paragraphs and adjustable line spacing (compact, comfortable or spacious), and the page colour fills the screen behind the system bars.
 - Reader: the menu shows the current chapter's name and has buttons for the previous and next chapter.
 - Settings: a Settings tab to choose the default theme, font, line spacing, page turning and text size, with a button to restore the defaults (also in the reader's Display sheet).
 - Routine: reading time is recorded automatically, pausing while the app is in the background and after five minutes without a page turn.
