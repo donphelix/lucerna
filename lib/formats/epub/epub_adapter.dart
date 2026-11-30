@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import 'package:lucerna/core/book_server/book_content_server.dart';
 import 'package:lucerna/core/books/book.dart';
@@ -42,6 +43,7 @@ class EpubAdapter extends BaseReaderAdapter
   int _chapterIndex = _firstChapterIndex;
   double _chapterProgression = _chapterStart;
   bool _isChapterScriptReady = false;
+  late final Widget _view = _createView();
 
   @override
   List<TableOfContentsEntry> get tableOfContents => _manifest.tableOfContents;
@@ -84,9 +86,13 @@ class EpubAdapter extends BaseReaderAdapter
 
   @override
   Future<void> applySettings(ReaderSettings settings) {
+    final isLayoutChanging = settings.layout != _settings.layout;
     _settings = settings;
     return whenOpen(() async {
       await _webView.setBackgroundColor(_backgroundColor);
+      if (isLayoutChanging) {
+        return _loadChapter(_chapterIndex, _chapterProgression);
+      }
       await _runChapterScript(
         'reader.applySettings(${jsonEncode(ReaderPageStyle(settings).toJson())})',
       );
@@ -94,12 +100,26 @@ class EpubAdapter extends BaseReaderAdapter
   }
 
   @override
-  Widget buildView() => WebViewWidget(
-    controller: _webView,
-    gestureRecognizers: {
-      Factory<VerticalDragGestureRecognizer>(VerticalDragGestureRecognizer.new),
-    },
-  );
+  Widget buildView() => _view;
+
+  Widget _createView() {
+    final gestureRecognizers = {
+      Factory<EagerGestureRecognizer>(EagerGestureRecognizer.new),
+    };
+    if (_webView.platform case final AndroidWebViewController androidWebView) {
+      return WebViewWidget.fromPlatformCreationParams(
+        params: AndroidWebViewWidgetCreationParams(
+          controller: androidWebView,
+          gestureRecognizers: gestureRecognizers,
+          displayWithHybridComposition: true,
+        ),
+      );
+    }
+    return WebViewWidget(
+      controller: _webView,
+      gestureRecognizers: gestureRecognizers,
+    );
+  }
 
   @override
   Future<void> onClose() async {

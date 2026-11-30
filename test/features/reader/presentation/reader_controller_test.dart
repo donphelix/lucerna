@@ -107,6 +107,31 @@ void main() {
     );
   });
 
+  test('moves to the next and previous chapter from the current one', () async {
+    await openReader();
+    adapter.positionController.add(locator);
+    await pumpEventQueue();
+
+    controller().nextChapter();
+    controller().previousChapter();
+
+    expect(adapter.calls, ['open', 'chapter 2', 'chapter 0']);
+  });
+
+  test('names the chapter being read from the table of contents', () async {
+    await openReader();
+    final readerStateBefore = container.read(readerControllerProvider(book));
+
+    adapter.positionController.add(locator);
+    await pumpEventQueue();
+
+    expect(readerStateBefore.currentChapterTitle, isNull);
+    expect(
+      container.read(readerControllerProvider(book)).currentChapterTitle,
+      'Economy',
+    );
+  });
+
   test('toggles the menu', () async {
     await openReader();
 

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucerna/core/settings/reader_font.dart';
 import 'package:lucerna/core/settings/reader_layout.dart';
+import 'package:lucerna/core/settings/reader_line_spacing.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
 import 'package:lucerna/core/settings/reader_theme.dart';
 
@@ -11,6 +12,7 @@ void main() {
       fontScale: 1.25,
       font: ReaderFont.original,
       layout: ReaderLayout.scrolled,
+      lineSpacing: ReaderLineSpacing.spacious,
     );
 
     final restoredSettings = ReaderSettings.fromJson(settings.toJson());
@@ -19,6 +21,7 @@ void main() {
     expect(restoredSettings.fontScale, 1.25);
     expect(restoredSettings.font, ReaderFont.original);
     expect(restoredSettings.layout, ReaderLayout.scrolled);
+    expect(restoredSettings.lineSpacing, ReaderLineSpacing.spacious);
   });
 
   test('falls back to defaults for unknown or missing values', () {
@@ -28,6 +31,7 @@ void main() {
     expect(restoredSettings.fontScale, ReaderSettings.defaultFontScale);
     expect(restoredSettings.font, ReaderSettings.defaultFont);
     expect(restoredSettings.layout, ReaderSettings.defaultLayout);
+    expect(restoredSettings.lineSpacing, ReaderSettings.defaultLineSpacing);
   });
 
   test('copies with only the given values changed', () {

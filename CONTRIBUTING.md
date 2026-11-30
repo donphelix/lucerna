@@ -52,6 +52,7 @@ lib/
     library/    Importing and managing books
     reader/     Reading, position and display settings
     routine/    Reading time, goal and streak
+    settings/   App-wide preferences, such as the default reading look
 ```
 
 Each feature has the same layers:

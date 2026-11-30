@@ -13,6 +13,7 @@ class ReaderState {
     this.isMenuVisible = false,
     this.openFailure,
     this.chapterPage,
+    this.chapterIndex = 0,
   });
 
   final ReaderAdapter? adapter;
@@ -21,6 +22,7 @@ class ReaderState {
   final bool isMenuVisible;
   final Object? openFailure;
   final ChapterPage? chapterPage;
+  final int chapterIndex;
 
   bool get isOpening => adapter == null && openFailure == null;
 
@@ -32,6 +34,13 @@ class ReaderState {
     _ => const [],
   };
 
+  bool get canChangeChapter => adapter is HasTableOfContents;
+
+  String? get currentChapterTitle => tableOfContents
+      .where((entry) => entry.chapterIndex <= chapterIndex)
+      .lastOrNull
+      ?.title;
+
   ReaderState copyWith({
     ReaderAdapter? adapter,
     ReaderSettings? settings,
@@ -39,6 +48,7 @@ class ReaderState {
     bool? isMenuVisible,
     Object? openFailure,
     ChapterPage? chapterPage,
+    int? chapterIndex,
   }) => ReaderState(
     adapter: adapter ?? this.adapter,
     settings: settings ?? this.settings,
@@ -46,5 +56,6 @@ class ReaderState {
     isMenuVisible: isMenuVisible ?? this.isMenuVisible,
     openFailure: openFailure ?? this.openFailure,
     chapterPage: chapterPage ?? this.chapterPage,
+    chapterIndex: chapterIndex ?? this.chapterIndex,
   );
 }

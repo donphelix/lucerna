@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +18,8 @@ class ReaderScreen extends ConsumerWidget {
 
   static const contentsTooltip = 'Contents';
   static const displayTooltip = 'Display';
+  static const previousChapterTooltip = 'Previous chapter';
+  static const nextChapterTooltip = 'Next chapter';
   static const openFailedMessage = 'Could not open this book.';
 
   static const _swipeVelocityThreshold = 200.0;
@@ -58,7 +61,7 @@ class ReaderScreen extends ConsumerWidget {
             extendBody: true,
             appBar: areBarsVisible
                 ? _ReaderTopBar(
-                    title: book.title,
+                    title: readerState.currentChapterTitle ?? book.title,
                     readerState: readerState,
                     onChapterSelected: controller.goToChapter,
                     onSettingsChanged: controller.updateSettings,
@@ -66,7 +69,9 @@ class ReaderScreen extends ConsumerWidget {
                 : null,
             bottomNavigationBar: readerState.isMenuVisible
                 ? _ReaderProgressBar(
-                    bookProgression: readerState.bookProgression,
+                    readerState: readerState,
+                    onPreviousChapter: controller.previousChapter,
+                    onNextChapter: controller.nextChapter,
                   )
                 : null,
             body: Padding(
@@ -81,9 +86,7 @@ class ReaderScreen extends ConsumerWidget {
                       child: _PageWithTapZones(
                         adapter: adapter,
                         controller: controller,
-                        letsPageScroll:
-                            readerState.settings.layout ==
-                            ReaderLayout.scrolled,
+                        layout: readerState.settings.layout,
                       ),
                     ),
                     _ReadingFooter(readerState: readerState),
@@ -130,7 +133,14 @@ class _ReaderTopBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) => AppBar(
-    title: Text(title),
+    backgroundColor: Color(readerState.settings.theme.backgroundColorValue),
+    foregroundColor: Color(readerState.settings.theme.textColorValue),
+    surfaceTintColor: Colors.transparent,
+    shape: Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
+    centerTitle: true,
+    titleTextStyle: Theme.of(context).textTheme.titleMedium
+        ?.copyWith(color: Color(readerState.settings.theme.textColorValue)),
+    title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
     actions: [
       if (readerState.tableOfContents.isNotEmpty)
         IconButton(
@@ -157,20 +167,51 @@ class _ReaderTopBar extends StatelessWidget implements PreferredSizeWidget {
 }
 
 class _ReaderProgressBar extends StatelessWidget {
-  const _ReaderProgressBar({required this.bookProgression});
+  const _ReaderProgressBar({
+    required this.readerState,
+    required this.onPreviousChapter,
+    required this.onNextChapter,
+  });
 
-  final double bookProgression;
+  final ReaderState readerState;
+  final VoidCallback onPreviousChapter;
+  final VoidCallback onNextChapter;
 
   @override
-  Widget build(BuildContext context) => BottomAppBar(
-    child: Row(
-      spacing: ReaderScreen._progressLabelSpacing,
-      children: [
-        Expanded(child: LinearProgressIndicator(value: bookProgression)),
-        Text(ReaderScreen.percentLabel(bookProgression)),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final bookProgression = readerState.bookProgression;
+    final textColor = Color(readerState.settings.theme.textColorValue);
+    return BottomAppBar(
+      color: Color(readerState.settings.theme.backgroundColorValue),
+      surfaceTintColor: Colors.transparent,
+      child: Row(
+        spacing: ReaderScreen._progressLabelSpacing,
+        children: [
+          if (readerState.canChangeChapter)
+            IconButton.outlined(
+              icon: const Icon(Icons.chevron_left),
+              color: textColor,
+              tooltip: ReaderScreen.previousChapterTooltip,
+              onPressed: readerState.chapterIndex > 0
+                  ? onPreviousChapter
+                  : null,
+            ),
+          Expanded(child: LinearProgressIndicator(value: bookProgression)),
+          Text(
+            ReaderScreen.percentLabel(bookProgression),
+            style: TextStyle(color: textColor),
+          ),
+          if (readerState.canChangeChapter)
+            IconButton.outlined(
+              icon: const Icon(Icons.chevron_right),
+              color: textColor,
+              tooltip: ReaderScreen.nextChapterTooltip,
+              onPressed: onNextChapter,
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ReadingFooter extends StatelessWidget {
@@ -207,60 +248,118 @@ class _PageWithTapZones extends StatelessWidget {
   const _PageWithTapZones({
     required this.adapter,
     required this.controller,
-    required this.letsPageScroll,
+    required this.layout,
   });
 
   final ReaderAdapter adapter;
   final ReaderController controller;
-  final bool letsPageScroll;
+  final ReaderLayout layout;
 
-  HitTestBehavior get _tapZoneBehavior =>
-      letsPageScroll ? HitTestBehavior.translucent : HitTestBehavior.opaque;
+  @override
+  Widget build(BuildContext context) {
+    final tapActions = [
+      controller.previousPage,
+      controller.toggleMenu,
+      controller.nextPage,
+    ];
+    return Stack(
+      children: [
+        Positioned.fill(child: adapter.buildView()),
+        Positioned.fill(
+          child: switch (layout) {
+            ReaderLayout.paged => _PagedTapZones(
+              tapActions: tapActions,
+              onSwipeToNext: controller.nextPage,
+              onSwipeToPrevious: controller.previousPage,
+            ),
+            ReaderLayout.scrolled => _ScrollingTapZones(tapActions: tapActions),
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _PagedTapZones extends StatelessWidget {
+  const _PagedTapZones({
+    required this.tapActions,
+    required this.onSwipeToNext,
+    required this.onSwipeToPrevious,
+  });
+
+  final List<VoidCallback> tapActions;
+  final VoidCallback onSwipeToNext;
+  final VoidCallback onSwipeToPrevious;
 
   void _turnPageOnSwipe(DragEndDetails swipe) {
     final swipeVelocity = swipe.primaryVelocity ?? 0;
     if (swipeVelocity < -ReaderScreen._swipeVelocityThreshold) {
-      controller.nextPage();
+      onSwipeToNext();
     } else if (swipeVelocity > ReaderScreen._swipeVelocityThreshold) {
-      controller.previousPage();
+      onSwipeToPrevious();
     }
   }
 
   @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      Positioned.fill(child: adapter.buildView()),
-      Positioned.fill(
-        child: GestureDetector(
-          behavior: _tapZoneBehavior,
-          onHorizontalDragEnd: _turnPageOnSwipe,
-          child: Row(
-            children: [
-              _TapZone(
-                onTap: controller.previousPage,
-                behavior: _tapZoneBehavior,
-              ),
-              _TapZone(
-                onTap: controller.toggleMenu,
-                behavior: _tapZoneBehavior,
-              ),
-              _TapZone(onTap: controller.nextPage, behavior: _tapZoneBehavior),
-            ],
+  Widget build(BuildContext context) => GestureDetector(
+    onHorizontalDragEnd: _turnPageOnSwipe,
+    child: Row(
+      children: [
+        for (final tapAction in tapActions)
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: tapAction,
+            ),
           ),
-        ),
-      ),
-    ],
+      ],
+    ),
   );
 }
 
-class _TapZone extends StatelessWidget {
-  const _TapZone({required this.onTap, required this.behavior});
+class _ScrollingTapZones extends StatefulWidget {
+  const _ScrollingTapZones({required this.tapActions});
 
-  final VoidCallback onTap;
-  final HitTestBehavior behavior;
+  final List<VoidCallback> tapActions;
 
   @override
-  Widget build(BuildContext context) => Expanded(
-    child: GestureDetector(behavior: behavior, onTap: onTap),
+  State<_ScrollingTapZones> createState() => _ScrollingTapZonesState();
+}
+
+class _ScrollingTapZonesState extends State<_ScrollingTapZones> {
+  static const _longestTap = Duration(milliseconds: 300);
+
+  PointerDownEvent? _touchStart;
+
+  void _rememberTouchStart(PointerDownEvent touch) => _touchStart = touch;
+
+  void _forgetTouchStart(PointerCancelEvent cancelledTouch) =>
+      _touchStart = null;
+
+  void _handleTouchEnd(PointerUpEvent touchEnd) {
+    final touchStart = _touchStart;
+    _touchStart = null;
+    final zoneWidth = (context.size?.width ?? 0) / widget.tapActions.length;
+    if (touchStart == null || zoneWidth <= 0) return;
+    if (!_isTap(touchStart, touchEnd)) return;
+    final tapZoneIndex = (touchEnd.localPosition.dx / zoneWidth).floor().clamp(
+      0,
+      widget.tapActions.length - 1,
+    );
+    widget.tapActions[tapZoneIndex]();
+  }
+
+  bool _isTap(PointerDownEvent touchStart, PointerUpEvent touchEnd) {
+    final distance = (touchEnd.position - touchStart.position).distance;
+    final duration = touchEnd.timeStamp - touchStart.timeStamp;
+    return distance < kTouchSlop && duration < _longestTap;
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    behavior: HitTestBehavior.translucent,
+    onPointerDown: _rememberTouchStart,
+    onPointerUp: _handleTouchEnd,
+    onPointerCancel: _forgetTouchStart,
   );
 }

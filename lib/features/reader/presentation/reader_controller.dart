@@ -46,10 +46,18 @@ class ReaderController extends Notifier<ReaderState> {
       state = state.copyWith(isMenuVisible: !state.isMenuVisible);
 
   void goToChapter(int chapterIndex) {
+    _openChapter(chapterIndex);
+    state = state.copyWith(isMenuVisible: false);
+  }
+
+  void nextChapter() => _openChapter(state.chapterIndex + 1);
+
+  void previousChapter() => _openChapter(state.chapterIndex - 1);
+
+  void _openChapter(int chapterIndex) {
     if (_adapter case final HasTableOfContents bookWithContents) {
       unawaited(bookWithContents.goToChapter(chapterIndex));
     }
-    state = state.copyWith(isMenuVisible: false);
   }
 
   Future<void> updateSettings(ReaderSettings settings) async {
@@ -100,11 +108,15 @@ class ReaderController extends Notifier<ReaderState> {
       adapter: openingAdapter,
       settings: settings,
       bookProgression: savedLocator?.bookProgression,
+      chapterIndex: savedLocator?.chapterIndex,
     );
   }
 
   void _onPositionChanged(Locator locator) {
-    state = state.copyWith(bookProgression: locator.bookProgression);
+    state = state.copyWith(
+      bookProgression: locator.bookProgression,
+      chapterIndex: locator.chapterIndex,
+    );
     _readerEvents.emit(PositionChanged(locator));
   }
 

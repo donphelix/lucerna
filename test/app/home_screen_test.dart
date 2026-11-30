@@ -7,6 +7,7 @@ import 'package:lucerna/features/library/presentation/library_screen.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
 import 'package:lucerna/features/routine/presentation/routine_screen.dart';
 import 'package:lucerna/features/routine/routine_providers.dart';
+import 'package:lucerna/features/settings/presentation/settings_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/in_memory_progress_repository.dart';
@@ -60,5 +61,16 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(visibleText(LibraryScreen.emptyMessage), findsOneWidget);
+  });
+
+  testWidgets('opens the settings tab', (tester) async {
+    await pumpApp(tester);
+
+    await tester.tap(
+      find.widgetWithText(NavigationDestination, SettingsScreen.title),
+    );
+    await tester.pumpAndSettle();
+
+    expect(visibleText(SettingsScreen.readingHeading), findsOneWidget);
   });
 }

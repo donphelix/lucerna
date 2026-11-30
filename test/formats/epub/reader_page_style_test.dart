@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucerna/core/settings/reader_font.dart';
 import 'package:lucerna/core/settings/reader_layout.dart';
+import 'package:lucerna/core/settings/reader_line_spacing.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
 import 'package:lucerna/core/settings/reader_theme.dart';
 import 'package:lucerna/formats/epub/reader_page_style.dart';
@@ -22,6 +23,7 @@ void main() {
       'fontScale': 1.2,
       'fontFamily': 'sans-serif',
       'layout': 'scrolled',
+      'lineHeight': ReaderLineSpacing.comfortable.cssLineHeight,
     });
   });
 

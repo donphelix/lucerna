@@ -16,6 +16,7 @@ class ReaderPageStyle {
     'fontScale': settings.fontScale,
     'fontFamily': settings.font.cssFontFamily ?? _keepBookFonts,
     'layout': settings.layout.name,
+    'lineHeight': settings.lineSpacing.cssLineHeight,
   };
 
   static String _cssColor(int argbColorValue) =>

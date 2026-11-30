@@ -47,7 +47,12 @@
       const isOnFirstPage = this.currentPageIndex() <= 0;
       isOnFirstPage ? sendToApp({ type: 'start' }) : this.showPage(this.currentPageIndex() - 1);
     },
-    onScroll() {},
+    onScroll() {
+      if (scrollingRoot.scrollTop !== 0) scrollingRoot.scrollTop = 0;
+    },
+    onResize() {
+      this.goToProgression(chapterProgression);
+    },
   };
 
   const scrolledLayout = {
@@ -83,6 +88,7 @@
     onScroll() {
       this.report();
     },
+    onResize() {},
   };
 
   let layout = pagedLayout;
@@ -93,6 +99,7 @@
     root.style.setProperty('--reader-background', settings.background);
     root.style.setProperty('--reader-text', settings.text);
     root.style.setProperty('--font-scale', String(settings.fontScale));
+    root.style.setProperty('--reader-line-height', String(settings.lineHeight));
     if (settings.fontFamily) {
       root.style.setProperty('--reader-font', settings.fontFamily);
       root.dataset.font = settings.fontFamily;
@@ -121,6 +128,6 @@
     clearTimeout(pendingScrollReport);
     pendingScrollReport = setTimeout(() => layout.onScroll(), scrollReportDelayMilliseconds);
   });
-  window.addEventListener('resize', () => layout.goToProgression(chapterProgression));
+  window.addEventListener('resize', () => layout.onResize());
   window.addEventListener('load', () => sendToApp({ type: 'ready' }));
 })();

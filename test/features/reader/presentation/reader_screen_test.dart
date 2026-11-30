@@ -5,9 +5,10 @@ import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/core/settings/reader_font.dart';
 import 'package:lucerna/core/settings/reader_layout.dart';
+import 'package:lucerna/core/settings/reader_settings.dart';
 import 'package:lucerna/core/settings/reader_theme.dart';
 import 'package:lucerna/features/reader/presentation/reader_screen.dart';
-import 'package:lucerna/features/reader/presentation/widgets/reader_display_sheet.dart';
+import 'package:lucerna/core/widgets/reader_settings_form.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
 import 'package:lucerna/formats/chapter_page.dart';
 import 'package:lucerna/formats/format_providers.dart';
@@ -73,6 +74,35 @@ void main() {
     await tester.tapAt(pointInThird(tester, 0));
 
     expect(adapter.calls, ['open', 'next', 'previous']);
+  });
+
+  testWidgets('taps the edges and middle while scrolling', (tester) async {
+    settings.storedReaderSettings = const ReaderSettings(
+      layout: ReaderLayout.scrolled,
+    );
+    final adapter = FakeReaderAdapter();
+    await pumpReader(tester, adapter);
+
+    await tester.tapAt(pointInThird(tester, 2));
+    await tester.tapAt(pointInThird(tester, 0));
+    await tester.tapAt(pointInThird(tester, 1));
+    await tester.pump();
+
+    expect(adapter.calls, ['open', 'next', 'previous']);
+    expect(find.byTooltip(ReaderScreen.displayTooltip), findsOneWidget);
+  });
+
+  testWidgets('leaves drags to the page while scrolling', (tester) async {
+    settings.storedReaderSettings = const ReaderSettings(
+      layout: ReaderLayout.scrolled,
+    );
+    final adapter = FakeReaderAdapter();
+    await pumpReader(tester, adapter);
+
+    await tester.dragFrom(pointInThird(tester, 2), const Offset(0, -300));
+    await tester.pumpAndSettle();
+
+    expect(adapter.calls, ['open']);
   });
 
   testWidgets('turns pages with swipes', (tester) async {
@@ -162,11 +192,11 @@ void main() {
     expect(adapter.appliedSettings.last.theme, ReaderTheme.sepia);
     expect(
       adapter.appliedSettings.last.fontScale,
-      ReaderDisplaySheet.largestFontScale,
+      ReaderSettingsForm.largestFontScale,
     );
     expect(
       settings.storedReaderSettings.fontScale,
-      ReaderDisplaySheet.largestFontScale,
+      ReaderSettingsForm.largestFontScale,
     );
     expect(
       tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor,
@@ -205,5 +235,17 @@ void main() {
 
     expect(find.text('Page 4 of 12'), findsOneWidget);
     expect(find.text('0%'), findsOneWidget);
+  });
+
+  testWidgets('changes chapter from the menu', (tester) async {
+    final adapter = FakeReaderAdapter();
+    await pumpReader(tester, adapter);
+
+    await tester.tapAt(pointInThird(tester, 1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(ReaderScreen.nextChapterTooltip));
+    await tester.tap(find.byTooltip(ReaderScreen.previousChapterTooltip));
+
+    expect(adapter.calls, ['open', 'chapter 1']);
   });
 }
