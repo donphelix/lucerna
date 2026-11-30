@@ -19,6 +19,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../support/fake_book_file_picker.dart';
 import '../../../support/fake_format_support.dart';
+import '../../../support/fake_opened_book_source.dart';
 import '../../../support/fake_reader_adapter.dart';
 import '../../../support/in_memory_book_repository.dart';
 import '../../../support/in_memory_progress_repository.dart';
@@ -118,11 +119,14 @@ void main() {
       addedAt: DateTime(2026),
     );
 
-    Future<void> addBook(
+    late FakeOpenedBookSource openedBookSource;
+
+    Future<void> pumpLibraryForAdding(
       WidgetTester tester, {
       required bool wasAlreadyInLibrary,
     }) async {
       final books = InMemoryBookRepository();
+      openedBookSource = FakeOpenedBookSource();
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -142,6 +146,7 @@ void main() {
                 PickedFile(name: 'walden.epub', bytes: Uint8List(0)),
               ),
             ),
+            openedBookSourceProvider.overrideWithValue(openedBookSource),
             bookImporterProvider.overrideWithValue(
               _ImporterReturning(
                 BookImportResult(
@@ -156,9 +161,42 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+    }
+
+    Future<void> addBook(
+      WidgetTester tester, {
+      required bool wasAlreadyInLibrary,
+    }) async {
+      await pumpLibraryForAdding(
+        tester,
+        wasAlreadyInLibrary: wasAlreadyInLibrary,
+      );
       await tester.tap(find.text(LibraryScreen.addBookLabel));
       await tester.pumpAndSettle();
     }
+
+    testWidgets('opens a book opened from another app', (tester) async {
+      await pumpLibraryForAdding(tester, wasAlreadyInLibrary: false);
+
+      openedBookSource.open(
+        PickedFile(name: 'walden.epub', bytes: Uint8List(0)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ReaderScreen), findsOneWidget);
+    });
+
+    testWidgets('says so when a book from another app cannot be read', (
+      tester,
+    ) async {
+      await pumpLibraryForAdding(tester, wasAlreadyInLibrary: false);
+
+      openedBookSource.failToRead(Exception('unreadable'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ReaderScreen), findsNothing);
+      expect(find.text(LibraryScreen.importFailedMessage), findsOneWidget);
+    });
 
     testWidgets('opens a newly added book straight away', (tester) async {
       await addBook(tester, wasAlreadyInLibrary: false);

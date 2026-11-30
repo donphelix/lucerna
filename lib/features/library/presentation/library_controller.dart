@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/features/library/domain/book_import_result.dart';
+import 'package:lucerna/features/library/domain/picked_file.dart';
 import 'package:lucerna/features/library/library_providers.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
 import 'package:lucerna/formats/format_providers.dart';
@@ -28,12 +29,14 @@ class LibraryController extends AsyncNotifier<List<Book>> {
     if (pickedFile == null) {
       return null;
     }
+    return importFile(pickedFile);
+  }
 
+  Future<BookImportResult> importFile(PickedFile bookFile) async {
     final importResult = await ref
         .read(bookImporterProvider)
-        .importBook(pickedFile.bytes, fileName: pickedFile.name);
+        .importBook(bookFile.bytes, fileName: bookFile.name);
     ref.invalidateSelf();
-
     return importResult;
   }
 

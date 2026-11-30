@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/widgets/empty_state.dart';
 import 'package:lucerna/features/library/domain/book_import_exception.dart';
+import 'package:lucerna/features/library/domain/book_import_result.dart';
 import 'package:lucerna/features/library/presentation/library_controller.dart';
+import 'package:lucerna/features/library/presentation/opened_book_imports.dart';
 import 'package:lucerna/features/library/presentation/widgets/book_card.dart';
 import 'package:lucerna/features/reader/presentation/reader_screen.dart';
 
@@ -35,6 +37,10 @@ class LibraryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final library = ref.watch(libraryControllerProvider);
     final controller = ref.read(libraryControllerProvider.notifier);
+    ref.listen(
+      openedBookImportsProvider,
+      (_, openedBookImport) => _showOpenedBook(context, openedBookImport),
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text(title)),
@@ -66,23 +72,48 @@ class LibraryScreen extends ConsumerWidget {
     BuildContext context,
     LibraryController controller,
   ) async {
-    final messenger = ScaffoldMessenger.of(context);
-    void showMessage(String message) =>
-        messenger.showSnackBar(SnackBar(content: Text(message)));
-
     try {
       final importResult = await controller.importFromDevice();
       if (importResult == null || !context.mounted) return;
-      if (importResult.wasAlreadyInLibrary) {
-        showMessage(alreadyInLibraryMessage(importResult.book));
-      }
-      await openBook(context, importResult.book);
-    } on BookImportException catch (importFailure) {
-      showMessage(importFailure.message);
-    } on Exception {
-      showMessage(importFailedMessage);
+      await _openImportedBook(context, importResult);
+    } on Exception catch (importFailure) {
+      if (context.mounted) _showImportFailure(context, importFailure);
     }
   }
+
+  static Future<void> _showOpenedBook(
+    BuildContext context,
+    AsyncValue<BookImportResult> openedBookImport,
+  ) async {
+    switch (openedBookImport) {
+      case AsyncData(value: final importResult):
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        await _openImportedBook(context, importResult);
+      case AsyncError(error: final Exception importFailure):
+        _showImportFailure(context, importFailure);
+      default:
+    }
+  }
+
+  static Future<void> _openImportedBook(
+    BuildContext context,
+    BookImportResult importResult,
+  ) {
+    if (importResult.wasAlreadyInLibrary) {
+      _showMessage(context, alreadyInLibraryMessage(importResult.book));
+    }
+    return openBook(context, importResult.book);
+  }
+
+  static void _showImportFailure(BuildContext context, Exception failure) =>
+      _showMessage(
+        context,
+        failure is BookImportException ? failure.message : importFailedMessage,
+      );
+
+  static void _showMessage(BuildContext context, String message) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
 }
 
 class _BookGrid extends StatelessWidget {

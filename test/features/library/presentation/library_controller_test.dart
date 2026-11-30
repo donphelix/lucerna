@@ -69,6 +69,15 @@ void main() {
     expect(await libraryTitles(), ['Walden']);
   });
 
+  test('imports a book opened from another app', () async {
+    final importResult = await controller().importFile(
+      PickedFile(name: 'walden.epub', bytes: const EpubBuilder().build()),
+    );
+
+    expect(importResult.wasAlreadyInLibrary, isFalse);
+    expect(await libraryTitles(), ['Walden']);
+  });
+
   test('does nothing when the picker is cancelled', () async {
     filePicker.fileToPick = null;
 
