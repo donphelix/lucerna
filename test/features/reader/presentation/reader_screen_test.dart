@@ -10,6 +10,8 @@ import 'package:lucerna/core/settings/reader_theme.dart';
 import 'package:lucerna/features/reader/presentation/reader_screen.dart';
 import 'package:lucerna/core/widgets/reader_settings_form.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
+import 'package:lucerna/features/reader/presentation/widgets/table_of_contents_sheet.dart';
+import 'package:lucerna/formats/locator.dart';
 import 'package:lucerna/formats/chapter_page.dart';
 import 'package:lucerna/formats/format_providers.dart';
 import 'package:lucerna/formats/format_registry.dart';
@@ -154,6 +156,42 @@ void main() {
       expect(find.text('Solitude'), findsNothing);
     },
   );
+
+  testWidgets('marks the chapter being read in the contents', (tester) async {
+    final adapter = FakeReaderAdapter(
+      tableOfContents: const [
+        TableOfContentsEntry(title: 'Economy', chapterIndex: 1),
+        TableOfContentsEntry(title: 'Solitude', chapterIndex: 4),
+        TableOfContentsEntry(title: 'Visitors', chapterIndex: 5),
+      ],
+    );
+    await pumpReader(tester, adapter);
+    adapter.positionController.add(
+      const Locator(
+        bookId: 'walden',
+        chapterIndex: 4,
+        chapterProgression: 0.2,
+        bookProgression: 0.4,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tapAt(pointInThird(tester, 1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(ReaderScreen.contentsTooltip));
+    await tester.pumpAndSettle();
+
+    final readingNowTile = find.ancestor(
+      of: find.text(TableOfContentsSheet.currentChapterLabel),
+      matching: find.byType(ListTile),
+    );
+    expect(
+      find.descendant(of: readingNowTile, matching: find.text('Solitude')),
+      findsOneWidget,
+    );
+    expect(tester.widget<ListTile>(readingNowTile).selected, isTrue);
+    expect(find.text(TableOfContentsSheet.currentChapterLabel), findsOneWidget);
+  });
 
   testWidgets('hides the contents button when a book has none', (tester) async {
     await pumpReader(tester, FakeReaderAdapter());

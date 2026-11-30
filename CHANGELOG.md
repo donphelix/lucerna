@@ -11,7 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Library: import EPUB files from the device, with covers, titles and authors. Importing the same book twice keeps a single copy, and a damaged file is rejected without leaving files behind.
 - Library: books are sorted with the most recently read first and show how far you have read. Long-press a book to remove it.
 - Reader: read EPUB books page by page, with tap zones, swipes and arrow keys, moving across chapter boundaries.
-- Reader: table of contents to jump to any chapter.
+- Reader: table of contents to jump to any chapter, with the chapter you are reading highlighted.
 - Reader: light, sepia and dark themes and adjustable text size, remembered between books.
 - Reader: reopening a book returns to the page you left.
 - Reader: choose the font: Serif, Sans or the book's original fonts. Serif is the default, so books stay readable on phones with an unusual system font.

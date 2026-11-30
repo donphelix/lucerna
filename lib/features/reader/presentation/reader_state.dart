@@ -36,10 +36,11 @@ class ReaderState {
 
   bool get canChangeChapter => adapter is HasTableOfContents;
 
-  String? get currentChapterTitle => tableOfContents
+  TableOfContentsEntry? get currentChapterEntry => tableOfContents
       .where((entry) => entry.chapterIndex <= chapterIndex)
-      .lastOrNull
-      ?.title;
+      .lastOrNull;
+
+  String? get currentChapterTitle => currentChapterEntry?.title;
 
   ReaderState copyWith({
     ReaderAdapter? adapter,

@@ -149,6 +149,7 @@ class _ReaderTopBar extends StatelessWidget implements PreferredSizeWidget {
           onPressed: () => TableOfContentsSheet.show(
             context,
             entries: readerState.tableOfContents,
+            currentEntry: readerState.currentChapterEntry,
             onChapterSelected: onChapterSelected,
           ),
         ),
