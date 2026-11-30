@@ -160,6 +160,23 @@ void main() {
     );
   });
 
+  test(
+    'turns an SVG cover with an embedded picture into an image file',
+    () async {
+      final fileBytes = await File(
+        'test/fixtures/books/'
+        'robert-louis-stevenson_the-strange-case-of-dr-jekyll-and-mr-hyde_advanced.epub',
+      ).readAsBytes();
+
+      final metadata = await parser.parse(fileBytes, bookDirectory);
+
+      final coverBytes = await File(metadata.coverPath!).readAsBytes();
+      const jpegStart = [0xFF, 0xD8];
+      expect(coverBytes.take(jpegStart.length), jpegStart);
+      expect(path.isWithin(bookDirectory.path, metadata.coverPath!), isTrue);
+    },
+  );
+
   group('real books in test/fixtures/books', () {
     final fixtureFiles = Directory('test/fixtures/books')
         .listSync()
@@ -182,6 +199,11 @@ void main() {
         final manifest = await parsedManifest();
 
         expect(metadata.title, isNotEmpty);
+        expect(
+          path.extension(metadata.coverPath!),
+          isIn(['.jpg', '.jpeg', '.png']),
+        );
+        expect(File(metadata.coverPath!).lengthSync(), isPositive);
         expect(manifest.chapterPaths, isNotEmpty);
         expect(manifest.chapterSizes, hasLength(manifest.chapterPaths.length));
         expect(manifest.tableOfContents, isNotEmpty);

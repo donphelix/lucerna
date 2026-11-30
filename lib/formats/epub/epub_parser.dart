@@ -10,6 +10,7 @@ import 'package:lucerna/formats/epub/epub_archive_extractor.dart';
 import 'package:lucerna/formats/epub/epub_content.dart';
 import 'package:lucerna/formats/epub/epub_manifest.dart';
 import 'package:lucerna/formats/epub/epub_package_document.dart';
+import 'package:lucerna/formats/epub/epub_svg_cover.dart';
 import 'package:lucerna/formats/epub/epub_table_of_contents_reader.dart';
 
 class EpubParser implements BookParser {
@@ -46,7 +47,11 @@ class EpubParser implements BookParser {
     return BookMetadata(
       title: package.title,
       author: package.author,
-      coverPath: await _existingCoverPath(content, package.coverImagePath),
+      coverPath: await _coverPath(
+        content,
+        package.coverImagePath,
+        bookDirectory,
+      ),
     );
   }
 
@@ -59,12 +64,18 @@ class EpubParser implements BookParser {
     return max(_smallestCountedChapterSize, await chapterFile.length());
   }
 
-  static Future<String?> _existingCoverPath(
+  static Future<String?> _coverPath(
     EpubContent content,
     String? coverImagePath,
+    Directory bookDirectory,
   ) async {
     if (coverImagePath == null) return null;
     final coverFile = content.fileAt(coverImagePath);
-    return await coverFile.exists() ? coverFile.path : null;
+    if (!await coverFile.exists()) return null;
+    if (EpubSvgCover.isSvg(coverImagePath)) {
+      return EpubSvgCover(content)
+          .rasterCoverPath(coverImagePath, bookDirectory);
+    }
+    return coverFile.path;
   }
 }

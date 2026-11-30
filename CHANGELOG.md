@@ -25,5 +25,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Routine: daily reading goal, today's progress ring, reading streak and the last seven days of reading.
 - Routine: today's numbers refresh when you come back to the app, so they roll over to a new day.
 - EPUB books whose `mimetype` entry is not the first file in the archive are accepted.
+- Library: books whose cover is an SVG picture (such as Standard Ebooks' advanced editions) now show their cover.
 
 [Unreleased]: https://github.com/donphelix/lucerna/commits/main
