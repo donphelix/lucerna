@@ -126,6 +126,12 @@
 
   const progressionToKeep = () => progressionAwaitingViewport ?? chapterProgression;
 
+  const isRestoringPosition = () => progressionAwaitingViewport !== null;
+
+  const keepPositionWhenViewportChanges = () => {
+    if (viewportSize() !== lastViewportSize) goToProgression(progressionToKeep());
+  };
+
   window.reader = {
     init(settings) {
       applyStyle(settings);
@@ -136,18 +142,21 @@
       applyStyle(settings);
       goToProgression(progressionBeforeRestyle);
     },
-    next: () => layout.next(),
-    prev: () => layout.prev(),
+    next() {
+      if (!isRestoringPosition()) layout.next();
+    },
+    prev() {
+      if (!isRestoringPosition()) layout.prev();
+    },
   };
 
   window.addEventListener('scroll', () => {
     clearTimeout(pendingScrollReport);
     pendingScrollReport = setTimeout(() => {
-      if (progressionAwaitingViewport === null && hasViewport()) layout.onScroll();
+      if (!isRestoringPosition() && hasViewport()) layout.onScroll();
     }, scrollReportDelayMilliseconds);
   });
-  window.addEventListener('resize', () => {
-    if (viewportSize() !== lastViewportSize) goToProgression(progressionToKeep());
-  });
+  new ResizeObserver(keepPositionWhenViewportChanges).observe(document.documentElement);
+  window.addEventListener('resize', keepPositionWhenViewportChanges);
   window.addEventListener('load', () => sendToApp({ type: 'ready' }));
 })();
