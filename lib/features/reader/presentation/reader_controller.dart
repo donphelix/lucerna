@@ -35,6 +35,7 @@ class ReaderController extends Notifier<ReaderState> {
   StreamSubscription<ChapterPage>? _chapterPageSubscription;
   StreamSubscription<void>? _appShownSubscription;
   Timer? _themeChangeTimer;
+  bool _isMenuShownForChapterEnd = false;
 
   @override
   ReaderState build() {
@@ -48,8 +49,10 @@ class ReaderController extends Notifier<ReaderState> {
 
   void previousPage() => unawaited(_adapter?.previousPage());
 
-  void toggleMenu() =>
-      state = state.copyWith(isMenuVisible: !state.isMenuVisible);
+  void toggleMenu() {
+    _isMenuShownForChapterEnd = false;
+    state = state.copyWith(isMenuVisible: !state.isMenuVisible);
+  }
 
   void goToChapter(int chapterIndex) {
     _openChapter(chapterIndex);
@@ -133,7 +136,7 @@ class ReaderController extends Notifier<ReaderState> {
     );
     if (openingAdapter case final HasPageNumbers bookWithPageNumbers) {
       _chapterPageSubscription = bookWithPageNumbers.chapterPageChanges.listen(
-        (chapterPage) => state = state.copyWith(chapterPage: chapterPage),
+        _onChapterPageChanged,
       );
     }
     _readerEvents.emit(BookOpened(book.id));
@@ -148,6 +151,20 @@ class ReaderController extends Notifier<ReaderState> {
     _appShownSubscription = ref
         .read(appShownProvider)
         .listen((_) => _refreshTheme());
+  }
+
+  void _onChapterPageChanged(ChapterPage chapterPage) {
+    final wasAtChapterEnd = state.chapterPage?.isLastInChapter ?? false;
+    final isAtChapterEnd = chapterPage.isLastInChapter;
+    if (isAtChapterEnd && !wasAtChapterEnd && !state.isMenuVisible) {
+      _isMenuShownForChapterEnd = true;
+      state = state.copyWith(chapterPage: chapterPage, isMenuVisible: true);
+    } else if (!isAtChapterEnd && _isMenuShownForChapterEnd) {
+      _isMenuShownForChapterEnd = false;
+      state = state.copyWith(chapterPage: chapterPage, isMenuVisible: false);
+    } else {
+      state = state.copyWith(chapterPage: chapterPage);
+    }
   }
 
   void _onPositionChanged(Locator locator) {

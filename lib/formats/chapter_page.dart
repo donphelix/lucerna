@@ -4,6 +4,8 @@ class ChapterPage {
   final int number;
   final int count;
 
+  bool get isLastInChapter => number >= count;
+
   @override
   bool operator ==(Object other) =>
       other is ChapterPage && other.number == number && other.count == count;

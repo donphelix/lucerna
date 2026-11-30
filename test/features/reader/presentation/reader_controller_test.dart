@@ -144,6 +144,53 @@ void main() {
     );
   });
 
+  bool isMenuVisible() =>
+      container.read(readerControllerProvider(book)).isMenuVisible;
+
+  Future<void> showPage(int number, {int count = 5}) async {
+    adapter.chapterPageController.add(
+      ChapterPage(number: number, count: count),
+    );
+    await pumpEventQueue();
+  }
+
+  test('shows the menu at the end of a chapter', () async {
+    await openReader();
+
+    await showPage(4);
+    expect(isMenuVisible(), isFalse);
+
+    await showPage(5);
+    expect(isMenuVisible(), isTrue);
+  });
+
+  test(
+    'hides the menu shown for a chapter end once the reader moves on',
+    () async {
+      await openReader();
+      await showPage(5);
+
+      await showPage(1, count: 9);
+
+      expect(isMenuVisible(), isFalse);
+    },
+  );
+
+  test(
+    'keeps a menu the reader opened while moving away from the end',
+    () async {
+      await openReader();
+      await showPage(5);
+      controller()
+        ..toggleMenu()
+        ..toggleMenu();
+
+      await showPage(4);
+
+      expect(isMenuVisible(), isTrue);
+    },
+  );
+
   test('toggles the menu', () async {
     await openReader();
 

@@ -6,6 +6,7 @@
   --base-font-size: 118.75%;
   --heading-line-height: 1.3;
   --paragraph-spacing: 0.6em;
+  --chapter-end-space: 96px;
   --heading-margin: 1.2em 0 0.9em;
   --font-scale: 1;
   --page-margin: 24px;
@@ -47,6 +48,12 @@ html[data-layout="scrolled"] body {
   height: auto !important;
   padding: var(--page-vertical-padding) var(--page-margin) !important;
   columns: auto !important;
+}
+
+html[data-layout] body::after {
+  content: '';
+  display: block;
+  height: var(--chapter-end-space);
 }
 
 body, body * {
