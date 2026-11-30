@@ -51,8 +51,7 @@ class BookImporter {
       return BookImportResult(book: existingBook, wasAlreadyInLibrary: true);
     }
     final format = _detectFormat(fileBytes);
-    final book = await _unpackAndSave(bookId, format, fileBytes, fileName);
-    return BookImportResult(book: book, wasAlreadyInLibrary: false);
+    return _unpackAndSave(bookId, format, fileBytes, fileName);
   }
 
   FormatSupport _detectFormat(Uint8List fileBytes) {
@@ -63,7 +62,7 @@ class BookImporter {
     }
   }
 
-  Future<Book> _unpackAndSave(
+  Future<BookImportResult> _unpackAndSave(
     String bookId,
     FormatSupport format,
     Uint8List fileBytes,
@@ -76,17 +75,29 @@ class BookImporter {
         fileBytes,
         bookDirectory,
       );
+      final title = metadata.title ?? path.basenameWithoutExtension(fileName);
+      final author = metadata.author ?? unknownAuthor;
+      final sameBookInLibrary = await _books.findByTitleAndAuthor(
+        title,
+        author,
+      );
+      if (sameBookInLibrary != null) {
+        return BookImportResult(
+          book: sameBookInLibrary,
+          wasAlreadyInLibrary: true,
+        );
+      }
       final book = Book(
         id: bookId,
-        title: metadata.title ?? path.basenameWithoutExtension(fileName),
-        author: metadata.author ?? unknownAuthor,
+        title: title,
+        author: author,
         formatId: format.formatId,
         coverPath: metadata.coverPath,
         addedAt: _clock(),
       );
       await _books.add(book);
       isSaved = true;
-      return book;
+      return BookImportResult(book: book, wasAlreadyInLibrary: false);
     } on Exception {
       throw const BookImportException.damagedFile();
     } finally {

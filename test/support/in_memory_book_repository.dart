@@ -21,5 +21,17 @@ class InMemoryBookRepository implements BookRepository {
   Future<Book?> findById(String bookId) async => _booksById[bookId];
 
   @override
+  Future<Book?> findByTitleAndAuthor(String title, String author) async =>
+      _booksById.values
+          .where(
+            (book) =>
+                _comparable(book.title) == _comparable(title) &&
+                _comparable(book.author) == _comparable(author),
+          )
+          .firstOrNull;
+
+  static String _comparable(String text) => text.trim().toLowerCase();
+
+  @override
   Future<List<Book>> getAll() async => _booksById.values.toList();
 }

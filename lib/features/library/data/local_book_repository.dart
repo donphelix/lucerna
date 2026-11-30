@@ -48,6 +48,18 @@ class LocalBookRepository implements BookRepository {
   }
 
   @override
+  Future<Book?> findByTitleAndAuthor(String title, String author) async {
+    final rows = await _database.rawQuery(
+      '$_selectBooksWithProgress '
+      'WHERE LOWER(TRIM(books.title)) = ? AND LOWER(TRIM(books.author)) = ?',
+      [_comparable(title), _comparable(author)],
+    );
+    return rows.isEmpty ? null : _bookFromRow(rows.first);
+  }
+
+  static String _comparable(String text) => text.trim().toLowerCase();
+
+  @override
   Future<void> add(Book book) => _database.insert(_booksTable, {
     _idColumn: book.id,
     _titleColumn: book.title,

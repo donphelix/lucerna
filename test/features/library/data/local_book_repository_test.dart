@@ -75,6 +75,21 @@ void main() {
     expect(rows.single['cover'], 'cover.png');
   });
 
+  test('finds a book by title and author ignoring case and spaces', () async {
+    await repository.add(bookNamed('walden', addedAtMinute: 1));
+
+    final foundBook = await repository.findByTitleAndAuthor(
+      '  title of WALDEN ',
+      'author of walden',
+    );
+
+    expect(foundBook?.id, 'walden');
+    expect(
+      await repository.findByTitleAndAuthor('Title of walden', 'Someone else'),
+      isNull,
+    );
+  });
+
   test('returns nothing for an unknown book', () async {
     expect(await repository.findById('missing'), isNull);
   });

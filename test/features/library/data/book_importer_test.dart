@@ -81,6 +81,45 @@ void main() {
   });
 
   test(
+    'does not add another edition of a book already in the library',
+    () async {
+      final firstImport = await importer.importBook(
+        const EpubBuilder().build(),
+        fileName: 'walden.epub',
+      );
+
+      final otherEdition = await importer.importBook(
+        const EpubBuilder(
+          version: EpubVersion.two,
+          title: ' walden ',
+          author: 'HENRY DAVID THOREAU',
+        ).build(),
+        fileName: 'walden-advanced.epub',
+      );
+
+      expect(otherEdition.wasAlreadyInLibrary, isTrue);
+      expect(otherEdition.book.id, firstImport.book.id);
+      expect(books.addCount, 1);
+      expect(bookFolders(), hasLength(1));
+    },
+  );
+
+  test('adds a different book by the same author', () async {
+    await importer.importBook(
+      const EpubBuilder().build(),
+      fileName: 'walden.epub',
+    );
+
+    final otherBook = await importer.importBook(
+      const EpubBuilder(title: 'Civil Disobedience').build(),
+      fileName: 'civil-disobedience.epub',
+    );
+
+    expect(otherBook.wasAlreadyInLibrary, isFalse);
+    expect(books.addCount, 2);
+  });
+
+  test(
     'imports the same file only once when both imports start together',
     () async {
       final epubBytes = const EpubBuilder().build();
