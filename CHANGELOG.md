@@ -29,6 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Library: open EPUB files with Lucerna from Google Drive, the Files app or the share menu. The book is added to the library (or found there already) and opens straight away.
 - Library: each book shows how much of it was read at a reading pace. A book counts as finished only when you reach the end with at least 90% of it read; otherwise Lucerna says how much was skipped. Reading done before this version counts as read.
 - Library: one book at a time. The book you are reading is shown at the top under "Currently reading" with a Continue button. Opening another unfinished book asks "Finish it first?": keep reading, or switch books, which sets the current one aside until you open it again.
+- Library and reader: time left in the book you are reading, measured from your own pace over your last 10 hours of reading, with how many days it takes at your daily goal ("About 4 h 30 min left · 2 days at your goal"). Shown on the Currently reading card and in the reader menu.
 - Library: long-press a book to add it to your favourites (shown with a heart), set it aside, or remove it. Shelves: All, Reading, Favourites and Finished.
 - Library: a book read through (at least 90% read when you reach the end) is marked finished and moves to the Finished shelf, and stays finished if you read it again. The Routine tab counts the books finished this year.
 - Library: books whose cover is an SVG picture (such as Standard Ebooks' advanced editions) now show their cover.

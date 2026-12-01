@@ -13,6 +13,7 @@ import 'package:lucerna/features/library/presentation/library_screen.dart';
 import 'package:lucerna/features/library/presentation/library_shelf.dart';
 import 'package:lucerna/features/library/presentation/widgets/book_card.dart';
 import 'package:lucerna/features/library/presentation/widgets/currently_reading_card.dart';
+import 'package:lucerna/features/reader/domain/reading_pace.dart';
 import 'package:lucerna/features/reader/presentation/reader_screen.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
 import 'package:lucerna/formats/format_providers.dart';
@@ -23,12 +24,15 @@ import '../../../support/fake_book_file_picker.dart';
 import '../../../support/fake_format_support.dart';
 import '../../../support/fake_opened_book_source.dart';
 import '../../../support/fake_reader_adapter.dart';
+import '../../../support/fixed_reading_pace_repository.dart';
 import '../../../support/in_memory_book_repository.dart';
 import '../../../support/in_memory_progress_repository.dart';
 import '../../../support/in_memory_settings_repository.dart';
 import '../../../support/recording_book_storage.dart';
 
 void main() {
+  const fifthOfABookAnHour = ReadingPace(bookProgressPerHour: 0.2);
+
   Book bookNamed(
     String title, {
     double readingProgress = 0,
@@ -71,6 +75,9 @@ void main() {
           ),
           settingsRepositoryProvider.overrideWithValue(
             InMemorySettingsRepository(),
+          ),
+          readingPaceRepositoryProvider.overrideWithValue(
+            const FixedReadingPaceRepository(fifthOfABookAnHour),
           ),
           formatRegistryProvider.overrideWithValue(
             FormatRegistry([FakeFormatSupport(FakeReaderAdapter())]),
@@ -115,6 +122,15 @@ void main() {
     expect(find.text('30% through · Read 30%'), findsOneWidget);
     expect(find.byType(BookCard), findsOneWidget);
     expect(find.text('Emma'), findsOneWidget);
+  });
+
+  testWidgets('shows the time left in the book being read', (tester) async {
+    await pumpLibrary(tester, [walden, emma]);
+
+    expect(
+      find.text('About 3 h 30 min left · 14 days at your goal'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('continues the book being read', (tester) async {

@@ -2,12 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/features/library/presentation/widgets/book_cover.dart';
+import 'package:lucerna/features/reader/domain/time_left.dart';
+import 'package:lucerna/features/reader/presentation/time_left_label.dart';
 
 class CurrentlyReadingCard extends StatelessWidget {
   const CurrentlyReadingCard({
     super.key,
     required this.book,
     required this.onContinue,
+    this.timeLeft,
   });
 
   static const heading = 'Currently reading';
@@ -31,6 +34,7 @@ class CurrentlyReadingCard extends StatelessWidget {
 
   final Book book;
   final VoidCallback onContinue;
+  final TimeLeft? timeLeft;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +82,11 @@ class CurrentlyReadingCard extends StatelessWidget {
                       progressLabel(book),
                       style: theme.textTheme.labelSmall,
                     ),
+                    if (timeLeft case final timeLeft?)
+                      Text(
+                        TimeLeftLabel.of(timeLeft),
+                        style: theme.textTheme.labelSmall,
+                      ),
                     const SizedBox(height: _lineSpacing),
                     FilledButton.icon(
                       onPressed: onContinue,

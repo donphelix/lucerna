@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:lucerna/core/core_providers.dart';
+import 'package:lucerna/features/reader/reader_providers.dart';
 import 'package:lucerna/features/routine/domain/routine_stats.dart';
 import 'package:lucerna/features/routine/routine_providers.dart';
 
@@ -59,6 +60,8 @@ class RoutineController extends AsyncNotifier<RoutineStats> {
         .saveDailyGoalMinutes(
           goalMinutes.clamp(shortestGoalMinutes, longestGoalMinutes),
         );
-    ref.invalidateSelf();
+    ref
+      ..invalidate(timeLeftEstimatorProvider)
+      ..invalidateSelf();
   }
 }

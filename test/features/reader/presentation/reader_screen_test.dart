@@ -8,6 +8,7 @@ import 'package:lucerna/core/settings/reader_layout.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
 import 'package:lucerna/core/settings/reader_theme_choice.dart';
 import 'package:lucerna/core/settings/reader_theme.dart';
+import 'package:lucerna/features/reader/domain/reading_pace.dart';
 import 'package:lucerna/features/reader/presentation/reader_screen.dart';
 import 'package:lucerna/core/widgets/reader_settings_form.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
@@ -21,10 +22,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../support/fake_format_support.dart';
 import '../../../support/fake_reader_adapter.dart';
+import '../../../support/fixed_reading_pace_repository.dart';
 import '../../../support/in_memory_progress_repository.dart';
 import '../../../support/in_memory_settings_repository.dart';
 
 void main() {
+  const fifthOfABookAnHour = ReadingPace(bookProgressPerHour: 0.2);
+
   final book = Book(
     id: 'walden',
     title: 'Walden',
@@ -52,6 +56,9 @@ void main() {
           ),
           progressRepositoryProvider.overrideWithValue(
             InMemoryProgressRepository(),
+          ),
+          readingPaceRepositoryProvider.overrideWithValue(
+            const FixedReadingPaceRepository(fifthOfABookAnHour),
           ),
           settingsRepositoryProvider.overrideWithValue(settings),
         ],
@@ -279,6 +286,18 @@ void main() {
 
     expect(find.text('Page 4 of 12'), findsOneWidget);
     expect(find.text('0%'), findsOneWidget);
+  });
+
+  testWidgets('shows the time left in the book in the menu', (tester) async {
+    final adapter = FakeReaderAdapter();
+    await pumpReader(tester, adapter);
+    const timeLeftLabel = 'About 5 h left · 20 days at your goal';
+    expect(find.text(timeLeftLabel), findsNothing);
+
+    await tester.tapAt(pointInThird(tester, 1));
+    await tester.pumpAndSettle();
+
+    expect(find.text(timeLeftLabel), findsOneWidget);
   });
 
   testWidgets('changes chapter from the menu', (tester) async {

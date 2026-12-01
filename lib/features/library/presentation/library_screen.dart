@@ -11,7 +11,9 @@ import 'package:lucerna/features/library/presentation/library_shelf.dart';
 import 'package:lucerna/features/library/presentation/opened_book_imports.dart';
 import 'package:lucerna/features/library/presentation/widgets/book_card.dart';
 import 'package:lucerna/features/library/presentation/widgets/currently_reading_card.dart';
+import 'package:lucerna/features/reader/domain/time_left_estimator.dart';
 import 'package:lucerna/features/reader/presentation/reader_screen.dart';
+import 'package:lucerna/features/reader/reader_providers.dart';
 
 class LibraryScreen extends ConsumerStatefulWidget {
   const LibraryScreen({super.key});
@@ -66,6 +68,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   @override
   Widget build(BuildContext context) {
     final library = ref.watch(libraryControllerProvider);
+    final timeLeftEstimator = ref.watch(timeLeftEstimatorProvider).value;
     ref.listen(openedBookImportsProvider, (_, openedBookImport) {
       _showOpenedBook(openedBookImport);
     });
@@ -92,7 +95,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           message: LibraryScreen.emptyMessage,
           hint: LibraryScreen.emptyHint,
         ),
-        AsyncData(value: final books) => _shelves(books),
+        AsyncData(value: final books) => _shelves(books, timeLeftEstimator),
         AsyncError() => const EmptyState(
           icon: Icons.error_outline,
           message: LibraryScreen.loadFailedMessage,
@@ -102,7 +105,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     );
   }
 
-  Widget _shelves(List<Book> books) {
+  Widget _shelves(List<Book> books, TimeLeftEstimator? timeLeftEstimator) {
     final currentBook = LibraryController.currentBookIn(books);
     final separateCurrentBook = _shelf.showsCurrentBookSeparately
         ? currentBook
@@ -117,6 +120,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           SliverToBoxAdapter(
             child: CurrentlyReadingCard(
               book: separateCurrentBook,
+              timeLeft: timeLeftEstimator?.timeLeftAt(
+                separateCurrentBook.readingProgress,
+              ),
               onContinue: () => _open(separateCurrentBook),
             ),
           ),

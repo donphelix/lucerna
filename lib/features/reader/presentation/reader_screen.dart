@@ -7,9 +7,12 @@ import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/settings/reader_layout.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
 import 'package:lucerna/features/reader/presentation/reader_controller.dart';
+import 'package:lucerna/features/reader/domain/time_left.dart';
 import 'package:lucerna/features/reader/presentation/reader_state.dart';
+import 'package:lucerna/features/reader/presentation/time_left_label.dart';
 import 'package:lucerna/features/reader/presentation/widgets/reader_display_sheet.dart';
 import 'package:lucerna/features/reader/presentation/widgets/table_of_contents_sheet.dart';
+import 'package:lucerna/features/reader/reader_providers.dart';
 import 'package:lucerna/formats/chapter_page.dart';
 import 'package:lucerna/formats/reader_adapter.dart';
 
@@ -27,6 +30,7 @@ class ReaderScreen extends ConsumerWidget {
   static const _progressLabelSpacing = 12.0;
   static const _footerPadding = EdgeInsets.fromLTRB(24, 4, 24, 8);
   static const _footerTextOpacity = 0.6;
+  static const _timeLeftSpacing = 4.0;
 
   static String pageLabel(ChapterPage chapterPage) =>
       'Page ${chapterPage.number} of ${chapterPage.count}';
@@ -40,6 +44,10 @@ class ReaderScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final readerState = ref.watch(readerControllerProvider(book));
     final controller = ref.read(readerControllerProvider(book).notifier);
+    final timeLeft = ref
+        .watch(timeLeftEstimatorProvider)
+        .value
+        ?.timeLeftAt(readerState.bookProgression);
     final areBarsVisible =
         readerState.isMenuVisible || readerState.adapter == null;
     final pageColor = Color(readerState.theme.backgroundColorValue);
@@ -70,6 +78,7 @@ class ReaderScreen extends ConsumerWidget {
             bottomNavigationBar: readerState.isMenuVisible
                 ? _ReaderProgressBar(
                     readerState: readerState,
+                    timeLeft: timeLeft,
                     onPreviousChapter: controller.previousChapter,
                     onNextChapter: controller.nextChapter,
                   )
@@ -171,11 +180,13 @@ class _ReaderTopBar extends StatelessWidget implements PreferredSizeWidget {
 class _ReaderProgressBar extends StatelessWidget {
   const _ReaderProgressBar({
     required this.readerState,
+    required this.timeLeft,
     required this.onPreviousChapter,
     required this.onNextChapter,
   });
 
   final ReaderState readerState;
+  final TimeLeft? timeLeft;
   final VoidCallback onPreviousChapter;
   final VoidCallback onNextChapter;
 
@@ -198,7 +209,23 @@ class _ReaderProgressBar extends StatelessWidget {
                   ? onPreviousChapter
                   : null,
             ),
-          Expanded(child: LinearProgressIndicator(value: bookProgression)),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: ReaderScreen._timeLeftSpacing,
+              children: [
+                LinearProgressIndicator(value: bookProgression),
+                if (timeLeft case final timeLeft?)
+                  Text(
+                    TimeLeftLabel.of(timeLeft),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall
+                        ?.copyWith(color: textColor),
+                  ),
+              ],
+            ),
+          ),
           Text(
             ReaderScreen.percentLabel(bookProgression),
             style: TextStyle(color: textColor),
