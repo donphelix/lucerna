@@ -160,6 +160,7 @@ class _ReaderTopBar extends StatelessWidget implements PreferredSizeWidget {
           onPressed: () => ReaderDisplaySheet.show(
             context,
             initialSettings: readerState.settings,
+            defaultSettings: readerState.defaultSettings,
             onSettingsChanged: onSettingsChanged,
           ),
         ),

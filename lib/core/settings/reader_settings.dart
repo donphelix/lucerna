@@ -59,6 +59,19 @@ class ReaderSettings {
     lineSpacing: lineSpacing ?? this.lineSpacing,
   );
 
+  @override
+  bool operator ==(Object other) =>
+      other is ReaderSettings &&
+      other.themeChoice == themeChoice &&
+      other.fontScale == fontScale &&
+      other.font == font &&
+      other.layout == layout &&
+      other.lineSpacing == lineSpacing;
+
+  @override
+  int get hashCode =>
+      Object.hash(themeChoice, fontScale, font, layout, lineSpacing);
+
   Map<String, Object> toJson() => {
     _themeChoiceKey: themeChoice.name,
     _fontScaleKey: fontScale,

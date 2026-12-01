@@ -8,6 +8,7 @@ class InMemorySettingsRepository implements SettingsRepository {
   });
 
   ReaderSettings storedReaderSettings;
+  final storedBookReaderSettings = <String, ReaderSettings>{};
   int storedDailyGoalMinutes;
 
   @override
@@ -16,6 +17,20 @@ class InMemorySettingsRepository implements SettingsRepository {
   @override
   Future<void> saveReaderSettings(ReaderSettings settings) async =>
       storedReaderSettings = settings;
+
+  @override
+  Future<ReaderSettings?> bookReaderSettings(String bookId) async =>
+      storedBookReaderSettings[bookId];
+
+  @override
+  Future<void> saveBookReaderSettings(
+    String bookId,
+    ReaderSettings settings,
+  ) async => storedBookReaderSettings[bookId] = settings;
+
+  @override
+  Future<void> clearBookReaderSettings(String bookId) async =>
+      storedBookReaderSettings.remove(bookId);
 
   @override
   Future<int> dailyGoalMinutes() async => storedDailyGoalMinutes;

@@ -236,7 +236,7 @@ void main() {
       ReaderSettingsForm.largestFontScale,
     );
     expect(
-      settings.storedReaderSettings.fontScale,
+      settings.storedBookReaderSettings[book.id]!.fontScale,
       ReaderSettingsForm.largestFontScale,
     );
     expect(
@@ -262,7 +262,10 @@ void main() {
 
     expect(adapter.appliedSettings.last.font, ReaderFont.original);
     expect(adapter.appliedSettings.last.layout, ReaderLayout.scrolled);
-    expect(settings.storedReaderSettings.layout, ReaderLayout.scrolled);
+    expect(
+      settings.storedBookReaderSettings[book.id]!.layout,
+      ReaderLayout.scrolled,
+    );
   });
 
   testWidgets('shows the page within the chapter and the book percentage', (

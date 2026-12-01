@@ -51,4 +51,21 @@ void main() {
 
     expect(await repository.dailyGoalMinutes(), 30);
   });
+
+  test('keeps each book\'s display settings apart from the defaults', () async {
+    const waldenSettings = ReaderSettings(fontScale: 1.6);
+    await repository.saveReaderSettings(const ReaderSettings(fontScale: 1.1));
+    await repository.saveBookReaderSettings('walden', waldenSettings);
+
+    expect(await repository.bookReaderSettings('walden'), waldenSettings);
+    expect(await repository.bookReaderSettings('emma'), isNull);
+    expect(
+      await repository.readerSettings(),
+      const ReaderSettings(fontScale: 1.1),
+    );
+
+    await repository.clearBookReaderSettings('walden');
+
+    expect(await repository.bookReaderSettings('walden'), isNull);
+  });
 }

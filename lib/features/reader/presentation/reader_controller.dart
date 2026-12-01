@@ -99,7 +99,14 @@ class ReaderController extends Notifier<ReaderState> {
       _hasRequestedPageTurn = false;
       await restylableBook.applySettings(settings, theme);
     }
-    await ref.read(settingsRepositoryProvider).saveReaderSettings(settings);
+    await _rememberForThisBook(settings);
+  }
+
+  Future<void> _rememberForThisBook(ReaderSettings settings) {
+    final settingsRepository = ref.read(settingsRepositoryProvider);
+    return settings == state.defaultSettings
+        ? settingsRepository.clearBookReaderSettings(book.id)
+        : settingsRepository.saveBookReaderSettings(book.id, settings);
   }
 
   ReaderTheme _themeNow(ReaderSettings settings) =>
@@ -133,13 +140,17 @@ class ReaderController extends Notifier<ReaderState> {
     final progressRepository = ref.read(progressRepositoryProvider);
     ReaderAdapter? openingAdapter;
     ReaderSettings settings;
+    ReaderSettings defaultSettings;
     Locator? savedLocator;
     try {
       openingAdapter = ref
           .read(formatRegistryProvider)
           .byFormatId(book.formatId)
           .createAdapter();
-      settings = await settingsRepository.readerSettings();
+      defaultSettings = await settingsRepository.readerSettings();
+      settings =
+          await settingsRepository.bookReaderSettings(book.id) ??
+          defaultSettings;
       savedLocator = await progressRepository.findByBookId(book.id);
       if (openingAdapter case final Restylable restylableBook) {
         await restylableBook.applySettings(settings, _themeNow(settings));
@@ -167,6 +178,7 @@ class ReaderController extends Notifier<ReaderState> {
     state = state.copyWith(
       adapter: openingAdapter,
       settings: settings,
+      defaultSettings: defaultSettings,
       theme: _themeNow(settings),
       bookProgression: savedLocator?.bookProgression,
       chapterIndex: savedLocator?.chapterIndex,

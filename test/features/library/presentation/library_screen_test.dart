@@ -53,6 +53,9 @@ void main() {
           progressRepositoryProvider.overrideWithValue(
             InMemoryProgressRepository(),
           ),
+          settingsRepositoryProvider.overrideWithValue(
+            InMemorySettingsRepository(),
+          ),
         ],
         child: const MaterialApp(home: LibraryScreen()),
       ),

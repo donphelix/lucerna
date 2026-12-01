@@ -12,6 +12,7 @@ class ReaderSettingsForm extends StatefulWidget {
     super.key,
     required this.settings,
     required this.onSettingsChanged,
+    this.defaultSettings = const ReaderSettings(),
   });
 
   static const themeHeading = 'Theme';
@@ -33,6 +34,7 @@ class ReaderSettingsForm extends StatefulWidget {
 
   final ReaderSettings settings;
   final ValueChanged<ReaderSettings> onSettingsChanged;
+  final ReaderSettings defaultSettings;
 
   @override
   State<ReaderSettingsForm> createState() => _ReaderSettingsFormState();
@@ -56,7 +58,7 @@ class _ReaderSettingsFormState extends State<ReaderSettingsForm> {
   void _applyFontScale(double fontScale) =>
       _change(widget.settings.copyWith(fontScale: fontScale));
 
-  void _restoreDefaults() => _change(const ReaderSettings());
+  void _restoreDefaults() => _change(widget.defaultSettings);
 
   @override
   Widget build(BuildContext context) {

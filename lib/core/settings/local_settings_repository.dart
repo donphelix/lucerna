@@ -15,6 +15,7 @@ class LocalSettingsRepository implements SettingsRepository {
   static const _valueColumn = 'value';
   static const _readerSettingsKey = 'reader_settings';
   static const _dailyGoalMinutesKey = 'daily_goal_minutes';
+  static const _bookReaderSettingsKeyPrefix = 'reader_settings/';
 
   final Database _database;
 
@@ -30,6 +31,29 @@ class LocalSettingsRepository implements SettingsRepository {
   @override
   Future<void> saveReaderSettings(ReaderSettings settings) =>
       _write(_readerSettingsKey, jsonEncode(settings.toJson()));
+
+  @override
+  Future<ReaderSettings?> bookReaderSettings(String bookId) async {
+    final storedJson = await _read(_bookReaderSettingsKey(bookId));
+    if (storedJson == null) return null;
+    return ReaderSettings.fromJson(
+      jsonDecode(storedJson) as Map<String, Object?>,
+    );
+  }
+
+  @override
+  Future<void> saveBookReaderSettings(String bookId, ReaderSettings settings) =>
+      _write(_bookReaderSettingsKey(bookId), jsonEncode(settings.toJson()));
+
+  @override
+  Future<void> clearBookReaderSettings(String bookId) => _database.delete(
+    _settingsTable,
+    where: '$_keyColumn = ?',
+    whereArgs: [_bookReaderSettingsKey(bookId)],
+  );
+
+  static String _bookReaderSettingsKey(String bookId) =>
+      '$_bookReaderSettingsKeyPrefix$bookId';
 
   @override
   Future<int> dailyGoalMinutes() async =>

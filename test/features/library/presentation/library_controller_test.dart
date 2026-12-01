@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucerna/core/books/file_book_storage.dart';
 import 'package:lucerna/core/core_providers.dart';
+import 'package:lucerna/core/settings/reader_settings.dart';
 import 'package:lucerna/features/library/domain/picked_file.dart';
 import 'package:lucerna/features/library/library_providers.dart';
 import 'package:lucerna/features/library/presentation/library_controller.dart';
@@ -16,6 +17,7 @@ import '../../../support/epub_builder.dart';
 import '../../../support/fake_book_content_server.dart';
 import '../../../support/fake_book_file_picker.dart';
 import '../../../support/in_memory_book_repository.dart';
+import '../../../support/in_memory_settings_repository.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -24,12 +26,14 @@ void main() {
   late InMemoryBookRepository books;
   late FakeBookFilePicker filePicker;
   late InMemoryProgressRepository progress;
+  late InMemorySettingsRepository settings;
   late ProviderContainer container;
 
   setUp(() async {
     booksDirectory = await Directory.systemTemp.createTemp('lucerna_library_');
     books = InMemoryBookRepository();
     progress = InMemoryProgressRepository();
+    settings = InMemorySettingsRepository();
     filePicker = FakeBookFilePicker(
       PickedFile(name: 'walden.epub', bytes: const EpubBuilder().build()),
     );
@@ -40,6 +44,7 @@ void main() {
         bookFilePickerProvider.overrideWithValue(filePicker),
         bookServerProvider.overrideWithValue(FakeBookContentServer()),
         progressRepositoryProvider.overrideWithValue(progress),
+        settingsRepositoryProvider.overrideWithValue(settings),
       ],
     );
   });
@@ -88,10 +93,16 @@ void main() {
   test('removes a book and its files', () async {
     final importResult = await controller().importFromDevice();
 
-    await controller().remove(importResult!.book);
+    final bookId = importResult!.book.id;
+    settings.storedBookReaderSettings[bookId] = const ReaderSettings(
+      fontScale: 1.4,
+    );
+
+    await controller().remove(importResult.book);
 
     expect(await libraryTitles(), isEmpty);
     expect(booksDirectory.listSync(), isEmpty);
+    expect(settings.storedBookReaderSettings, isEmpty);
   });
 
   test(

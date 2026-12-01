@@ -20,7 +20,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Reader: a footer shows the page within the chapter and how far you are through the book.
 - Reader: larger text, clearer headings, a little space between paragraphs and adjustable line spacing (compact, comfortable or spacious), and the page colour fills the screen behind the system bars.
 - Reader: the menu shows the current chapter's name and has buttons for the previous and next chapter. It appears by itself at the end of a chapter and hides again when you move on.
-- Settings: a Settings tab to choose the default theme, font, line spacing, page turning and text size, with a button to restore the defaults (also in the reader's Display sheet).
+- Settings: a Settings tab to choose the default theme, font, line spacing, page turning and text size for books, with a button to restore the defaults.
+- Reader: display settings are kept per book. Changing them in a book's Display sheet affects only that book; Restore defaults there brings back the Settings tab's defaults, and the book follows them again.
 - Routine: only real reading counts. Time on a page counts once you move forward from it, up to three minutes a page, and only if you stayed long enough to read its words at 600 words a minute or slower (flipping or fast scrolling through pages counts nothing); going back, jumping through the contents, leaving a book open without turning pages and time with the app in the background count nothing. Reading across midnight is split between the two days.
 - Routine: daily reading goal (1 hour by default; 30 minutes to 4 hours), today's progress ring, reading streak and the last seven days of reading, all shown in hours and minutes, plus how far further through your book you got today.
 - Routine: today's numbers refresh when you come back to the app, so they roll over to a new day.

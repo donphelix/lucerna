@@ -10,6 +10,7 @@ class ReaderState {
   const ReaderState({
     this.adapter,
     this.settings = const ReaderSettings(),
+    this.defaultSettings = const ReaderSettings(),
     this.theme = ReaderTheme.day,
     this.bookProgression = 0,
     this.isMenuVisible = false,
@@ -20,6 +21,7 @@ class ReaderState {
 
   final ReaderAdapter? adapter;
   final ReaderSettings settings;
+  final ReaderSettings defaultSettings;
   final ReaderTheme theme;
   final double bookProgression;
   final bool isMenuVisible;
@@ -48,6 +50,7 @@ class ReaderState {
   ReaderState copyWith({
     ReaderAdapter? adapter,
     ReaderSettings? settings,
+    ReaderSettings? defaultSettings,
     ReaderTheme? theme,
     double? bookProgression,
     bool? isMenuVisible,
@@ -57,6 +60,7 @@ class ReaderState {
   }) => ReaderState(
     adapter: adapter ?? this.adapter,
     settings: settings ?? this.settings,
+    defaultSettings: defaultSettings ?? this.defaultSettings,
     theme: theme ?? this.theme,
     bookProgression: bookProgression ?? this.bookProgression,
     isMenuVisible: isMenuVisible ?? this.isMenuVisible,

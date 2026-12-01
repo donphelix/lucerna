@@ -7,6 +7,7 @@ class ReaderDisplaySheet extends StatefulWidget {
   const ReaderDisplaySheet({
     super.key,
     required this.initialSettings,
+    required this.defaultSettings,
     required this.onSettingsChanged,
   });
 
@@ -15,6 +16,7 @@ class ReaderDisplaySheet extends StatefulWidget {
   static Future<void> show(
     BuildContext context, {
     required ReaderSettings initialSettings,
+    required ReaderSettings defaultSettings,
     required ValueChanged<ReaderSettings> onSettingsChanged,
   }) => showModalBottomSheet<void>(
     context: context,
@@ -22,11 +24,13 @@ class ReaderDisplaySheet extends StatefulWidget {
     isScrollControlled: true,
     builder: (sheetContext) => ReaderDisplaySheet(
       initialSettings: initialSettings,
+      defaultSettings: defaultSettings,
       onSettingsChanged: onSettingsChanged,
     ),
   );
 
   final ReaderSettings initialSettings;
+  final ReaderSettings defaultSettings;
   final ValueChanged<ReaderSettings> onSettingsChanged;
 
   @override
@@ -47,6 +51,7 @@ class _ReaderDisplaySheetState extends State<ReaderDisplaySheet> {
       padding: ReaderDisplaySheet._padding,
       child: ReaderSettingsForm(
         settings: _settings,
+        defaultSettings: widget.defaultSettings,
         onSettingsChanged: _changeSettings,
       ),
     ),

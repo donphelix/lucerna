@@ -410,11 +410,48 @@ void main() {
     await controller().updateSettings(darkSettings);
 
     expect(adapter.appliedSettings.last, same(darkSettings));
-    expect(settings.storedReaderSettings, same(darkSettings));
+    expect(settings.storedBookReaderSettings[book.id], same(darkSettings));
+    expect(settings.storedReaderSettings, const ReaderSettings());
     expect(
       container.read(readerControllerProvider(book)).settings,
       same(darkSettings),
     );
+  });
+
+  test('opens a book with its own display settings', () async {
+    settings.storedReaderSettings = const ReaderSettings(fontScale: 1.1);
+    settings.storedBookReaderSettings[book.id] = const ReaderSettings(
+      fontScale: 1.6,
+    );
+
+    await openReader();
+
+    final readerState = container.read(readerControllerProvider(book));
+    expect(readerState.settings.fontScale, 1.6);
+    expect(readerState.defaultSettings.fontScale, 1.1);
+  });
+
+  test('opens a book without its own settings with the defaults', () async {
+    settings.storedReaderSettings = const ReaderSettings(fontScale: 1.1);
+
+    await openReader();
+
+    expect(
+      container.read(readerControllerProvider(book)).settings.fontScale,
+      1.1,
+    );
+  });
+
+  test('restoring the defaults lets the book follow them again', () async {
+    settings.storedReaderSettings = const ReaderSettings(fontScale: 1.1);
+    settings.storedBookReaderSettings[book.id] = const ReaderSettings(
+      fontScale: 1.6,
+    );
+    await openReader();
+
+    await controller().updateSettings(const ReaderSettings(fontScale: 1.1));
+
+    expect(settings.storedBookReaderSettings, isEmpty);
   });
 }
 
