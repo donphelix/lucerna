@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Library: import EPUB files from the device, with covers, titles and authors. A book is never added twice: the same file, or another edition with the same title and author, opens the copy already in the library where you left off. A newly added book opens straight away. A damaged file is rejected without leaving files behind.
-- Library: books are sorted with the most recently read first and show how far you have read. Long-press a book to remove it.
+- Library: books are sorted with the most recently read first and show how far you have read.
 - Reader: read EPUB books page by page, with tap zones, swipes and arrow keys, moving across chapter boundaries.
 - Reader: table of contents to jump to any chapter, with the chapter you are reading highlighted.
 - Reader: Day, Evening, Night and Midnight themes designed to be easy on the eyes. By default the theme follows the time of day (Day from 7:00, Evening from 18:00, Night from 21:00), even while you read; choosing a theme keeps it fixed.
@@ -28,6 +28,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - EPUB books whose `mimetype` entry is not the first file in the archive are accepted.
 - Library: open EPUB files with Lucerna from Google Drive, the Files app or the share menu. The book is added to the library (or found there already) and opens straight away.
 - Library: each book shows how much of it was read at a reading pace. A book counts as finished only when you reach the end with at least 90% of it read; otherwise Lucerna says how much was skipped. Reading done before this version counts as read.
+- Library: one book at a time. The book you are reading is shown at the top under "Currently reading" with a Continue button. Opening another unfinished book asks "Finish it first?": keep reading, or switch books, which sets the current one aside until you open it again.
+- Library: long-press a book to add it to your favourites (shown with a heart), set it aside, or remove it. Shelves: All, Reading, Favourites and Finished.
+- Library: a book read through (at least 90% read when you reach the end) is marked finished and moves to the Finished shelf, and stays finished if you read it again. The Routine tab counts the books finished this year.
 - Library: books whose cover is an SVG picture (such as Standard Ebooks' advanced editions) now show their cover.
 
 [Unreleased]: https://github.com/donphelix/lucerna/commits/main

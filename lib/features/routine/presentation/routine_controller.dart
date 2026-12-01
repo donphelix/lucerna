@@ -37,6 +37,9 @@ class RoutineController extends AsyncNotifier<RoutineStats> {
     final progressGainedToday = await ref
         .watch(sessionRepositoryProvider)
         .progressGainedSince(DateTime(today.year, today.month, today.day));
+    final booksFinishedThisYear = await ref
+        .watch(finishedBookCounterProvider)
+        .booksFinishedSince(DateTime(today.year));
     final goalMinutes = await ref
         .watch(settingsRepositoryProvider)
         .dailyGoalMinutes();
@@ -46,6 +49,7 @@ class RoutineController extends AsyncNotifier<RoutineStats> {
       goalMinutes: goalMinutes,
       today: today,
       progressGainedToday: progressGainedToday,
+      booksFinishedThisYear: booksFinishedThisYear,
     );
   }
 

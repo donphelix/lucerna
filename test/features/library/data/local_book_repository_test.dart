@@ -112,6 +112,11 @@ void main() {
 
       expect(books.map((book) => book.id), ['read', 'newer', 'older']);
       expect(books.first.readingProgress, 0.4);
+      expect(
+        books.first.lastReadAt,
+        DateTime.fromMillisecondsSinceEpoch(3 * Duration.millisecondsPerMinute),
+      );
+      expect(books.last.lastReadAt, isNull);
     },
   );
 
@@ -153,5 +158,30 @@ void main() {
       (await repository.findById('walden'))!.readFraction,
       closeTo(0.4, 1e-9),
     );
+  });
+
+  test('remembers favourites, finished and set-aside books', () async {
+    await repository.add(bookNamed('walden', addedAtMinute: 1));
+    final finishedAt = DateTime(2026, 12, 1, 21);
+    final setAsideAt = DateTime(2026, 12, 1, 20);
+
+    await repository.setFavourite('walden', isFavourite: true);
+    await repository.setAside('walden', setAsideAt);
+    final setAsideBook = (await repository.findById('walden'))!;
+    await repository.markFinished('walden', finishedAt);
+    final finishedBook = (await repository.findById('walden'))!;
+
+    expect(setAsideBook.isFavourite, isTrue);
+    expect(setAsideBook.setAsideAt, setAsideAt);
+    expect(finishedBook.finishedAt, finishedAt);
+    expect(finishedBook.isSetAside, isFalse);
+
+    await repository.setAside('walden', setAsideAt);
+    await repository.takeUpAgain('walden');
+    await repository.setFavourite('walden', isFavourite: false);
+    final takenUpBook = (await repository.findById('walden'))!;
+
+    expect(takenUpBook.isSetAside, isFalse);
+    expect(takenUpBook.isFavourite, isFalse);
   });
 }

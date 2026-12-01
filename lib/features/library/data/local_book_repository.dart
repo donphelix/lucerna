@@ -17,6 +17,10 @@ class LocalBookRepository implements BookRepository {
   static const _coverColumn = 'cover';
   static const _addedAtColumn = 'added_at';
   static const _readingProgressColumn = 'reading_progress';
+  static const _isFavouriteColumn = 'is_favourite';
+  static const _finishedAtColumn = 'finished_at';
+  static const _setAsideAtColumn = 'set_aside_at';
+  static const _lastReadAtColumn = 'last_read_at';
   static const _unreadProgress = 0.0;
   static const _readStretchesOfBooks = '''
     SELECT book_id, start_progress, end_progress FROM sessions
@@ -24,7 +28,8 @@ class LocalBookRepository implements BookRepository {
 
   static const _selectBooksWithProgress =
       '''
-    SELECT books.*, locators.total AS $_readingProgressColumn
+    SELECT books.*, locators.total AS $_readingProgressColumn,
+      locators.updated_at AS $_lastReadAtColumn
     FROM books
     LEFT JOIN locators ON locators.book_id = books.id''';
 
@@ -104,6 +109,40 @@ class LocalBookRepository implements BookRepository {
     whereArgs: [bookId],
   );
 
+  @override
+  Future<void> setFavourite(String bookId, {required bool isFavourite}) =>
+      _updateBook(bookId, {_isFavouriteColumn: isFavourite ? 1 : 0});
+
+  @override
+  Future<void> markFinished(String bookId, DateTime finishedAt) =>
+      _updateBook(bookId, {
+        _finishedAtColumn: finishedAt.millisecondsSinceEpoch,
+        _setAsideAtColumn: null,
+      });
+
+  @override
+  Future<void> setAside(String bookId, DateTime setAsideAt) => _updateBook(
+    bookId,
+    {_setAsideAtColumn: setAsideAt.millisecondsSinceEpoch},
+  );
+
+  @override
+  Future<void> takeUpAgain(String bookId) =>
+      _updateBook(bookId, {_setAsideAtColumn: null});
+
+  Future<void> _updateBook(String bookId, Map<String, Object?> changes) =>
+      _database.update(
+        _booksTable,
+        changes,
+        where: '$_idColumn = ?',
+        whereArgs: [bookId],
+      );
+
+  static DateTime? _dateTimeOrNull(Object? millisecondsSinceEpoch) =>
+      millisecondsSinceEpoch == null
+      ? null
+      : DateTime.fromMillisecondsSinceEpoch(millisecondsSinceEpoch as int);
+
   String? _relativeCoverPath(Book book) {
     final coverPath = book.coverPath;
     if (coverPath == null) return null;
@@ -128,6 +167,10 @@ class LocalBookRepository implements BookRepository {
       readingProgress:
           (row[_readingProgressColumn] as num?)?.toDouble() ?? _unreadProgress,
       readFraction: readFractions[bookId] ?? _unreadProgress,
+      isFavourite: row[_isFavouriteColumn] == 1,
+      finishedAt: _dateTimeOrNull(row[_finishedAtColumn]),
+      setAsideAt: _dateTimeOrNull(row[_setAsideAtColumn]),
+      lastReadAt: _dateTimeOrNull(row[_lastReadAtColumn]),
     );
   }
 }

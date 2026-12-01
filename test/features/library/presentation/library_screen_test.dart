@@ -10,7 +10,9 @@ import 'package:lucerna/features/library/domain/book_repository.dart';
 import 'package:lucerna/features/library/domain/picked_file.dart';
 import 'package:lucerna/features/library/library_providers.dart';
 import 'package:lucerna/features/library/presentation/library_screen.dart';
+import 'package:lucerna/features/library/presentation/library_shelf.dart';
 import 'package:lucerna/features/library/presentation/widgets/book_card.dart';
+import 'package:lucerna/features/library/presentation/widgets/currently_reading_card.dart';
 import 'package:lucerna/features/reader/presentation/reader_screen.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
 import 'package:lucerna/formats/format_providers.dart';
@@ -27,14 +29,28 @@ import '../../../support/in_memory_settings_repository.dart';
 import '../../../support/recording_book_storage.dart';
 
 void main() {
-  final walden = Book(
-    id: 'walden',
-    title: 'Walden',
-    author: 'Henry David Thoreau',
-    formatId: 'epub',
+  Book bookNamed(
+    String title, {
+    double readingProgress = 0,
+    double readFraction = 0,
+    bool isFavourite = false,
+    DateTime? finishedAt,
+    DateTime? setAsideAt,
+  }) => Book(
+    id: title.toLowerCase(),
+    title: title,
+    author: 'Author of $title',
+    formatId: FakeFormatSupport.id,
     addedAt: DateTime(2026),
-    readingProgress: 0.3,
+    readingProgress: readingProgress,
+    readFraction: readFraction,
+    isFavourite: isFavourite,
+    finishedAt: finishedAt,
+    setAsideAt: setAsideAt,
   );
+
+  final walden = bookNamed('Walden', readingProgress: 0.3, readFraction: 0.3);
+  final emma = bookNamed('Emma');
 
   late RecordingBookStorage storage;
 
@@ -56,6 +72,10 @@ void main() {
           settingsRepositoryProvider.overrideWithValue(
             InMemorySettingsRepository(),
           ),
+          formatRegistryProvider.overrideWithValue(
+            FormatRegistry([FakeFormatSupport(FakeReaderAdapter())]),
+          ),
+          openedBookSourceProvider.overrideWithValue(FakeOpenedBookSource()),
         ],
         child: const MaterialApp(home: LibraryScreen()),
       ),
@@ -64,72 +84,222 @@ void main() {
     return books;
   }
 
-  testWidgets('shows each book with its title, author and progress', (
-    tester,
-  ) async {
-    await pumpLibrary(tester, [walden]);
-
-    expect(find.text('Walden'), findsOneWidget);
-    expect(find.text('Henry David Thoreau'), findsOneWidget);
-    expect(
-      tester
-          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
-          .value,
-      0.3,
+  Future<void> longPress(WidgetTester tester, String title) async {
+    await tester.longPress(
+      find.ancestor(of: find.text(title), matching: find.byType(BookCard)),
     );
-    expect(find.byIcon(Icons.menu_book), findsOneWidget);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> chooseShelf(WidgetTester tester, LibraryShelf shelf) async {
+    await tester.tap(find.widgetWithText(ChoiceChip, shelf.label));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapText(WidgetTester tester, String text) async {
+    await tester.tap(find.text(text).last);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('shows the book being read at the top', (tester) async {
+    await pumpLibrary(tester, [walden, emma]);
+
+    expect(find.byType(CurrentlyReadingCard), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(CurrentlyReadingCard),
+        matching: find.text('Walden'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('30% through · Read 30%'), findsOneWidget);
+    expect(find.byType(BookCard), findsOneWidget);
+    expect(find.text('Emma'), findsOneWidget);
+  });
+
+  testWidgets('continues the book being read', (tester) async {
+    await pumpLibrary(tester, [walden, emma]);
+
+    await tapText(tester, CurrentlyReadingCard.continueLabel);
+
+    expect(find.byType(ReaderScreen), findsOneWidget);
   });
 
   testWidgets('shows how much of a book was read, or that it is finished', (
     tester,
   ) async {
     await pumpLibrary(tester, [
-      Book(
-        id: 'walden',
-        title: 'Walden',
-        author: 'Henry David Thoreau',
-        formatId: 'epub',
-        addedAt: DateTime(2026),
+      bookNamed(
+        'Walden',
         readingProgress: 0.8,
         readFraction: 0.357,
+        setAsideAt: DateTime(2026, 11),
       ),
-      Book(
-        id: 'emma',
-        title: 'Emma',
-        author: 'Jane Austen',
-        formatId: 'epub',
-        addedAt: DateTime(2026),
+      bookNamed(
+        'Emma',
         readingProgress: 1,
         readFraction: 0.95,
+        finishedAt: DateTime(2026, 11),
       ),
     ]);
 
-    expect(find.text('Read 35%'), findsOneWidget);
-    expect(find.text(BookCard.finishedLabel), findsOneWidget);
+    expect(find.text('Set aside · Read 35%'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BookCard),
+        matching: find.text(BookCard.finishedLabel),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(CurrentlyReadingCard), findsNothing);
   });
 
   testWidgets('says nothing about reading below 1%', (tester) async {
-    await pumpLibrary(tester, [
-      Book(
-        id: 'walden',
-        title: 'Walden',
-        author: 'Henry David Thoreau',
-        formatId: 'epub',
-        addedAt: DateTime(2026),
-        readFraction: 0.004,
-      ),
-    ]);
+    await pumpLibrary(tester, [bookNamed('Walden', readFraction: 0.004)]);
 
-    expect(find.textContaining('Read'), findsNothing);
+    expect(find.textContaining(RegExp(r'Read \d')), findsNothing);
+  });
+
+  group('one book at a time', () {
+    testWidgets('asks before opening another book', (tester) async {
+      await pumpLibrary(tester, [walden, emma]);
+
+      await tapText(tester, 'Emma');
+
+      expect(find.text(LibraryScreen.finishFirstTitle), findsOneWidget);
+      expect(
+        find.text(LibraryScreen.finishFirstMessage(walden)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('keeps reading the current book', (tester) async {
+      final books = await pumpLibrary(tester, [walden, emma]);
+
+      await tapText(tester, 'Emma');
+      await tapText(tester, LibraryScreen.keepReadingLabel);
+
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      expect(
+        tester.widget<ReaderScreen>(find.byType(ReaderScreen)).book.id,
+        'walden',
+      );
+      expect((await books.findById('walden'))!.isSetAside, isFalse);
+    });
+
+    testWidgets('switching sets the current book aside', (tester) async {
+      final books = await pumpLibrary(tester, [walden, emma]);
+
+      await tapText(tester, 'Emma');
+      await tapText(tester, LibraryScreen.switchBooksLabel);
+
+      expect(
+        tester.widget<ReaderScreen>(find.byType(ReaderScreen)).book.id,
+        'emma',
+      );
+      expect((await books.findById('walden'))!.isSetAside, isTrue);
+    });
+
+    testWidgets('opens a finished book without asking', (tester) async {
+      await pumpLibrary(tester, [
+        walden,
+        bookNamed('Emma', finishedAt: DateTime(2026, 11)),
+      ]);
+
+      await tapText(tester, 'Emma');
+
+      expect(find.text(LibraryScreen.finishFirstTitle), findsNothing);
+      expect(find.byType(ReaderScreen), findsOneWidget);
+    });
+
+    testWidgets('takes up a set-aside book again when it is opened', (
+      tester,
+    ) async {
+      final books = await pumpLibrary(tester, [
+        bookNamed('Walden', readingProgress: 0.3, setAsideAt: DateTime(2026)),
+      ]);
+
+      await tapText(tester, 'Walden');
+
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      expect((await books.findById('walden'))!.isSetAside, isFalse);
+    });
+
+    testWidgets('sets a book aside from its menu', (tester) async {
+      final books = await pumpLibrary(tester, [
+        walden,
+        bookNamed('Emma', readingProgress: 0.1),
+      ]);
+
+      await longPress(tester, 'Emma');
+      await tapText(tester, BookCard.setAsideLabel);
+
+      expect((await books.findById('emma'))!.isSetAside, isTrue);
+      expect(find.text(BookCard.setAsideStatus), findsOneWidget);
+    });
+  });
+
+  group('shelves', () {
+    final finishedEmma = bookNamed(
+      'Emma',
+      readingProgress: 1,
+      finishedAt: DateTime(2026, 11),
+    );
+    final favouriteDracula = bookNamed('Dracula', isFavourite: true);
+
+    testWidgets('shows only favourites on the favourites shelf', (
+      tester,
+    ) async {
+      await pumpLibrary(tester, [walden, finishedEmma, favouriteDracula]);
+
+      await chooseShelf(tester, LibraryShelf.favourites);
+
+      expect(find.text('Dracula'), findsOneWidget);
+      expect(find.text('Emma'), findsNothing);
+      expect(find.byIcon(Icons.favorite), findsOneWidget);
+    });
+
+    testWidgets('shows only finished books on the finished shelf', (
+      tester,
+    ) async {
+      await pumpLibrary(tester, [walden, finishedEmma, favouriteDracula]);
+
+      await chooseShelf(tester, LibraryShelf.finished);
+
+      expect(find.text('Emma'), findsOneWidget);
+      expect(find.text('Dracula'), findsNothing);
+      expect(find.byType(CurrentlyReadingCard), findsNothing);
+    });
+
+    testWidgets('says when a shelf is empty', (tester) async {
+      await pumpLibrary(tester, [walden]);
+
+      await chooseShelf(tester, LibraryShelf.finished);
+
+      expect(find.text(LibraryShelf.finished.emptyMessage), findsOneWidget);
+    });
+
+    testWidgets('adds and removes a favourite from the book menu', (
+      tester,
+    ) async {
+      final books = await pumpLibrary(tester, [walden, emma]);
+
+      await longPress(tester, 'Emma');
+      await tapText(tester, BookCard.addFavouriteLabel);
+
+      expect((await books.findById('emma'))!.isFavourite, isTrue);
+      expect(find.byIcon(Icons.favorite), findsOneWidget);
+
+      await longPress(tester, 'Emma');
+      await tapText(tester, BookCard.removeFavouriteLabel);
+
+      expect((await books.findById('emma'))!.isFavourite, isFalse);
+    });
   });
 
   test('says whether a book reached at the end was read or skimmed', () {
-    final skimmedBook = Book(
-      id: 'walden',
-      title: 'Walden',
-      author: 'Henry David Thoreau',
-      formatId: 'epub',
-      addedAt: DateTime(2026),
+    final skimmedBook = bookNamed(
+      'Walden',
       readingProgress: 1,
       readFraction: 0.35,
     );
@@ -155,25 +325,23 @@ void main() {
   testWidgets('removes a book after a long press and confirmation', (
     tester,
   ) async {
-    final books = await pumpLibrary(tester, [walden]);
+    final books = await pumpLibrary(tester, [emma]);
 
-    await tester.longPress(find.byType(BookCard));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(BookCard.removeLabel));
-    await tester.pumpAndSettle();
+    await longPress(tester, 'Emma');
+    await tapText(tester, BookCard.removeLabel);
+    await tapText(tester, BookCard.removeLabel);
 
     expect(await books.getAll(), isEmpty);
-    expect(storage.deletedBookIds, ['walden']);
+    expect(storage.deletedBookIds, ['emma']);
     expect(find.text(LibraryScreen.emptyMessage), findsOneWidget);
   });
 
   testWidgets('keeps a book when removal is cancelled', (tester) async {
-    final books = await pumpLibrary(tester, [walden]);
+    final books = await pumpLibrary(tester, [emma]);
 
-    await tester.longPress(find.byType(BookCard));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(BookCard.cancelLabel));
-    await tester.pumpAndSettle();
+    await longPress(tester, 'Emma');
+    await tapText(tester, BookCard.removeLabel);
+    await tapText(tester, BookCard.cancelLabel);
 
     expect(await books.getAll(), hasLength(1));
   });

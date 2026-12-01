@@ -6,6 +6,7 @@ import 'package:lucerna/features/routine/presentation/routine_screen.dart';
 import 'package:lucerna/features/routine/routine_providers.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../support/fixed_finished_book_counter.dart';
 import '../../../support/in_memory_session_repository.dart';
 import '../../../support/in_memory_settings_repository.dart';
 
@@ -24,6 +25,9 @@ void main() {
       ProviderScope(
         overrides: [
           clockProvider.overrideWithValue(() => sunday),
+          finishedBookCounterProvider.overrideWithValue(
+            const FixedFinishedBookCounter(),
+          ),
           sessionRepositoryProvider.overrideWithValue(
             InMemorySessionRepository(minutesByDay),
           ),
@@ -89,6 +93,8 @@ void main() {
       minutesByDay: {DateTime(2026, 11, 29): 12},
     );
 
+    await tester.ensureVisible(find.text(RoutineScreen.goalChoiceLabel(20)));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(RoutineScreen.goalChoiceLabel(20)));
     await tester.pumpAndSettle();
     await tester.tap(find.text(RoutineScreen.goalChoiceLabel(180)).last);
@@ -96,6 +102,11 @@ void main() {
 
     expect(settings.storedDailyGoalMinutes, 180);
     expect(find.text('2 h 48 min left to reach today\'s goal'), findsOneWidget);
+  });
+
+  test('counts the books finished this year', () {
+    expect(RoutineScreen.booksFinishedLabel(0), '0 books finished this year');
+    expect(RoutineScreen.booksFinishedLabel(1), '1 book finished this year');
   });
 
   testWidgets('shows reading time in hours and minutes', (tester) async {
@@ -127,6 +138,9 @@ void main() {
       ProviderScope(
         overrides: [
           clockProvider.overrideWithValue(() => sunday),
+          finishedBookCounterProvider.overrideWithValue(
+            const FixedFinishedBookCounter(),
+          ),
           sessionRepositoryProvider.overrideWithValue(sessions),
           settingsRepositoryProvider.overrideWithValue(
             InMemorySettingsRepository(),

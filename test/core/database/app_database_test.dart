@@ -130,6 +130,7 @@ void main() {
       databasePath,
     );
     final sessions = await upgradedDatabase.query('sessions', orderBy: 'id');
+    final upgradedBook = (await upgradedDatabase.query('books')).single;
     await upgradedDatabase.close();
     await upgradeDirectory.delete(recursive: true);
 
@@ -139,5 +140,8 @@ void main() {
     expect(sessions.last, containsPair('start_progress', 0.0));
     expect(sessions.last, containsPair('end_progress', 0.3));
     expect(sessions.last['ended_at'], sessions.last['started_at']);
+    expect(upgradedBook['is_favourite'], 0);
+    expect(upgradedBook['finished_at'], isNull);
+    expect(upgradedBook['set_aside_at'], isNull);
   });
 }

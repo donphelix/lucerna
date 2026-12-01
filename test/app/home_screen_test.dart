@@ -11,6 +11,7 @@ import 'package:lucerna/features/settings/presentation/settings_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/in_memory_progress_repository.dart';
+import '../support/fixed_finished_book_counter.dart';
 import '../support/in_memory_session_repository.dart';
 import '../support/in_memory_settings_repository.dart';
 import '../support/in_memory_book_repository.dart';
@@ -25,6 +26,9 @@ void main() {
           bookRepositoryProvider.overrideWithValue(InMemoryBookRepository()),
           progressRepositoryProvider.overrideWithValue(
             InMemoryProgressRepository(),
+          ),
+          finishedBookCounterProvider.overrideWithValue(
+            const FixedFinishedBookCounter(),
           ),
           sessionRepositoryProvider.overrideWithValue(
             InMemorySessionRepository(),

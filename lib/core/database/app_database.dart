@@ -2,7 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 abstract final class AppDatabase {
   static const fileName = 'lucerna.db';
-  static const schemaVersion = 3;
+  static const schemaVersion = 4;
 
   static const _enableForeignKeys = 'PRAGMA foreign_keys = ON';
 
@@ -13,7 +13,10 @@ abstract final class AppDatabase {
       author TEXT NOT NULL,
       format TEXT NOT NULL,
       cover TEXT,
-      added_at INTEGER NOT NULL
+      added_at INTEGER NOT NULL,
+      is_favourite INTEGER NOT NULL DEFAULT 0,
+      finished_at INTEGER,
+      set_aside_at INTEGER
     )''';
 
   static const _createLocatorsTable = '''
@@ -51,6 +54,14 @@ abstract final class AppDatabase {
 
   static const _sessionProgressVersion = 2;
   static const _earlierReadingCountsAsReadVersion = 3;
+
+  static const _bookShelvesVersion = 4;
+
+  static const _addBookShelvesStatements = [
+    'ALTER TABLE books ADD COLUMN is_favourite INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE books ADD COLUMN finished_at INTEGER',
+    'ALTER TABLE books ADD COLUMN set_aside_at INTEGER',
+  ];
 
   static const _countEarlierReadingAsRead = '''
     INSERT INTO sessions
@@ -100,6 +111,13 @@ abstract final class AppDatabase {
     }
     if (oldVersion < _earlierReadingCountsAsReadVersion) {
       await database.execute(_countEarlierReadingAsRead);
+    }
+    if (oldVersion < _bookShelvesVersion) {
+      final batch = database.batch();
+      for (final statement in _addBookShelvesStatements) {
+        batch.execute(statement);
+      }
+      await batch.commit(noResult: true);
     }
   }
 }

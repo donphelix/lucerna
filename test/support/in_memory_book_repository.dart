@@ -34,4 +34,28 @@ class InMemoryBookRepository implements BookRepository {
 
   @override
   Future<List<Book>> getAll() async => _booksById.values.toList();
+
+  @override
+  Future<void> setFavourite(String bookId, {required bool isFavourite}) async =>
+      _change(bookId, (book) => book.copyWith(isFavourite: isFavourite));
+
+  @override
+  Future<void> markFinished(String bookId, DateTime finishedAt) async =>
+      _change(
+        bookId,
+        (book) => book.copyWith(finishedAt: finishedAt, clearSetAside: true),
+      );
+
+  @override
+  Future<void> setAside(String bookId, DateTime setAsideAt) async =>
+      _change(bookId, (book) => book.copyWith(setAsideAt: setAsideAt));
+
+  @override
+  Future<void> takeUpAgain(String bookId) async =>
+      _change(bookId, (book) => book.copyWith(clearSetAside: true));
+
+  void _change(String bookId, Book Function(Book book) change) {
+    final book = _booksById[bookId];
+    if (book != null) _booksById[bookId] = change(book);
+  }
 }

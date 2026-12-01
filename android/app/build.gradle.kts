@@ -18,6 +18,10 @@ android {
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
+    buildFeatures {
+        resValues = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -39,6 +43,19 @@ android {
                 keyAlias = releaseKeyProperties.getProperty("keyAlias")
                 keyPassword = releaseKeyProperties.getProperty("keyPassword")
             }
+        }
+    }
+
+    flavorDimensions += "edition"
+    productFlavors {
+        create("production") {
+            dimension = "edition"
+            resValue("string", "app_name", "Lucerna")
+        }
+        create("dev") {
+            dimension = "edition"
+            applicationIdSuffix = ".dev"
+            resValue("string", "app_name", "Lucerna Dev")
         }
     }
 

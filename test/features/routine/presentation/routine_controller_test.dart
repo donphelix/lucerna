@@ -10,6 +10,7 @@ import 'package:lucerna/features/routine/presentation/routine_controller.dart';
 import 'package:lucerna/features/routine/routine_providers.dart';
 import 'package:lucerna/formats/locator.dart';
 
+import '../../../support/fixed_finished_book_counter.dart';
 import '../../../support/in_memory_session_repository.dart';
 import '../../../support/in_memory_settings_repository.dart';
 
@@ -35,6 +36,9 @@ void main() {
       overrides: [
         clockProvider.overrideWithValue(() => now),
         appShownProvider.overrideWithValue(appShownEvents.stream),
+        finishedBookCounterProvider.overrideWithValue(
+          const FixedFinishedBookCounter(),
+        ),
         sessionRepositoryProvider.overrideWithValue(sessions),
         settingsRepositoryProvider.overrideWithValue(settings),
       ],

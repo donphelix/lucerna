@@ -7,11 +7,13 @@ import 'package:lucerna/features/library/domain/book_import_exception.dart';
 import 'package:lucerna/features/library/domain/book_import_result.dart';
 import 'package:lucerna/features/library/presentation/books_closed_at_end.dart';
 import 'package:lucerna/features/library/presentation/library_controller.dart';
+import 'package:lucerna/features/library/presentation/library_shelf.dart';
 import 'package:lucerna/features/library/presentation/opened_book_imports.dart';
 import 'package:lucerna/features/library/presentation/widgets/book_card.dart';
+import 'package:lucerna/features/library/presentation/widgets/currently_reading_card.dart';
 import 'package:lucerna/features/reader/presentation/reader_screen.dart';
 
-class LibraryScreen extends ConsumerWidget {
+class LibraryScreen extends ConsumerStatefulWidget {
   const LibraryScreen({super.key});
 
   static const title = 'Library';
@@ -20,6 +22,9 @@ class LibraryScreen extends ConsumerWidget {
   static const emptyHint = 'Tap "$addBookLabel" to import an EPUB.';
   static const loadFailedMessage = 'Could not load your books.';
   static const importFailedMessage = 'Could not import this book.';
+  static const finishFirstTitle = 'Finish it first?';
+  static const keepReadingLabel = 'Keep reading';
+  static const switchBooksLabel = 'Switch books';
 
   static String alreadyInLibraryMessage(Book book) =>
       '"${book.title}" is already in your library, so it opened where you '
@@ -30,136 +35,222 @@ class LibraryScreen extends ConsumerWidget {
 
   static String reachedEndUnreadMessage(Book book) =>
       'You reached the end of "${book.title}", but only '
-      '${(book.readFraction * _percent).floor()}% of it was read at a reading '
+      '${_percentOf(book.readFraction)}% of it was read at a reading '
       'pace. Go back to the parts you skipped to finish it.';
 
+  static String finishFirstMessage(Book currentBook) =>
+      'You\'re ${_percentOf(currentBook.readingProgress)}% through '
+      '"${currentBook.title}". Reading one book at a time helps you finish '
+      'it. Switching sets it aside until you open it again.';
+
+  static int _percentOf(double fraction) => (fraction * _percent).floor();
+
   static const _percent = 100;
-
-  static Future<void> openBook(BuildContext context, Book book) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => ReaderScreen(book: book)));
-
   static const _gridPadding = EdgeInsets.all(16);
+  static const _shelfPadding = EdgeInsets.symmetric(horizontal: 16);
+  static const _shelfSpacing = 8.0;
   static const _gridSpacing = 16.0;
   static const _maximumCardWidth = 160.0;
-  static const _cardAspectRatio = 0.55;
+  static const _cardAspectRatio = 0.5;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
+}
+
+class _LibraryScreenState extends ConsumerState<LibraryScreen> {
+  LibraryShelf _shelf = LibraryShelf.all;
+
+  LibraryController get _controller =>
+      ref.read(libraryControllerProvider.notifier);
+
+  @override
+  Widget build(BuildContext context) {
     final library = ref.watch(libraryControllerProvider);
-    final controller = ref.read(libraryControllerProvider.notifier);
-    ref.listen(
-      openedBookImportsProvider,
-      (_, openedBookImport) => _showOpenedBook(context, openedBookImport),
-    );
+    ref.listen(openedBookImportsProvider, (_, openedBookImport) {
+      _showOpenedBook(openedBookImport);
+    });
     ref.listen(booksClosedAtEndProvider, (_, closedBook) {
       if (closedBook case AsyncData(value: final book)) {
         _showMessage(
-          context,
           book.isFinished
-              ? finishedMessage(book)
-              : reachedEndUnreadMessage(book),
+              ? LibraryScreen.finishedMessage(book)
+              : LibraryScreen.reachedEndUnreadMessage(book),
         );
       }
     });
 
     return Scaffold(
-      appBar: AppBar(title: const Text(title)),
+      appBar: AppBar(title: const Text(LibraryScreen.title)),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _importFromDevice(context, controller),
+        onPressed: _importFromDevice,
         icon: const Icon(Icons.add),
-        label: const Text(addBookLabel),
+        label: const Text(LibraryScreen.addBookLabel),
       ),
       body: switch (library) {
         AsyncData(value: final books) when books.isEmpty => const EmptyState(
           icon: Icons.auto_stories_outlined,
-          message: emptyMessage,
-          hint: emptyHint,
+          message: LibraryScreen.emptyMessage,
+          hint: LibraryScreen.emptyHint,
         ),
-        AsyncData(value: final books) => _BookGrid(
-          books: books,
-          onRemove: controller.remove,
-        ),
+        AsyncData(value: final books) => _shelves(books),
         AsyncError() => const EmptyState(
           icon: Icons.error_outline,
-          message: loadFailedMessage,
+          message: LibraryScreen.loadFailedMessage,
         ),
         _ => const Center(child: CircularProgressIndicator()),
       },
     );
   }
 
-  static Future<void> _importFromDevice(
-    BuildContext context,
-    LibraryController controller,
-  ) async {
+  Widget _shelves(List<Book> books) {
+    final currentBook = LibraryController.currentBookIn(books);
+    final separateCurrentBook = _shelf.showsCurrentBookSeparately
+        ? currentBook
+        : null;
+    final shelfBooks = [
+      for (final book in books)
+        if (_shelf.holds(book) && book.id != separateCurrentBook?.id) book,
+    ];
+    return CustomScrollView(
+      slivers: [
+        if (separateCurrentBook != null)
+          SliverToBoxAdapter(
+            child: CurrentlyReadingCard(
+              book: separateCurrentBook,
+              onContinue: () => _open(separateCurrentBook),
+            ),
+          ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: LibraryScreen._shelfPadding,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                spacing: LibraryScreen._shelfSpacing,
+                children: [
+                  for (final shelf in LibraryShelf.values)
+                    ChoiceChip(
+                      label: Text(shelf.label),
+                      selected: shelf == _shelf,
+                      onSelected: (_) => setState(() => _shelf = shelf),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (shelfBooks.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: EmptyState(
+              icon: Icons.auto_stories_outlined,
+              message: _shelf.emptyMessage,
+            ),
+          )
+        else
+          SliverPadding(
+            padding: LibraryScreen._gridPadding,
+            sliver: SliverGrid.builder(
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: LibraryScreen._maximumCardWidth,
+                childAspectRatio: LibraryScreen._cardAspectRatio,
+                crossAxisSpacing: LibraryScreen._gridSpacing,
+                mainAxisSpacing: LibraryScreen._gridSpacing,
+              ),
+              itemCount: shelfBooks.length,
+              itemBuilder: (context, bookIndex) =>
+                  _bookCard(shelfBooks[bookIndex]),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _bookCard(Book book) => BookCard(
+    book: book,
+    onOpen: () => _open(book),
+    onToggleFavourite: () => _controller.toggleFavourite(book),
+    onSetAside: book.isInProgress && !book.isSetAside
+        ? () => _controller.setAside(book)
+        : null,
+    onRemove: () => _controller.remove(book),
+  );
+
+  Future<void> _open(Book book) async {
+    final bookToFinishFirst = await _controller.bookToFinishFirst(book);
+    if (!mounted) return;
+    var bookToOpen = book;
+    if (bookToFinishFirst != null) {
+      final shouldSwitch = await _askToFinishFirst(bookToFinishFirst);
+      if (shouldSwitch == null || !mounted) return;
+      if (shouldSwitch) {
+        await _controller.setAside(bookToFinishFirst);
+      } else {
+        bookToOpen = bookToFinishFirst;
+      }
+    }
+    await _controller.takeUpIfSetAside(bookToOpen);
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => ReaderScreen(book: bookToOpen)),
+    );
+  }
+
+  Future<bool?> _askToFinishFirst(Book currentBook) => showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text(LibraryScreen.finishFirstTitle),
+      content: Text(LibraryScreen.finishFirstMessage(currentBook)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: const Text(LibraryScreen.switchBooksLabel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text(LibraryScreen.keepReadingLabel),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _importFromDevice() async {
     try {
-      final importResult = await controller.importFromDevice();
-      if (importResult == null || !context.mounted) return;
-      await _openImportedBook(context, importResult);
+      final importResult = await _controller.importFromDevice();
+      if (importResult == null || !mounted) return;
+      await _openImportedBook(importResult);
     } on Exception catch (importFailure) {
-      if (context.mounted) _showImportFailure(context, importFailure);
+      if (mounted) _showImportFailure(importFailure);
     }
   }
 
-  static Future<void> _showOpenedBook(
-    BuildContext context,
+  Future<void> _showOpenedBook(
     AsyncValue<BookImportResult> openedBookImport,
   ) async {
     switch (openedBookImport) {
       case AsyncData(value: final importResult):
         Navigator.of(context).popUntil((route) => route.isFirst);
-        await _openImportedBook(context, importResult);
+        await _openImportedBook(importResult);
       case AsyncError(error: final Exception importFailure):
-        _showImportFailure(context, importFailure);
+        _showImportFailure(importFailure);
       default:
     }
   }
 
-  static Future<void> _openImportedBook(
-    BuildContext context,
-    BookImportResult importResult,
-  ) {
+  Future<void> _openImportedBook(BookImportResult importResult) {
     if (importResult.wasAlreadyInLibrary) {
-      _showMessage(context, alreadyInLibraryMessage(importResult.book));
+      _showMessage(LibraryScreen.alreadyInLibraryMessage(importResult.book));
     }
-    return openBook(context, importResult.book);
+    return _open(importResult.book);
   }
 
-  static void _showImportFailure(BuildContext context, Exception failure) =>
-      _showMessage(
-        context,
-        failure is BookImportException ? failure.message : importFailedMessage,
-      );
+  void _showImportFailure(Exception failure) => _showMessage(
+    failure is BookImportException
+        ? failure.message
+        : LibraryScreen.importFailedMessage,
+  );
 
-  static void _showMessage(BuildContext context, String message) =>
+  void _showMessage(String message) =>
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
-}
-
-class _BookGrid extends StatelessWidget {
-  const _BookGrid({required this.books, required this.onRemove});
-
-  final List<Book> books;
-  final ValueChanged<Book> onRemove;
-
-  @override
-  Widget build(BuildContext context) => GridView.builder(
-    padding: LibraryScreen._gridPadding,
-    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-      maxCrossAxisExtent: LibraryScreen._maximumCardWidth,
-      childAspectRatio: LibraryScreen._cardAspectRatio,
-      crossAxisSpacing: LibraryScreen._gridSpacing,
-      mainAxisSpacing: LibraryScreen._gridSpacing,
-    ),
-    itemCount: books.length,
-    itemBuilder: (context, bookIndex) {
-      final book = books[bookIndex];
-      return BookCard(
-        book: book,
-        onOpen: () => LibraryScreen.openBook(context, book),
-        onRemove: () => onRemove(book),
-      );
-    },
-  );
 }

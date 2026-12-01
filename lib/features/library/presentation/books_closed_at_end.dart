@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/features/library/library_providers.dart';
+import 'package:lucerna/features/library/presentation/library_controller.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
 
 final booksClosedAtEndProvider = StreamProvider<Book>(
@@ -10,7 +11,12 @@ final booksClosedAtEndProvider = StreamProvider<Book>(
       .bookIdsSavedOnClose
       .asyncMap(ref.read(bookRepositoryProvider).findById)
       .where((closedBook) => closedBook?.hasReachedEnd ?? false)
-      .cast<Book>(),
+      .cast<Book>()
+      .asyncMap(
+        (closedBook) => ref
+            .read(libraryControllerProvider.notifier)
+            .recordReadThrough(closedBook),
+      ),
   retry: _neverRetryACheckThatFailed,
 );
 

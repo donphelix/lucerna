@@ -28,6 +28,10 @@ class RoutineScreen extends ConsumerWidget {
   static String minutesLeftMessage(int minutesLeft) =>
       '${ReadingTimeFormat.full(minutesLeft)} left to reach today\'s goal';
 
+  static String booksFinishedLabel(int booksFinished) => booksFinished == 1
+      ? '1 book finished this year'
+      : '$booksFinished books finished this year';
+
   static String goalChoiceLabel(int goalMinutes) =>
       ReadingTimeFormat.full(goalMinutes);
 
@@ -95,6 +99,12 @@ class _RoutineOverview extends StatelessWidget {
           stats.hasMetGoalToday
               ? RoutineScreen.goalReachedMessage
               : RoutineScreen.minutesLeftMessage(stats.minutesLeftToday),
+        ),
+      ),
+      ListTile(
+        leading: const Icon(Icons.task_alt),
+        title: Text(
+          RoutineScreen.booksFinishedLabel(stats.booksFinishedThisYear),
         ),
       ),
       const SizedBox(height: RoutineScreen._sectionSpacing),

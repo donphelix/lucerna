@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/books/file_book_storage.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
@@ -131,4 +132,89 @@ void main() {
       expect(container.read(libraryControllerProvider).isLoading, isTrue);
     },
   );
+
+  group('one book at a time', () {
+    Book bookNamed(
+      String title, {
+      double readingProgress = 0,
+      double readFraction = 0,
+      DateTime? finishedAt,
+      DateTime? setAsideAt,
+    }) => Book(
+      id: title.toLowerCase(),
+      title: title,
+      author: 'Author of $title',
+      formatId: 'epub',
+      addedAt: DateTime(2026),
+      readingProgress: readingProgress,
+      readFraction: readFraction,
+      finishedAt: finishedAt,
+      setAsideAt: setAsideAt,
+    );
+
+    test('the current book is the latest one started, not set aside', () {
+      final emma = bookNamed('Emma', readingProgress: 0.2);
+
+      expect(
+        LibraryController.currentBookIn([
+          bookNamed('Dracula'),
+          bookNamed('Walden', readingProgress: 0.5, setAsideAt: DateTime(2026)),
+          bookNamed('Ulysses', readingProgress: 1, finishedAt: DateTime(2026)),
+          emma,
+          bookNamed('Persuasion', readingProgress: 0.1),
+        ]),
+        emma,
+      );
+      expect(LibraryController.currentBookIn([bookNamed('Dracula')]), isNull);
+    });
+
+    test('a book opened but still on its first page is current', () {
+      final justOpened = Book(
+        id: 'dracula',
+        title: 'Dracula',
+        author: 'Bram Stoker',
+        formatId: 'epub',
+        addedAt: DateTime(2026),
+        lastReadAt: DateTime(2026, 12),
+      );
+
+      expect(LibraryController.currentBookIn([justOpened]), justOpened);
+    });
+
+    test('marks a book read through as finished, and only then', () async {
+      final readThrough = bookNamed(
+        'Walden',
+        readingProgress: 1,
+        readFraction: 0.95,
+      );
+      final skimmed = bookNamed('Emma', readingProgress: 1, readFraction: 0.4);
+      await books.add(readThrough);
+      await books.add(skimmed);
+
+      final finished = await controller().recordReadThrough(readThrough);
+      final notFinished = await controller().recordReadThrough(skimmed);
+
+      expect(finished.isFinished, isTrue);
+      expect((await books.findById('walden'))!.isFinished, isTrue);
+      expect(notFinished.isFinished, isFalse);
+      expect((await books.findById('emma'))!.isFinished, isFalse);
+    });
+
+    test('asks to finish the current book before another', () async {
+      final walden = bookNamed('Walden', readingProgress: 0.4);
+      await books.add(walden);
+
+      expect(
+        (await controller().bookToFinishFirst(bookNamed('Emma')))?.id,
+        'walden',
+      );
+      expect(await controller().bookToFinishFirst(walden), isNull);
+      expect(
+        await controller().bookToFinishFirst(
+          bookNamed('Ulysses', finishedAt: DateTime(2026)),
+        ),
+        isNull,
+      );
+    });
+  });
 }

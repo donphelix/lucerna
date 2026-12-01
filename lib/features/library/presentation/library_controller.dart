@@ -12,6 +12,11 @@ final libraryControllerProvider =
     AsyncNotifierProvider<LibraryController, List<Book>>(LibraryController.new);
 
 class LibraryController extends AsyncNotifier<List<Book>> {
+  static Book? currentBookIn(List<Book> booksMostRecentFirst) =>
+      booksMostRecentFirst
+          .where((book) => book.isInProgress && !book.isSetAside)
+          .firstOrNull;
+
   @override
   Future<List<Book>> build() {
     final closedBookSubscription = ref
@@ -38,6 +43,41 @@ class LibraryController extends AsyncNotifier<List<Book>> {
         .importBook(bookFile.bytes, fileName: bookFile.name);
     ref.invalidateSelf();
     return importResult;
+  }
+
+  Future<Book?> bookToFinishFirst(Book bookToOpen) async {
+    if (bookToOpen.isFinished) return null;
+    final currentBook = currentBookIn(await future);
+    if (currentBook == null || currentBook.id == bookToOpen.id) return null;
+    return currentBook;
+  }
+
+  Future<void> setAside(Book book) async {
+    await ref
+        .read(bookRepositoryProvider)
+        .setAside(book.id, ref.read(clockProvider)());
+    ref.invalidateSelf();
+  }
+
+  Future<void> takeUpIfSetAside(Book book) async {
+    if (!book.isSetAside) return;
+    await ref.read(bookRepositoryProvider).takeUpAgain(book.id);
+    ref.invalidateSelf();
+  }
+
+  Future<void> toggleFavourite(Book book) async {
+    await ref
+        .read(bookRepositoryProvider)
+        .setFavourite(book.id, isFavourite: !book.isFavourite);
+    ref.invalidateSelf();
+  }
+
+  Future<Book> recordReadThrough(Book book) async {
+    if (book.isFinished || !book.hasBeenReadThrough) return book;
+    final finishedAt = ref.read(clockProvider)();
+    await ref.read(bookRepositoryProvider).markFinished(book.id, finishedAt);
+    ref.invalidateSelf();
+    return book.copyWith(finishedAt: finishedAt, clearSetAside: true);
   }
 
   Future<void> remove(Book book) async {

@@ -12,19 +12,29 @@ void main() {
     readFraction: read,
   );
 
-  test('is finished at the end with at least 90% read', () {
-    expect(bookAt(position: 1, read: 0.9).isFinished, isTrue);
-    expect(bookAt(position: 1, read: 0.97).isFinished, isTrue);
+  test('is read through at the end with at least 90% read', () {
+    expect(bookAt(position: 1, read: 0.9).hasBeenReadThrough, isTrue);
+    expect(bookAt(position: 1, read: 0.97).hasBeenReadThrough, isTrue);
   });
 
   test('is not finished at the end when most of it was skimmed', () {
     final skimmedBook = bookAt(position: 1, read: 0.35);
 
     expect(skimmedBook.hasReachedEnd, isTrue);
-    expect(skimmedBook.isFinished, isFalse);
+    expect(skimmedBook.hasBeenReadThrough, isFalse);
   });
 
   test('is not finished before the end, however much was read', () {
-    expect(bookAt(position: 0.95, read: 0.95).isFinished, isFalse);
+    expect(bookAt(position: 0.95, read: 0.95).hasBeenReadThrough, isFalse);
+  });
+
+  test('stays finished once marked, even when read again from the start', () {
+    final rereadBook = bookAt(
+      position: 0.1,
+      read: 1,
+    ).copyWith(finishedAt: DateTime(2026, 12));
+
+    expect(rereadBook.isFinished, isTrue);
+    expect(rereadBook.isInProgress, isFalse);
   });
 }

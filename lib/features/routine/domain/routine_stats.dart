@@ -8,6 +8,7 @@ class RoutineStats {
     required this.minutesForLastSevenDays,
     required this.today,
     this.progressGainedToday = 0,
+    this.booksFinishedThisYear = 0,
   });
 
   factory RoutineStats.fromMinutesByDay({
@@ -15,6 +16,7 @@ class RoutineStats {
     required int goalMinutes,
     required DateTime today,
     double progressGainedToday = 0,
+    int booksFinishedThisYear = 0,
   }) {
     final effectiveGoalMinutes = max(goalMinutes, minimumGoalMinutes);
     final startOfToday = DateTime(today.year, today.month, today.day);
@@ -43,6 +45,7 @@ class RoutineStats {
       ],
       today: startOfToday,
       progressGainedToday: progressGainedToday,
+      booksFinishedThisYear: booksFinishedThisYear,
     );
   }
 
@@ -55,6 +58,7 @@ class RoutineStats {
   final List<int> minutesForLastSevenDays;
   final DateTime today;
   final double progressGainedToday;
+  final int booksFinishedThisYear;
 
   bool get hasMetGoalToday => todayMinutes >= goalMinutes;
 
