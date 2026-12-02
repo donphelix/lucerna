@@ -1,4 +1,5 @@
 import 'package:lucerna/core/settings/reader_settings.dart';
+import 'package:lucerna/core/settings/reminder_settings.dart';
 
 abstract interface class SettingsRepository {
   Future<ReaderSettings> readerSettings();
@@ -14,4 +15,8 @@ abstract interface class SettingsRepository {
   Future<int> dailyGoalMinutes();
 
   Future<void> saveDailyGoalMinutes(int minutes);
+
+  Future<ReminderSettings> reminderSettings();
+
+  Future<void> saveReminderSettings(ReminderSettings settings);
 }

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:lucerna/core/widgets/reader_settings_form.dart';
+import 'package:lucerna/features/reminder/presentation/reminder_settings_section.dart';
 import 'package:lucerna/features/settings/presentation/settings_controller.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -14,6 +15,7 @@ class SettingsScreen extends ConsumerWidget {
       'while reading from the Display button.';
   static const _padding = EdgeInsets.fromLTRB(24, 8, 24, 24);
   static const _hintSpacing = 24.0;
+  static const _sectionSpacing = 32.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,6 +27,8 @@ class SettingsScreen extends ConsumerWidget {
         AsyncData(value: final settings) => ListView(
           padding: _padding,
           children: [
+            const ReminderSettingsSection(),
+            const SizedBox(height: _sectionSpacing),
             Text(readingHeading, style: textTheme.titleLarge),
             Text(readingHint, style: textTheme.bodySmall),
             const SizedBox(height: _hintSpacing),

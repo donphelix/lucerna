@@ -7,9 +7,13 @@ import 'package:lucerna/features/library/presentation/library_screen.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
 import 'package:lucerna/features/routine/presentation/routine_screen.dart';
 import 'package:lucerna/features/routine/routine_providers.dart';
+import 'package:lucerna/core/books/book.dart';
+import 'package:lucerna/features/reader/presentation/reader_screen.dart';
+import 'package:lucerna/features/reminder/reminder_providers.dart';
 import 'package:lucerna/features/settings/presentation/settings_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/fake_reminders.dart';
 import '../support/in_memory_progress_repository.dart';
 import '../support/fixed_finished_book_counter.dart';
 import '../support/in_memory_session_repository.dart';
@@ -19,11 +23,21 @@ import '../support/in_memory_book_repository.dart';
 void main() {
   Finder visibleText(String text) => find.text(text, skipOffstage: true);
 
+  late FakeReminders reminders;
+  late InMemoryBookRepository books;
+
+  setUp(() {
+    reminders = FakeReminders();
+    books = InMemoryBookRepository();
+  });
+
   Future<void> pumpApp(WidgetTester tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          bookRepositoryProvider.overrideWithValue(InMemoryBookRepository()),
+          bookRepositoryProvider.overrideWithValue(books),
+          reminderSchedulerProvider.overrideWithValue(reminders),
+          reminderTapsProvider.overrideWithValue(reminders),
           progressRepositoryProvider.overrideWithValue(
             InMemoryProgressRepository(),
           ),
@@ -76,5 +90,33 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(visibleText(SettingsScreen.readingHeading), findsOneWidget);
+  });
+
+  testWidgets('a tapped reminder opens its book from any tab', (tester) async {
+    final timeMachine = Book(
+      id: 'time-machine',
+      title: 'The Time Machine',
+      author: 'H. G. Wells',
+      formatId: 'epub',
+      addedAt: DateTime(2026),
+    );
+    await books.add(timeMachine);
+    await pumpApp(tester);
+    await tester.tap(
+      find.widgetWithText(NavigationDestination, SettingsScreen.title),
+    );
+    await tester.pumpAndSettle();
+
+    reminders.tap(timeMachine.id);
+    await tester.pumpAndSettle();
+
+    final reader = tester.widget<ReaderScreen>(find.byType(ReaderScreen));
+    expect(reader.book.id, timeMachine.id);
+  });
+
+  testWidgets('schedules the reminders when the app starts', (tester) async {
+    await pumpApp(tester);
+
+    expect(reminders.replaceCount, 1);
   });
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/features/library/domain/book_import_result.dart';
+import 'package:lucerna/features/library/domain/current_book.dart';
 import 'package:lucerna/features/library/domain/picked_file.dart';
 import 'package:lucerna/features/library/library_providers.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
@@ -12,11 +13,6 @@ final libraryControllerProvider =
     AsyncNotifierProvider<LibraryController, List<Book>>(LibraryController.new);
 
 class LibraryController extends AsyncNotifier<List<Book>> {
-  static Book? currentBookIn(List<Book> booksMostRecentFirst) =>
-      booksMostRecentFirst
-          .where((book) => book.isInProgress && !book.isSetAside)
-          .firstOrNull;
-
   @override
   Future<List<Book>> build() {
     final closedBookSubscription = ref
@@ -47,7 +43,7 @@ class LibraryController extends AsyncNotifier<List<Book>> {
 
   Future<Book?> bookToFinishFirst(Book bookToOpen) async {
     if (bookToOpen.isFinished) return null;
-    final currentBook = currentBookIn(await future);
+    final currentBook = CurrentBook.among(await future);
     if (currentBook == null || currentBook.id == bookToOpen.id) return null;
     return currentBook;
   }

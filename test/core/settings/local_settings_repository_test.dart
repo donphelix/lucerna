@@ -3,6 +3,7 @@ import 'package:lucerna/core/database/app_database.dart';
 import 'package:lucerna/core/settings/local_settings_repository.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
 import 'package:lucerna/core/settings/reader_theme_choice.dart';
+import 'package:lucerna/core/settings/reminder_settings.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -44,6 +45,24 @@ void main() {
 
     expect(readerSettings.themeChoice, ReaderThemeChoice.night);
     expect(readerSettings.fontScale, 1.6);
+  });
+
+  test('starts with the reminder off at seven in the evening', () async {
+    final reminderSettings = await repository.reminderSettings();
+
+    expect(reminderSettings.isEnabled, isFalse);
+    expect((reminderSettings.hour, reminderSettings.minute), (19, 0));
+  });
+
+  test('remembers the reminder', () async {
+    const settings = ReminderSettings(
+      isEnabled: true,
+      minutesAfterMidnight: 20 * 60 + 30,
+    );
+
+    await repository.saveReminderSettings(settings);
+
+    expect(await repository.reminderSettings(), settings);
   });
 
   test('remembers the daily goal', () async {

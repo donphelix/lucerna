@@ -31,6 +31,7 @@ class ReaderScreen extends ConsumerWidget {
   static const _footerPadding = EdgeInsets.fromLTRB(24, 4, 24, 8);
   static const _footerTextOpacity = 0.6;
   static const _timeLeftSpacing = 4.0;
+  static const _menuBarHeightWithTimeLeft = 100.0;
 
   static String pageLabel(ChapterPage chapterPage) =>
       'Page ${chapterPage.number} of ${chapterPage.count}';
@@ -197,45 +198,44 @@ class _ReaderProgressBar extends StatelessWidget {
     return BottomAppBar(
       color: Color(readerState.theme.backgroundColorValue),
       surfaceTintColor: Colors.transparent,
-      child: Row(
-        spacing: ReaderScreen._progressLabelSpacing,
+      height: timeLeft == null ? null : ReaderScreen._menuBarHeightWithTimeLeft,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: ReaderScreen._timeLeftSpacing,
         children: [
-          if (readerState.canChangeChapter)
-            IconButton.outlined(
-              icon: const Icon(Icons.chevron_left),
-              color: textColor,
-              tooltip: ReaderScreen.previousChapterTooltip,
-              onPressed: readerState.chapterIndex > 0
-                  ? onPreviousChapter
-                  : null,
-            ),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              spacing: ReaderScreen._timeLeftSpacing,
-              children: [
-                LinearProgressIndicator(value: bookProgression),
-                if (timeLeft case final timeLeft?)
-                  Text(
-                    TimeLeftLabel.of(timeLeft),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(color: textColor),
-                  ),
-              ],
-            ),
+          Row(
+            spacing: ReaderScreen._progressLabelSpacing,
+            children: [
+              if (readerState.canChangeChapter)
+                IconButton.outlined(
+                  icon: const Icon(Icons.chevron_left),
+                  color: textColor,
+                  tooltip: ReaderScreen.previousChapterTooltip,
+                  onPressed: readerState.chapterIndex > 0
+                      ? onPreviousChapter
+                      : null,
+                ),
+              Expanded(child: LinearProgressIndicator(value: bookProgression)),
+              Text(
+                ReaderScreen.percentLabel(bookProgression),
+                style: TextStyle(color: textColor),
+              ),
+              if (readerState.canChangeChapter)
+                IconButton.outlined(
+                  icon: const Icon(Icons.chevron_right),
+                  color: textColor,
+                  tooltip: ReaderScreen.nextChapterTooltip,
+                  onPressed: onNextChapter,
+                ),
+            ],
           ),
-          Text(
-            ReaderScreen.percentLabel(bookProgression),
-            style: TextStyle(color: textColor),
-          ),
-          if (readerState.canChangeChapter)
-            IconButton.outlined(
-              icon: const Icon(Icons.chevron_right),
-              color: textColor,
-              tooltip: ReaderScreen.nextChapterTooltip,
-              onPressed: onNextChapter,
+          if (timeLeft case final timeLeft?)
+            Text(
+              TimeLeftLabel.of(timeLeft),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: textColor),
             ),
         ],
       ),

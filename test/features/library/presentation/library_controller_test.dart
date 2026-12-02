@@ -6,6 +6,7 @@ import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/books/file_book_storage.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
+import 'package:lucerna/features/library/domain/current_book.dart';
 import 'package:lucerna/features/library/domain/picked_file.dart';
 import 'package:lucerna/features/library/library_providers.dart';
 import 'package:lucerna/features/library/presentation/library_controller.dart';
@@ -156,7 +157,7 @@ void main() {
       final emma = bookNamed('Emma', readingProgress: 0.2);
 
       expect(
-        LibraryController.currentBookIn([
+        CurrentBook.among([
           bookNamed('Dracula'),
           bookNamed('Walden', readingProgress: 0.5, setAsideAt: DateTime(2026)),
           bookNamed('Ulysses', readingProgress: 1, finishedAt: DateTime(2026)),
@@ -165,7 +166,7 @@ void main() {
         ]),
         emma,
       );
-      expect(LibraryController.currentBookIn([bookNamed('Dracula')]), isNull);
+      expect(CurrentBook.among([bookNamed('Dracula')]), isNull);
     });
 
     test('a book opened but still on its first page is current', () {
@@ -178,7 +179,7 @@ void main() {
         lastReadAt: DateTime(2026, 12),
       );
 
-      expect(LibraryController.currentBookIn([justOpened]), justOpened);
+      expect(CurrentBook.among([justOpened]), justOpened);
     });
 
     test('marks a book read through as finished, and only then', () async {

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import 'package:lucerna/core/settings/reader_settings.dart';
+import 'package:lucerna/core/settings/reminder_settings.dart';
 import 'package:lucerna/core/settings/settings_repository.dart';
 
 class LocalSettingsRepository implements SettingsRepository {
@@ -16,6 +17,7 @@ class LocalSettingsRepository implements SettingsRepository {
   static const _readerSettingsKey = 'reader_settings';
   static const _dailyGoalMinutesKey = 'daily_goal_minutes';
   static const _bookReaderSettingsKeyPrefix = 'reader_settings/';
+  static const _reminderSettingsKey = 'reminder_settings';
 
   final Database _database;
 
@@ -63,6 +65,19 @@ class LocalSettingsRepository implements SettingsRepository {
   @override
   Future<void> saveDailyGoalMinutes(int minutes) =>
       _write(_dailyGoalMinutesKey, '$minutes');
+
+  @override
+  Future<ReminderSettings> reminderSettings() async {
+    final storedJson = await _read(_reminderSettingsKey);
+    if (storedJson == null) return const ReminderSettings();
+    return ReminderSettings.fromJson(
+      jsonDecode(storedJson) as Map<String, Object?>,
+    );
+  }
+
+  @override
+  Future<void> saveReminderSettings(ReminderSettings settings) =>
+      _write(_reminderSettingsKey, jsonEncode(settings.toJson()));
 
   Future<String?> _read(String key) async {
     final rows = await _database.query(

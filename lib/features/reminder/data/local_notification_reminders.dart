@@ -1,0 +1,103 @@
+import 'dart:async';
+
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:timezone/data/latest_all.dart' as time_zone_data;
+import 'package:timezone/timezone.dart' as time_zone;
+
+import 'package:lucerna/features/reminder/domain/reminder.dart';
+import 'package:lucerna/features/reminder/domain/reminder_scheduler.dart';
+import 'package:lucerna/features/reminder/domain/reminder_taps.dart';
+
+class LocalNotificationReminders implements ReminderScheduler, ReminderTaps {
+  LocalNotificationReminders([FlutterLocalNotificationsPlugin? notifications])
+    : _notifications = notifications ?? FlutterLocalNotificationsPlugin();
+
+  static const _notificationIcon = '@mipmap/ic_launcher';
+  static const _firstReminderId = 1;
+  static const _notificationDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'daily_reminder',
+      'Daily reminder',
+      channelDescription: 'A reminder to reach your daily reading goal',
+      category: AndroidNotificationCategory.reminder,
+    ),
+  );
+
+  final FlutterLocalNotificationsPlugin _notifications;
+  final _tappedBookIds = StreamController<String>.broadcast();
+  late final Future<void> _ready = _initialize();
+
+  @override
+  Stream<String> get tappedBookIds async* {
+    await _ready;
+    final launchDetails = await _notifications
+        .getNotificationAppLaunchDetails();
+    final bookIdThatLaunchedApp =
+        launchDetails?.didNotificationLaunchApp == true
+        ? launchDetails?.notificationResponse?.payload
+        : null;
+    if (bookIdThatLaunchedApp != null) yield bookIdThatLaunchedApp;
+    yield* _tappedBookIds.stream;
+  }
+
+  @override
+  Future<bool> requestPermission() async {
+    await _ready;
+    final androidNotifications = _notifications
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (androidNotifications == null) return true;
+    return await androidNotifications.requestNotificationsPermission() ?? false;
+  }
+
+  @override
+  Future<void> replaceScheduledReminders(List<Reminder> reminders) async {
+    await _ready;
+    await _notifications.cancelAllPendingNotifications();
+    for (final (index, reminder) in reminders.indexed) {
+      await _notifications.zonedSchedule(
+        id: _firstReminderId + index,
+        scheduledDate: time_zone.TZDateTime.from(
+          reminder.showAt,
+          time_zone.local,
+        ),
+        notificationDetails: _notificationDetails,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        title: reminder.title,
+        body: reminder.message,
+        payload: reminder.bookId,
+      );
+    }
+  }
+
+  Future<void> _initialize() async {
+    time_zone_data.initializeTimeZones();
+    await _useLocalTimeZoneWhenKnown();
+    await _notifications.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings(_notificationIcon),
+      ),
+      onDidReceiveNotificationResponse: _announceTap,
+    );
+  }
+
+  Future<void> _useLocalTimeZoneWhenKnown() async {
+    final localTimeZone = await FlutterTimezone.getLocalTimezone();
+    try {
+      time_zone.setLocalLocation(
+        time_zone.getLocation(localTimeZone.identifier),
+      );
+    } on time_zone.LocationNotFoundException {
+      return _keepUniversalTimeWhichStillSchedulesTheRightInstant();
+    }
+  }
+
+  static void _keepUniversalTimeWhichStillSchedulesTheRightInstant() {}
+
+  void _announceTap(NotificationResponse tap) {
+    final bookId = tap.payload;
+    if (bookId != null) _tappedBookIds.add(bookId);
+  }
+}

@@ -6,15 +6,26 @@ import 'package:lucerna/core/settings/reader_line_spacing.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
 import 'package:lucerna/core/settings/reader_theme_choice.dart';
 import 'package:lucerna/core/widgets/reader_settings_form.dart';
+import 'package:lucerna/core/settings/reminder_settings.dart';
+import 'package:lucerna/features/reminder/data/reminder_refresher.dart';
+import 'package:lucerna/features/reminder/presentation/reminder_settings_section.dart';
+import 'package:lucerna/features/reminder/reminder_providers.dart';
 import 'package:lucerna/features/settings/presentation/settings_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../support/fake_reminders.dart';
+import '../../../support/in_memory_book_repository.dart';
+import '../../../support/in_memory_session_repository.dart';
 import '../../../support/in_memory_settings_repository.dart';
 
 void main() {
   late InMemorySettingsRepository settings;
+  late FakeReminders reminders;
 
-  setUp(() => settings = InMemorySettingsRepository());
+  setUp(() {
+    settings = InMemorySettingsRepository();
+    reminders = FakeReminders();
+  });
 
   Future<void> pumpSettings(WidgetTester tester) async {
     tester.view.physicalSize = const Size(900, 2400);
@@ -22,7 +33,20 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [settingsRepositoryProvider.overrideWithValue(settings)],
+        overrides: [
+          settingsRepositoryProvider.overrideWithValue(settings),
+          reminderSchedulerProvider.overrideWithValue(reminders),
+          reminderRefresherProvider.overrideWithValue(
+            ReminderRefresher(
+              refreshRequests: const [],
+              settings: settings,
+              sessions: InMemorySessionRepository(),
+              books: InMemoryBookRepository(),
+              scheduler: reminders,
+              clock: () => DateTime(2026, 12, 1, 9),
+            ),
+          ),
+        ],
         child: const MaterialApp(home: SettingsScreen()),
       ),
     );
@@ -59,5 +83,68 @@ void main() {
     expect(restoredSettings.themeChoice, ReaderSettings.defaultThemeChoice);
     expect(restoredSettings.font, ReaderSettings.defaultFont);
     expect(restoredSettings.fontScale, ReaderSettings.defaultFontScale);
+  });
+
+  testWidgets('turns the daily reminder on after asking to notify', (
+    tester,
+  ) async {
+    await pumpSettings(tester);
+
+    await tester.tap(find.text(ReminderSettingsSection.switchLabel));
+    await tester.pumpAndSettle();
+
+    expect(reminders.permissionRequestCount, 1);
+    expect(settings.storedReminderSettings.isEnabled, isTrue);
+    expect(reminders.scheduledReminders, isNotEmpty);
+  });
+
+  testWidgets('keeps the reminder off when notifications are not allowed', (
+    tester,
+  ) async {
+    reminders.isPermissionGranted = false;
+    await pumpSettings(tester);
+
+    await tester.tap(find.text(ReminderSettingsSection.switchLabel));
+    await tester.pumpAndSettle();
+
+    expect(settings.storedReminderSettings.isEnabled, isFalse);
+    expect(reminders.scheduledReminders, isEmpty);
+    expect(
+      find.text(ReminderSettingsSection.permissionDeniedMessage),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('says so when the reminder cannot be set', (tester) async {
+    reminders.permissionFailure = Exception('notifications unavailable');
+    await pumpSettings(tester);
+
+    await tester.tap(find.text(ReminderSettingsSection.switchLabel));
+    await tester.pumpAndSettle();
+
+    expect(settings.storedReminderSettings.isEnabled, isFalse);
+    expect(find.text(ReminderSettingsSection.failedMessage), findsOneWidget);
+  });
+
+  testWidgets('turns the reminder off without asking', (tester) async {
+    settings.storedReminderSettings = const ReminderSettings(isEnabled: true);
+    await pumpSettings(tester);
+
+    await tester.tap(find.text(ReminderSettingsSection.switchLabel));
+    await tester.pumpAndSettle();
+
+    expect(reminders.permissionRequestCount, 0);
+    expect(settings.storedReminderSettings.isEnabled, isFalse);
+    expect(reminders.scheduledReminders, isEmpty);
+  });
+
+  testWidgets('shows the reminder time', (tester) async {
+    settings.storedReminderSettings = const ReminderSettings(
+      isEnabled: true,
+      minutesAfterMidnight: 20 * 60 + 30,
+    );
+    await pumpSettings(tester);
+
+    expect(find.text('8:30 PM'), findsOneWidget);
   });
 }

@@ -45,6 +45,9 @@ dependencies:
   xml: ^7.1.0
   crypto: ^3.0.8
   file_picker: ^13.4.1
+  flutter_local_notifications: ^23.0.4
+  timezone: ^0.11.2
+  flutter_timezone: ^5.1.1
 
 dev_dependencies:
   flutter_test:

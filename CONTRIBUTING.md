@@ -52,6 +52,7 @@ lib/
     library/    Importing and managing books
     reader/     Reading, position and display settings
     routine/    Reading time, goal and streak
+    reminder/   The daily reminder to reach the goal
     settings/   App-wide preferences, such as the default reading look
 ```
 
@@ -65,7 +66,7 @@ Each feature has the same layers:
 | `<feature>_providers.dart` | Chooses the concrete implementation for each interface |
 
 1. Dependencies point inward: `app` → `features` → `formats` → `core`. `core` imports nothing from the others, and `formats` imports nothing from `features` or `app`.
-2. A feature may use another feature only through its domain, its providers or its screens. Today `library` depends on `reader` to open books and to refresh after reading, `routine` depends on `reader` to hear reader events, and `reader` depends on no other feature.
+2. A feature may use another feature only through its domain, its providers or its screens. Today `library` depends on `reader` to open books and to refresh after reading, `routine` depends on `reader` to hear reader events and to refresh the time left when the goal changes, `reminder` depends on `library` and `routine` to know the current book and today's reading, `settings` shows the `reminder` settings, and `reader` depends on no other feature. The app shell opens the book of a tapped reminder.
 3. Views contain no logic. They watch state and call controller methods.
 4. Controllers never import widgets and never construct repositories or services; they get them from providers, typed by interfaces.
 5. Only the `*_providers.dart` files and `main.dart` choose concrete implementations.

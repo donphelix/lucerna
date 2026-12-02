@@ -5,6 +5,7 @@ import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/widgets/empty_state.dart';
 import 'package:lucerna/features/library/domain/book_import_exception.dart';
 import 'package:lucerna/features/library/domain/book_import_result.dart';
+import 'package:lucerna/features/library/domain/current_book.dart';
 import 'package:lucerna/features/library/presentation/books_closed_at_end.dart';
 import 'package:lucerna/features/library/presentation/library_controller.dart';
 import 'package:lucerna/features/library/presentation/library_shelf.dart';
@@ -106,7 +107,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 
   Widget _shelves(List<Book> books, TimeLeftEstimator? timeLeftEstimator) {
-    final currentBook = LibraryController.currentBookIn(books);
+    final currentBook = CurrentBook.among(books);
     final separateCurrentBook = _shelf.showsCurrentBookSeparately
         ? currentBook
         : null;
