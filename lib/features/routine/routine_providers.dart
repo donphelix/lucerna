@@ -4,14 +4,21 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
+import 'package:lucerna/features/routine/data/daily_goal_watcher.dart';
 import 'package:lucerna/features/routine/data/local_finished_book_counter.dart';
 import 'package:lucerna/features/routine/data/local_session_repository.dart';
+import 'package:lucerna/features/routine/data/local_streak_milestone_repository.dart';
 import 'package:lucerna/features/routine/data/session_tracker.dart';
 import 'package:lucerna/features/routine/domain/finished_book_counter.dart';
 import 'package:lucerna/features/routine/domain/session_repository.dart';
+import 'package:lucerna/features/routine/domain/streak_milestone_repository.dart';
 
 final sessionRepositoryProvider = Provider<SessionRepository>(
   (ref) => LocalSessionRepository(ref.watch(databaseProvider)),
+);
+
+final streakMilestoneRepositoryProvider = Provider<StreakMilestoneRepository>(
+  (ref) => LocalStreakMilestoneRepository(ref.watch(databaseProvider)),
 );
 
 final finishedBookCounterProvider = Provider<FinishedBookCounter>(
@@ -33,4 +40,15 @@ final sessionTrackerProvider = Provider<SessionTracker>((ref) {
     unawaited(sessionTracker.dispose());
   });
   return sessionTracker;
+});
+
+final dailyGoalWatcherProvider = Provider<DailyGoalWatcher>((ref) {
+  final dailyGoalWatcher = DailyGoalWatcher(
+    ref.watch(sessionTrackerProvider).sessionsInProgress,
+    ref.watch(sessionRepositoryProvider),
+    ref.watch(settingsRepositoryProvider),
+    clock: ref.watch(clockProvider),
+  );
+  ref.onDispose(() => unawaited(dailyGoalWatcher.dispose()));
+  return dailyGoalWatcher;
 });

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
 import 'package:lucerna/features/routine/domain/routine_stats.dart';
+import 'package:lucerna/features/routine/domain/streak_milestone.dart';
+import 'package:lucerna/features/routine/domain/streak_milestones.dart';
 import 'package:lucerna/features/routine/routine_providers.dart';
 
 final routineControllerProvider =
@@ -45,13 +47,31 @@ class RoutineController extends AsyncNotifier<RoutineStats> {
         .watch(settingsRepositoryProvider)
         .dailyGoalMinutes();
 
-    return RoutineStats.fromMinutesByDay(
+    final stats = RoutineStats.fromMinutesByDay(
       minutesByDay: minutesByDay,
       goalMinutes: goalMinutes,
       today: today,
       progressGainedToday: progressGainedToday,
       booksFinishedThisYear: booksFinishedThisYear,
     );
+    return stats.withStreakMilestones(await _streakMilestonesAfter(stats));
+  }
+
+  Future<void> markStreakMilestonesSeen() async {
+    await ref.read(streakMilestoneRepositoryProvider).markAllSeen();
+    ref.invalidateSelf();
+  }
+
+  Future<List<StreakMilestone>> _streakMilestonesAfter(
+    RoutineStats stats,
+  ) async {
+    final milestones = ref.read(streakMilestoneRepositoryProvider);
+    final newlyReached = StreakMilestones.newlyReached(
+      stats,
+      await milestones.allNewestFirst(),
+    );
+    if (newlyReached.isNotEmpty) await milestones.addAll(newlyReached);
+    return milestones.allNewestFirst();
   }
 
   Future<void> setDailyGoal(int goalMinutes) async {

@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/books/book_storage.dart';
 import 'package:lucerna/core/books/read_coverage.dart';
+import 'package:lucerna/features/library/domain/book_reading_history.dart';
 import 'package:lucerna/features/library/domain/book_repository.dart';
 
 class LocalBookRepository implements BookRepository {
@@ -25,6 +26,11 @@ class LocalBookRepository implements BookRepository {
   static const _readStretchesOfBooks = '''
     SELECT book_id, start_progress, end_progress FROM sessions
     WHERE start_progress IS NOT NULL AND end_progress IS NOT NULL''';
+
+  static const _readingHistoryOfBook = '''
+    SELECT TOTAL(ended_at - started_at) AS reading_milliseconds,
+      MIN(started_at) AS first_read_at
+    FROM sessions WHERE book_id = ? AND ended_at > started_at''';
 
   static const _selectBooksWithProgress =
       '''
@@ -91,6 +97,19 @@ class LocalBookRepository implements BookRepository {
   }
 
   static String _comparable(String text) => text.trim().toLowerCase();
+
+  @override
+  Future<BookReadingHistory> readingHistoryOf(String bookId) async {
+    final row = (await _database.rawQuery(_readingHistoryOfBook, [
+      bookId,
+    ])).single;
+    return BookReadingHistory(
+      readingTime: Duration(
+        milliseconds: (row['reading_milliseconds']! as num).round(),
+      ),
+      firstReadAt: _dateTimeOrNull(row['first_read_at']),
+    );
+  }
 
   @override
   Future<void> add(Book book) => _database.insert(_booksTable, {

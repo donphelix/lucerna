@@ -76,6 +76,25 @@ void main() {
     expect(session.endProgress, 0.12);
   });
 
+  test('announces the session in progress after each counted page', () async {
+    final sessionsInProgress = <Duration>[];
+    final subscription = sessionTracker.sessionsInProgress.listen(
+      (session) => sessionsInProgress.add(session.duration),
+    );
+    addTearDown(subscription.cancel);
+    openBook();
+    showPosition(0.10);
+    readPage(const Duration(minutes: 1), nextPosition: 0.11);
+    readPage(const Duration(minutes: 2), nextPosition: 0.12);
+    readPage(const Duration(minutes: 1), nextPosition: 0.11);
+    await pumpEventQueue();
+
+    expect(sessionsInProgress, [
+      const Duration(minutes: 1),
+      const Duration(minutes: 3),
+    ]);
+  });
+
   test('counts nothing for a book left open without turning a page', () async {
     openBook();
     showPosition(0.10);

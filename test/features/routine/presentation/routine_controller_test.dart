@@ -12,9 +12,14 @@ import 'package:lucerna/formats/locator.dart';
 
 import '../../../support/fixed_finished_book_counter.dart';
 import '../../../support/in_memory_session_repository.dart';
+import '../../../support/in_memory_streak_milestone_repository.dart';
 import '../../../support/in_memory_settings_repository.dart';
 
 void main() {
+  late InMemoryStreakMilestoneRepository streakMilestones;
+
+  setUp(() => streakMilestones = InMemoryStreakMilestoneRepository());
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late DateTime now;
@@ -39,6 +44,7 @@ void main() {
         finishedBookCounterProvider.overrideWithValue(
           const FixedFinishedBookCounter(),
         ),
+        streakMilestoneRepositoryProvider.overrideWithValue(streakMilestones),
         sessionRepositoryProvider.overrideWithValue(sessions),
         settingsRepositoryProvider.overrideWithValue(settings),
       ],

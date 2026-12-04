@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/core_providers.dart';
+import 'package:lucerna/core/reward_song/song_player.dart';
 import 'package:lucerna/core/settings/reader_layout.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
 import 'package:lucerna/core/settings/reader_theme.dart';
 import 'package:lucerna/core/settings/reader_theme_schedule.dart';
 import 'package:lucerna/features/reader/data/reader_events.dart';
+import 'package:lucerna/features/reader/domain/goal_reached.dart';
 import 'package:lucerna/features/reader/domain/reader_event.dart';
 import 'package:lucerna/features/reader/presentation/reader_state.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
@@ -36,6 +38,10 @@ class ReaderController extends Notifier<ReaderState> {
   StreamSubscription<Locator>? _positionSubscription;
   StreamSubscription<ChapterPage>? _chapterPageSubscription;
   StreamSubscription<void>? _appShownSubscription;
+  StreamSubscription<void>? _appHiddenSubscription;
+  StreamSubscription<GoalReached>? _goalReachedSubscription;
+  StreamSubscription<bool>? _songPlayingSubscription;
+  SongPlayer? _songPlayerInUse;
   Timer? _themeChangeTimer;
   bool _isMenuShownForChapterEnd = false;
   bool _hasRequestedPageTurn = false;
@@ -62,6 +68,16 @@ class ReaderController extends Notifier<ReaderState> {
     _isMenuShownForChapterEnd = false;
     state = state.copyWith(isMenuVisible: !state.isMenuVisible);
   }
+
+  void dismissGoalReached() => state = state.copyWith(clearGoalReached: true);
+
+  Future<void> playRewardSong() async {
+    final rewardSong = state.rewardSong;
+    if (rewardSong == null) return;
+    await ref.read(songPlayerProvider).play(rewardSong.filePath);
+  }
+
+  Future<void> stopRewardSong() => ref.read(songPlayerProvider).stop();
 
   void goToChapter(int chapterIndex) {
     _jumpToChapter(chapterIndex);
@@ -187,6 +203,32 @@ class ReaderController extends Notifier<ReaderState> {
     _appShownSubscription = ref
         .read(appShownProvider)
         .listen((_) => _refreshTheme());
+    _listenForGoalReached();
+  }
+
+  void _listenForGoalReached() {
+    _goalReachedSubscription = ref
+        .read(goalCelebrationsProvider)
+        .goalsReached
+        .listen((goalReached) => unawaited(_offerReward(goalReached)));
+  }
+
+  Future<void> _offerReward(GoalReached goalReached) async {
+    final rewardSong = await ref.read(rewardSongLibraryProvider).current();
+    if (!ref.mounted) return;
+    state = state.copyWith(goalReached: goalReached, rewardSong: rewardSong);
+    final songPlayer = ref.read(songPlayerProvider);
+    _songPlayerInUse = songPlayer;
+    _songPlayingSubscription ??= songPlayer.isPlayingChanges.listen(
+      _onSongPlayingChanged,
+    );
+    _appHiddenSubscription ??= ref
+        .read(appHiddenProvider)
+        .listen((_) => unawaited(stopRewardSong()));
+  }
+
+  void _onSongPlayingChanged(bool isSongPlaying) {
+    if (ref.mounted) state = state.copyWith(isSongPlaying: isSongPlaying);
   }
 
   void _onChapterPageChanged(ChapterPage chapterPage) {
@@ -225,11 +267,20 @@ class ReaderController extends Notifier<ReaderState> {
     return timeSinceTouch <= scrollingTouchWindow;
   }
 
+  void _stopSongStartedHere() {
+    unawaited(_songPlayingSubscription?.cancel());
+    unawaited(_appHiddenSubscription?.cancel());
+    final songPlayer = _songPlayerInUse;
+    if (songPlayer != null) unawaited(songPlayer.stop());
+  }
+
   void _release() {
     unawaited(_positionSubscription?.cancel());
     unawaited(_chapterPageSubscription?.cancel());
     unawaited(_appShownSubscription?.cancel());
+    unawaited(_goalReachedSubscription?.cancel());
     _themeChangeTimer?.cancel();
+    _stopSongStartedHere();
     final adapter = _adapter;
     if (adapter == null) return;
     _readerEvents.emit(BookClosed(book.id));

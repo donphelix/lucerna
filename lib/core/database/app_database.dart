@@ -2,7 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 abstract final class AppDatabase {
   static const fileName = 'lucerna.db';
-  static const schemaVersion = 4;
+  static const schemaVersion = 5;
 
   static const _enableForeignKeys = 'PRAGMA foreign_keys = ON';
 
@@ -41,6 +41,14 @@ abstract final class AppDatabase {
   static const _createSessionsStartedAtIndex =
       'CREATE INDEX sessions_started_at ON sessions(started_at)';
 
+  static const _createStreakMilestonesTable = '''
+    CREATE TABLE streak_milestones (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      days INTEGER NOT NULL,
+      reached_on INTEGER NOT NULL,
+      is_seen INTEGER NOT NULL DEFAULT 0
+    )''';
+
   static const _createSettingsTable =
       'CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)';
 
@@ -50,12 +58,14 @@ abstract final class AppDatabase {
     _createSessionsTableThatOutlivesDeletedBooks,
     _createSessionsStartedAtIndex,
     _createSettingsTable,
+    _createStreakMilestonesTable,
   ];
 
   static const _sessionProgressVersion = 2;
   static const _earlierReadingCountsAsReadVersion = 3;
 
   static const _bookShelvesVersion = 4;
+  static const _streakMilestonesVersion = 5;
 
   static const _addBookShelvesStatements = [
     'ALTER TABLE books ADD COLUMN is_favourite INTEGER NOT NULL DEFAULT 0',
@@ -118,6 +128,9 @@ abstract final class AppDatabase {
         batch.execute(statement);
       }
       await batch.commit(noResult: true);
+    }
+    if (oldVersion < _streakMilestonesVersion) {
+      await database.execute(_createStreakMilestonesTable);
     }
   }
 }

@@ -10,6 +10,7 @@ import 'package:lucerna/features/reader/presentation/reader_controller.dart';
 import 'package:lucerna/features/reader/domain/time_left.dart';
 import 'package:lucerna/features/reader/presentation/reader_state.dart';
 import 'package:lucerna/features/reader/presentation/time_left_label.dart';
+import 'package:lucerna/features/reader/presentation/widgets/goal_reached_card.dart';
 import 'package:lucerna/features/reader/presentation/widgets/reader_display_sheet.dart';
 import 'package:lucerna/features/reader/presentation/widgets/table_of_contents_sheet.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
@@ -21,6 +22,7 @@ class ReaderScreen extends ConsumerWidget {
 
   static const contentsTooltip = 'Contents';
   static const displayTooltip = 'Display';
+  static const stopSongTooltip = 'Stop song';
   static const previousChapterTooltip = 'Previous chapter';
   static const nextChapterTooltip = 'Next chapter';
   static const openFailedMessage = 'Could not open this book.';
@@ -74,6 +76,7 @@ class ReaderScreen extends ConsumerWidget {
                     readerState: readerState,
                     onChapterSelected: controller.goToChapter,
                     onSettingsChanged: controller.updateSettings,
+                    onStopSong: controller.stopRewardSong,
                   )
                 : null,
             bottomNavigationBar: readerState.isMenuVisible
@@ -93,10 +96,31 @@ class ReaderScreen extends ConsumerWidget {
                 ReaderState(adapter: final adapter?) => Column(
                   children: [
                     Expanded(
-                      child: _PageWithTapZones(
-                        adapter: adapter,
-                        controller: controller,
-                        layout: readerState.settings.layout,
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: _PageWithTapZones(
+                              adapter: adapter,
+                              controller: controller,
+                              layout: readerState.settings.layout,
+                            ),
+                          ),
+                          if (readerState.goalReached case final goalReached?)
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: 0,
+                              child: GoalReachedCard(
+                                goalReached: goalReached,
+                                theme: readerState.theme,
+                                hasRewardSong: readerState.rewardSong != null,
+                                isSongPlaying: readerState.isSongPlaying,
+                                onPlaySong: controller.playRewardSong,
+                                onStopSong: controller.stopRewardSong,
+                                onClose: controller.dismissGoalReached,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                     _ReadingFooter(readerState: readerState),
@@ -131,12 +155,14 @@ class _ReaderTopBar extends StatelessWidget implements PreferredSizeWidget {
     required this.readerState,
     required this.onChapterSelected,
     required this.onSettingsChanged,
+    required this.onStopSong,
   });
 
   final String title;
   final ReaderState readerState;
   final ValueChanged<int> onChapterSelected;
   final ValueChanged<ReaderSettings> onSettingsChanged;
+  final VoidCallback onStopSong;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -152,6 +178,12 @@ class _ReaderTopBar extends StatelessWidget implements PreferredSizeWidget {
         ?.copyWith(color: Color(readerState.theme.textColorValue)),
     title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
     actions: [
+      if (readerState.isSongPlaying)
+        IconButton(
+          icon: const Icon(Icons.music_off),
+          tooltip: ReaderScreen.stopSongTooltip,
+          onPressed: onStopSong,
+        ),
       if (readerState.tableOfContents.isNotEmpty)
         IconButton(
           icon: const Icon(Icons.list),

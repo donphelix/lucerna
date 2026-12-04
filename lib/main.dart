@@ -13,6 +13,9 @@ import 'package:lucerna/core/book_server/reader_assets.dart';
 import 'package:lucerna/core/books/file_book_storage.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/core/database/app_database.dart';
+import 'package:lucerna/core/reward_song/file_reward_song_library.dart';
+import 'package:lucerna/features/reader/reader_providers.dart';
+import 'package:lucerna/features/routine/routine_providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -36,6 +39,19 @@ Future<void> main() async {
         databaseProvider.overrideWithValue(database),
         bookStorageProvider.overrideWithValue(FileBookStorage(booksDirectory)),
         bookServerProvider.overrideWithValue(bookServer),
+        rewardSongLibraryProvider.overrideWithValue(
+          FileRewardSongLibrary(
+            Directory(
+              path.join(
+                supportDirectory.path,
+                FileRewardSongLibrary.folderName,
+              ),
+            ),
+          ),
+        ),
+        goalCelebrationsProvider.overrideWith(
+          (ref) => ref.watch(dailyGoalWatcherProvider),
+        ),
       ],
       child: const LucernaApp(),
     ),

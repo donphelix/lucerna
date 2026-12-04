@@ -4,6 +4,7 @@ import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/features/library/domain/book_import_result.dart';
 import 'package:lucerna/features/library/domain/current_book.dart';
+import 'package:lucerna/features/library/domain/finished_book_summary.dart';
 import 'package:lucerna/features/library/domain/picked_file.dart';
 import 'package:lucerna/features/library/library_providers.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
@@ -75,6 +76,13 @@ class LibraryController extends AsyncNotifier<List<Book>> {
     ref.invalidateSelf();
     return book.copyWith(finishedAt: finishedAt, clearSetAside: true);
   }
+
+  Future<FinishedBookSummary> summaryOfFinished(Book book) async =>
+      FinishedBookSummary.of(
+        book,
+        await ref.read(bookRepositoryProvider).readingHistoryOf(book.id),
+        book.finishedAt ?? ref.read(clockProvider)(),
+      );
 
   Future<void> remove(Book book) async {
     await ref.read(bookRepositoryProvider).delete(book.id);

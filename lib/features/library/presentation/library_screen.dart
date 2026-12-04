@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,6 +14,7 @@ import 'package:lucerna/features/library/presentation/library_shelf.dart';
 import 'package:lucerna/features/library/presentation/opened_book_imports.dart';
 import 'package:lucerna/features/library/presentation/widgets/book_card.dart';
 import 'package:lucerna/features/library/presentation/widgets/currently_reading_card.dart';
+import 'package:lucerna/features/library/presentation/widgets/finished_book_dialog.dart';
 import 'package:lucerna/features/reader/domain/time_left_estimator.dart';
 import 'package:lucerna/features/reader/presentation/reader_screen.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
@@ -32,9 +35,6 @@ class LibraryScreen extends ConsumerStatefulWidget {
   static String alreadyInLibraryMessage(Book book) =>
       '"${book.title}" is already in your library, so it opened where you '
       'left off.';
-
-  static String finishedMessage(Book book) =>
-      'You finished "${book.title}". Well done!';
 
   static String reachedEndUnreadMessage(Book book) =>
       'You reached the end of "${book.title}", but only '
@@ -75,11 +75,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     });
     ref.listen(booksClosedAtEndProvider, (_, closedBook) {
       if (closedBook case AsyncData(value: final book)) {
-        _showMessage(
-          book.isFinished
-              ? LibraryScreen.finishedMessage(book)
-              : LibraryScreen.reachedEndUnreadMessage(book),
-        );
+        if (book.isFinished) {
+          unawaited(_showFinishedBook(book));
+        } else {
+          _showMessage(LibraryScreen.reachedEndUnreadMessage(book));
+        }
       }
     });
 
@@ -256,6 +256,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         ? failure.message
         : LibraryScreen.importFailedMessage,
   );
+
+  Future<void> _showFinishedBook(Book book) async {
+    final summary = await _controller.summaryOfFinished(book);
+    if (mounted) await FinishedBookDialog.show(context, summary);
+  }
 
   void _showMessage(String message) =>
       ScaffoldMessenger.of(context)

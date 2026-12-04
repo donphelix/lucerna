@@ -8,9 +8,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../support/fixed_finished_book_counter.dart';
 import '../../../support/in_memory_session_repository.dart';
+import '../../../support/in_memory_streak_milestone_repository.dart';
 import '../../../support/in_memory_settings_repository.dart';
 
 void main() {
+  late InMemoryStreakMilestoneRepository streakMilestones;
+
+  setUp(() => streakMilestones = InMemoryStreakMilestoneRepository());
+
   final sunday = DateTime(2026, 11, 29, 20);
 
   Future<InMemorySettingsRepository> pumpRoutine(
@@ -28,6 +33,7 @@ void main() {
           finishedBookCounterProvider.overrideWithValue(
             const FixedFinishedBookCounter(),
           ),
+          streakMilestoneRepositoryProvider.overrideWithValue(streakMilestones),
           sessionRepositoryProvider.overrideWithValue(
             InMemorySessionRepository(minutesByDay),
           ),
@@ -142,6 +148,7 @@ void main() {
             const FixedFinishedBookCounter(),
           ),
           sessionRepositoryProvider.overrideWithValue(sessions),
+          streakMilestoneRepositoryProvider.overrideWithValue(streakMilestones),
           settingsRepositoryProvider.overrideWithValue(
             InMemorySettingsRepository(),
           ),
@@ -159,5 +166,32 @@ void main() {
       RoutineScreen.progressGainedMessage(0.004),
       'Less than 1% further through your book today',
     );
+  });
+
+  testWidgets('celebrates a new streak milestone once and lists it', (
+    tester,
+  ) async {
+    await pumpRoutine(
+      tester,
+      minutesByDay: {
+        DateTime(2026, 11, 27): 20,
+        DateTime(2026, 11, 28): 20,
+        DateTime(2026, 11, 29): 20,
+      },
+    );
+    expect(
+      find.text(RoutineScreen.newStreakMilestoneMessage(3)),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text(RoutineScreen.newStreakMilestoneDismissLabel));
+    await tester.pumpAndSettle();
+
+    expect(find.text(RoutineScreen.newStreakMilestoneMessage(3)), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text(RoutineScreen.streakMilestonesHeading),
+      100,
+    );
+    expect(find.text('Reached on 29 Nov 2026'), findsOneWidget);
   });
 }

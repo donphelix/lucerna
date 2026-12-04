@@ -1,5 +1,7 @@
+import 'package:lucerna/core/reward_song/reward_song.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
 import 'package:lucerna/core/settings/reader_theme.dart';
+import 'package:lucerna/features/reader/domain/goal_reached.dart';
 import 'package:lucerna/formats/chapter_page.dart';
 import 'package:lucerna/formats/has_table_of_contents.dart';
 import 'package:lucerna/formats/reader_adapter.dart';
@@ -17,6 +19,9 @@ class ReaderState {
     this.openFailure,
     this.chapterPage,
     this.chapterIndex = 0,
+    this.goalReached,
+    this.rewardSong,
+    this.isSongPlaying = false,
   });
 
   final ReaderAdapter? adapter;
@@ -28,6 +33,9 @@ class ReaderState {
   final Object? openFailure;
   final ChapterPage? chapterPage;
   final int chapterIndex;
+  final GoalReached? goalReached;
+  final RewardSong? rewardSong;
+  final bool isSongPlaying;
 
   bool get isOpening => adapter == null && openFailure == null;
 
@@ -57,6 +65,10 @@ class ReaderState {
     Object? openFailure,
     ChapterPage? chapterPage,
     int? chapterIndex,
+    GoalReached? goalReached,
+    bool clearGoalReached = false,
+    RewardSong? rewardSong,
+    bool? isSongPlaying,
   }) => ReaderState(
     adapter: adapter ?? this.adapter,
     settings: settings ?? this.settings,
@@ -67,5 +79,8 @@ class ReaderState {
     openFailure: openFailure ?? this.openFailure,
     chapterPage: chapterPage ?? this.chapterPage,
     chapterIndex: chapterIndex ?? this.chapterIndex,
+    goalReached: clearGoalReached ? null : goalReached ?? this.goalReached,
+    rewardSong: rewardSong ?? this.rewardSong,
+    isSongPlaying: isSongPlaying ?? this.isSongPlaying,
   );
 }

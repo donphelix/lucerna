@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/features/reader/data/local_progress_repository.dart';
+import 'package:lucerna/features/reader/data/no_goal_celebrations.dart';
 import 'package:lucerna/features/reader/data/local_reading_pace_repository.dart';
 import 'package:lucerna/features/reader/data/progress_saver.dart';
 import 'package:lucerna/features/reader/data/reader_events.dart';
+import 'package:lucerna/features/reader/domain/goal_celebrations.dart';
 import 'package:lucerna/features/reader/domain/progress_repository.dart';
 import 'package:lucerna/features/reader/domain/reading_pace_repository.dart';
 import 'package:lucerna/features/reader/domain/time_left_estimator.dart';
@@ -46,3 +48,7 @@ final timeLeftEstimatorProvider = FutureProvider<TimeLeftEstimator>((
       .dailyGoalMinutes();
   return TimeLeftEstimator(pace: pace, dailyGoalMinutes: dailyGoalMinutes);
 });
+
+final goalCelebrationsProvider = Provider<GoalCelebrations>(
+  (ref) => const NoGoalCelebrations(),
+);

@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:lucerna/features/routine/domain/streak_milestone.dart';
+
 class RoutineStats {
   const RoutineStats({
     required this.goalMinutes,
@@ -9,6 +11,7 @@ class RoutineStats {
     required this.today,
     this.progressGainedToday = 0,
     this.booksFinishedThisYear = 0,
+    this.streakMilestones = const [],
   });
 
   factory RoutineStats.fromMinutesByDay({
@@ -59,6 +62,28 @@ class RoutineStats {
   final DateTime today;
   final double progressGainedToday;
   final int booksFinishedThisYear;
+  final List<StreakMilestone> streakMilestones;
+
+  StreakMilestone? get newStreakMilestone => streakMilestones
+      .where((milestone) => !milestone.isSeen)
+      .fold<StreakMilestone?>(
+        null,
+        (longest, milestone) => longest == null || milestone.days > longest.days
+            ? milestone
+            : longest,
+      );
+
+  RoutineStats withStreakMilestones(List<StreakMilestone> milestones) =>
+      RoutineStats(
+        goalMinutes: goalMinutes,
+        todayMinutes: todayMinutes,
+        streakDays: streakDays,
+        minutesForLastSevenDays: minutesForLastSevenDays,
+        today: today,
+        progressGainedToday: progressGainedToday,
+        booksFinishedThisYear: booksFinishedThisYear,
+        streakMilestones: milestones,
+      );
 
   bool get hasMetGoalToday => todayMinutes >= goalMinutes;
 

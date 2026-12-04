@@ -33,7 +33,13 @@ void main() {
 
     expect(
       tables.map((table) => table['name']),
-      containsAll(['books', 'locators', 'sessions', 'settings']),
+      containsAll([
+        'books',
+        'locators',
+        'sessions',
+        'settings',
+        'streak_milestones',
+      ]),
     );
   });
 
@@ -131,6 +137,7 @@ void main() {
     );
     final sessions = await upgradedDatabase.query('sessions', orderBy: 'id');
     final upgradedBook = (await upgradedDatabase.query('books')).single;
+    final streakMilestones = await upgradedDatabase.query('streak_milestones');
     await upgradedDatabase.close();
     await upgradeDirectory.delete(recursive: true);
 
@@ -143,5 +150,6 @@ void main() {
     expect(upgradedBook['is_favourite'], 0);
     expect(upgradedBook['finished_at'], isNull);
     expect(upgradedBook['set_aside_at'], isNull);
+    expect(streakMilestones, isEmpty);
   });
 }

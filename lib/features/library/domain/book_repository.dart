@@ -1,4 +1,5 @@
 import 'package:lucerna/core/books/book.dart';
+import 'package:lucerna/features/library/domain/book_reading_history.dart';
 
 abstract interface class BookRepository {
   Future<List<Book>> getAll();
@@ -18,4 +19,6 @@ abstract interface class BookRepository {
   Future<void> setAside(String bookId, DateTime setAsideAt);
 
   Future<void> takeUpAgain(String bookId);
+
+  Future<BookReadingHistory> readingHistoryOf(String bookId);
 }

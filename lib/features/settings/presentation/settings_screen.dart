@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:lucerna/core/widgets/reader_settings_form.dart';
 import 'package:lucerna/features/reminder/presentation/reminder_settings_section.dart';
+import 'package:lucerna/features/settings/presentation/reward_song_section.dart';
 import 'package:lucerna/features/settings/presentation/settings_controller.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -28,6 +29,8 @@ class SettingsScreen extends ConsumerWidget {
           padding: _padding,
           children: [
             const ReminderSettingsSection(),
+            const SizedBox(height: _sectionSpacing),
+            const RewardSongSection(),
             const SizedBox(height: _sectionSpacing),
             Text(readingHeading, style: textTheme.titleLarge),
             Text(readingHint, style: textTheme.bodySmall),

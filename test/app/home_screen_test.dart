@@ -14,13 +14,19 @@ import 'package:lucerna/features/settings/presentation/settings_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_reminders.dart';
+import '../support/in_memory_reward_song_library.dart';
 import '../support/in_memory_progress_repository.dart';
 import '../support/fixed_finished_book_counter.dart';
 import '../support/in_memory_session_repository.dart';
+import '../support/in_memory_streak_milestone_repository.dart';
 import '../support/in_memory_settings_repository.dart';
 import '../support/in_memory_book_repository.dart';
 
 void main() {
+  late InMemoryStreakMilestoneRepository streakMilestones;
+
+  setUp(() => streakMilestones = InMemoryStreakMilestoneRepository());
+
   Finder visibleText(String text) => find.text(text, skipOffstage: true);
 
   late FakeReminders reminders;
@@ -38,12 +44,16 @@ void main() {
           bookRepositoryProvider.overrideWithValue(books),
           reminderSchedulerProvider.overrideWithValue(reminders),
           reminderTapsProvider.overrideWithValue(reminders),
+          rewardSongLibraryProvider.overrideWithValue(
+            InMemoryRewardSongLibrary(),
+          ),
           progressRepositoryProvider.overrideWithValue(
             InMemoryProgressRepository(),
           ),
           finishedBookCounterProvider.overrideWithValue(
             const FixedFinishedBookCounter(),
           ),
+          streakMilestoneRepositoryProvider.overrideWithValue(streakMilestones),
           sessionRepositoryProvider.overrideWithValue(
             InMemorySessionRepository(),
           ),

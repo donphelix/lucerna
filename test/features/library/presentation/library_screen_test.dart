@@ -313,7 +313,7 @@ void main() {
     });
   });
 
-  test('says whether a book reached at the end was read or skimmed', () {
+  test('says when a book reached at the end was skimmed', () {
     final skimmedBook = bookNamed(
       'Walden',
       readingProgress: 1,
@@ -324,10 +324,6 @@ void main() {
       LibraryScreen.reachedEndUnreadMessage(skimmedBook),
       'You reached the end of "Walden", but only 35% of it was read at a '
       'reading pace. Go back to the parts you skipped to finish it.',
-    );
-    expect(
-      LibraryScreen.finishedMessage(skimmedBook),
-      'You finished "Walden". Well done!',
     );
   });
 

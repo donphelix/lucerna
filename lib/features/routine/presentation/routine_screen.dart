@@ -3,9 +3,11 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:lucerna/core/formatting/calendar_date_format.dart';
 import 'package:lucerna/core/formatting/reading_time_format.dart';
 import 'package:lucerna/core/widgets/empty_state.dart';
 import 'package:lucerna/features/routine/domain/routine_stats.dart';
+import 'package:lucerna/features/routine/domain/streak_milestone.dart';
 import 'package:lucerna/features/routine/presentation/routine_controller.dart';
 
 class RoutineScreen extends ConsumerWidget {
@@ -27,6 +29,15 @@ class RoutineScreen extends ConsumerWidget {
 
   static String minutesLeftMessage(int minutesLeft) =>
       '${ReadingTimeFormat.full(minutesLeft)} left to reach today\'s goal';
+
+  static const streakMilestonesHeading = 'Streak milestones';
+  static const newStreakMilestoneDismissLabel = 'Nice';
+
+  static String newStreakMilestoneMessage(int days) =>
+      'You reached a $days-day streak. Keep it going!';
+
+  static String streakMilestoneDate(DateTime reachedOn) =>
+      'Reached on ${CalendarDateFormat.full(reachedOn)}';
 
   static String booksFinishedLabel(int booksFinished) => booksFinished == 1
       ? '1 book finished this year'
@@ -59,6 +70,9 @@ class RoutineScreen extends ConsumerWidget {
           onDailyGoalSelected: ref
               .read(routineControllerProvider.notifier)
               .setDailyGoal,
+          onStreakMilestonesSeen: ref
+              .read(routineControllerProvider.notifier)
+              .markStreakMilestonesSeen,
         ),
         AsyncError() => const EmptyState(
           icon: Icons.error_outline,
@@ -74,15 +88,24 @@ class _RoutineOverview extends StatelessWidget {
   const _RoutineOverview({
     required this.stats,
     required this.onDailyGoalSelected,
+    required this.onStreakMilestonesSeen,
   });
 
   final RoutineStats stats;
   final ValueChanged<int> onDailyGoalSelected;
+  final VoidCallback onStreakMilestonesSeen;
 
   @override
   Widget build(BuildContext context) => ListView(
     padding: RoutineScreen._padding,
     children: [
+      if (stats.newStreakMilestone case final newStreakMilestone?) ...[
+        _NewStreakMilestoneCard(
+          milestone: newStreakMilestone,
+          onDismissed: onStreakMilestonesSeen,
+        ),
+        const SizedBox(height: RoutineScreen._sectionSpacing),
+      ],
       _TodayRing(stats: stats),
       if (stats.progressGainedToday > 0) ...[
         const SizedBox(height: RoutineScreen._headingSpacing),
@@ -135,7 +158,45 @@ class _RoutineOverview extends StatelessWidget {
           },
         ),
       ),
+      if (stats.streakMilestones.isNotEmpty) ...[
+        const SizedBox(height: RoutineScreen._sectionSpacing),
+        Text(
+          RoutineScreen.streakMilestonesHeading,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        for (final milestone in stats.streakMilestones)
+          ListTile(
+            leading: const Icon(Icons.military_tech),
+            title: Text(RoutineScreen.streakLabel(milestone.days)),
+            subtitle: Text(
+              RoutineScreen.streakMilestoneDate(milestone.reachedOn),
+            ),
+          ),
+      ],
     ],
+  );
+}
+
+class _NewStreakMilestoneCard extends StatelessWidget {
+  const _NewStreakMilestoneCard({
+    required this.milestone,
+    required this.onDismissed,
+  });
+
+  final StreakMilestone milestone;
+  final VoidCallback onDismissed;
+
+  @override
+  Widget build(BuildContext context) => Card.filled(
+    color: Theme.of(context).colorScheme.primaryContainer,
+    child: ListTile(
+      leading: const Icon(Icons.celebration),
+      title: Text(RoutineScreen.newStreakMilestoneMessage(milestone.days)),
+      trailing: TextButton(
+        onPressed: onDismissed,
+        child: const Text(RoutineScreen.newStreakMilestoneDismissLabel),
+      ),
+    ),
   );
 }
 

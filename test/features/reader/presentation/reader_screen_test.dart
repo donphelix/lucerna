@@ -3,12 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucerna/core/books/book.dart';
 import 'package:lucerna/core/core_providers.dart';
+import 'package:lucerna/core/reward_song/reward_song.dart';
 import 'package:lucerna/core/settings/reader_font.dart';
 import 'package:lucerna/core/settings/reader_layout.dart';
 import 'package:lucerna/core/settings/reader_settings.dart';
 import 'package:lucerna/core/settings/reader_theme_choice.dart';
 import 'package:lucerna/core/settings/reader_theme.dart';
+import 'package:lucerna/features/reader/domain/goal_reached.dart';
 import 'package:lucerna/features/reader/domain/reading_pace.dart';
+import 'package:lucerna/features/reader/presentation/widgets/goal_reached_card.dart';
 import 'package:lucerna/features/reader/presentation/reader_screen.dart';
 import 'package:lucerna/core/widgets/reader_settings_form.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
@@ -21,7 +24,10 @@ import 'package:lucerna/formats/table_of_contents_entry.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../support/fake_format_support.dart';
+import '../../../support/fake_goal_celebrations.dart';
 import '../../../support/fake_reader_adapter.dart';
+import '../../../support/fake_song_player.dart';
+import '../../../support/in_memory_reward_song_library.dart';
 import '../../../support/fixed_reading_pace_repository.dart';
 import '../../../support/in_memory_progress_repository.dart';
 import '../../../support/in_memory_settings_repository.dart';
@@ -38,8 +44,16 @@ void main() {
   );
 
   late InMemorySettingsRepository settings;
+  late FakeGoalCelebrations goalCelebrations;
+  late FakeSongPlayer songPlayer;
+  late InMemoryRewardSongLibrary rewardSongs;
 
-  setUp(() => settings = InMemorySettingsRepository());
+  setUp(() {
+    settings = InMemorySettingsRepository();
+    goalCelebrations = FakeGoalCelebrations();
+    songPlayer = FakeSongPlayer();
+    rewardSongs = InMemoryRewardSongLibrary();
+  });
 
   Future<void> pumpReader(
     WidgetTester tester,
@@ -61,6 +75,9 @@ void main() {
             const FixedReadingPaceRepository(fifthOfABookAnHour),
           ),
           settingsRepositoryProvider.overrideWithValue(settings),
+          goalCelebrationsProvider.overrideWithValue(goalCelebrations),
+          songPlayerProvider.overrideWithValue(songPlayer),
+          rewardSongLibraryProvider.overrideWithValue(rewardSongs),
         ],
         child: MaterialApp(home: ReaderScreen(book: book)),
       ),
@@ -310,5 +327,74 @@ void main() {
     await tester.tap(find.byTooltip(ReaderScreen.previousChapterTooltip));
 
     expect(adapter.calls, ['open', 'chapter 1']);
+  });
+
+  group('goal reached', () {
+    const goalReached = GoalReached(
+      minutesReadToday: 185,
+      progressGainedToday: 0.12,
+      streakDays: 4,
+    );
+    const victoryLap = RewardSong(
+      title: 'Victory Lap',
+      filePath: '/songs/victory_lap.mp3',
+    );
+
+    Future<void> reachGoal(WidgetTester tester) async {
+      goalCelebrations.reach(goalReached);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows today\'s reading, progress and streak', (tester) async {
+      await pumpReader(tester, FakeReaderAdapter());
+
+      await reachGoal(tester);
+
+      expect(find.text(GoalReachedCard.title), findsOneWidget);
+      expect(
+        find.text('3 h 5 min today · 12% further · 4-day streak'),
+        findsOneWidget,
+      );
+      expect(find.text(GoalReachedCard.playSongLabel), findsNothing);
+    });
+
+    testWidgets('plays the reward song only when asked, and stops it', (
+      tester,
+    ) async {
+      rewardSongs.rewardSong = victoryLap;
+      await pumpReader(tester, FakeReaderAdapter());
+      await reachGoal(tester);
+      expect(songPlayer.playedFilePaths, isEmpty);
+
+      await tester.tap(find.text(GoalReachedCard.playSongLabel));
+      await tester.pumpAndSettle();
+      expect(songPlayer.playedFilePaths, [victoryLap.filePath]);
+
+      await tester.tap(find.text(GoalReachedCard.stopSongLabel));
+      await tester.pumpAndSettle();
+      expect(songPlayer.stopCount, 1);
+      expect(find.text(GoalReachedCard.playSongLabel), findsOneWidget);
+    });
+
+    testWidgets('keeps the song playing after the card is closed', (
+      tester,
+    ) async {
+      rewardSongs.rewardSong = victoryLap;
+      await pumpReader(tester, FakeReaderAdapter());
+      await reachGoal(tester);
+      await tester.tap(find.text(GoalReachedCard.playSongLabel));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(GoalReachedCard.closeLabel));
+      await tester.pumpAndSettle();
+      expect(find.text(GoalReachedCard.title), findsNothing);
+      expect(songPlayer.stopCount, 0);
+
+      await tester.tapAt(pointInThird(tester, 1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(ReaderScreen.stopSongTooltip));
+      await tester.pumpAndSettle();
+      expect(songPlayer.stopCount, 1);
+    });
   });
 }

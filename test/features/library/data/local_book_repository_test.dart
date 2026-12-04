@@ -37,6 +37,31 @@ void main() {
 
   tearDown(() => database.close());
 
+  test('sums the timed reading of a book and when it began', () async {
+    await repository.add(bookNamed('walden', addedAtMinute: 1));
+    Future<void> addSession(String bookId, int startedAt, int endedAt) =>
+        database.insert('sessions', {
+          'book_id': bookId,
+          'started_at': startedAt,
+          'ended_at': endedAt,
+          'start_progress': 0.0,
+          'end_progress': 0.1,
+        });
+    await addSession('walden', 0, 0);
+    await addSession('walden', 600000, 1800000);
+    await addSession('walden', 7200000, 7500000);
+    await addSession('emma', 100000, 900000);
+
+    final history = await repository.readingHistoryOf('walden');
+
+    expect(history.readingTime, const Duration(minutes: 25));
+    expect(history.firstReadAt, DateTime.fromMillisecondsSinceEpoch(600000));
+    expect(
+      (await repository.readingHistoryOf('dracula')).readingTime,
+      Duration.zero,
+    );
+  });
+
   test('stores a book and finds it again', () async {
     final coverPath = path.join(
       booksDirectory.path,

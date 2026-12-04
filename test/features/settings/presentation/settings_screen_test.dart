@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucerna/core/core_providers.dart';
@@ -10,10 +12,15 @@ import 'package:lucerna/core/settings/reminder_settings.dart';
 import 'package:lucerna/features/reminder/data/reminder_refresher.dart';
 import 'package:lucerna/features/reminder/presentation/reminder_settings_section.dart';
 import 'package:lucerna/features/reminder/reminder_providers.dart';
+import 'package:lucerna/features/settings/domain/picked_song.dart';
+import 'package:lucerna/features/settings/presentation/reward_song_section.dart';
 import 'package:lucerna/features/settings/presentation/settings_screen.dart';
+import 'package:lucerna/features/settings/settings_providers.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../support/fake_reminders.dart';
+import '../../../support/fake_song_file_picker.dart';
+import '../../../support/in_memory_reward_song_library.dart';
 import '../../../support/in_memory_book_repository.dart';
 import '../../../support/in_memory_session_repository.dart';
 import '../../../support/in_memory_settings_repository.dart';
@@ -21,10 +28,16 @@ import '../../../support/in_memory_settings_repository.dart';
 void main() {
   late InMemorySettingsRepository settings;
   late FakeReminders reminders;
+  late InMemoryRewardSongLibrary rewardSongs;
+  late FakeSongFilePicker songFilePicker;
 
   setUp(() {
     settings = InMemorySettingsRepository();
     reminders = FakeReminders();
+    rewardSongs = InMemoryRewardSongLibrary();
+    songFilePicker = FakeSongFilePicker(
+      PickedSong(fileName: 'Victory Lap.mp3', bytes: Uint8List(3)),
+    );
   });
 
   Future<void> pumpSettings(WidgetTester tester) async {
@@ -36,6 +49,8 @@ void main() {
         overrides: [
           settingsRepositoryProvider.overrideWithValue(settings),
           reminderSchedulerProvider.overrideWithValue(reminders),
+          rewardSongLibraryProvider.overrideWithValue(rewardSongs),
+          songFilePickerProvider.overrideWith((ref) => songFilePicker),
           reminderRefresherProvider.overrideWithValue(
             ReminderRefresher(
               refreshRequests: const [],
@@ -146,5 +161,30 @@ void main() {
     await pumpSettings(tester);
 
     expect(find.text('8:30 PM'), findsOneWidget);
+  });
+
+  testWidgets('chooses a reward song and removes it', (tester) async {
+    await pumpSettings(tester);
+    expect(find.text(RewardSongSection.noSongLabel), findsOneWidget);
+
+    await tester.tap(find.text(RewardSongSection.chooseLabel));
+    await tester.pumpAndSettle();
+    expect(find.text('Victory Lap'), findsOneWidget);
+    expect(rewardSongs.rewardSong?.title, 'Victory Lap');
+
+    await tester.tap(find.text(RewardSongSection.removeLabel));
+    await tester.pumpAndSettle();
+    expect(find.text(RewardSongSection.noSongLabel), findsOneWidget);
+    expect(rewardSongs.rewardSong, isNull);
+  });
+
+  testWidgets('keeps the song when choosing is cancelled', (tester) async {
+    songFilePicker = FakeSongFilePicker();
+    await pumpSettings(tester);
+
+    await tester.tap(find.text(RewardSongSection.chooseLabel));
+    await tester.pumpAndSettle();
+
+    expect(find.text(RewardSongSection.noSongLabel), findsOneWidget);
   });
 }

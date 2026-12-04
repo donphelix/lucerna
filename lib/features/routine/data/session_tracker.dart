@@ -24,6 +24,7 @@ class SessionTracker {
   final DateTime Function() _clock;
   final Duration longestCountedPage;
   final _recordedSessions = StreamController<ReadingSession>.broadcast();
+  final _sessionsInProgress = StreamController<ReadingSession>.broadcast();
   late final StreamSubscription<ReaderEvent> _readerEventsSubscription;
   Future<void> _previousRecording = Future.value();
   String? _openBookId;
@@ -33,6 +34,8 @@ class SessionTracker {
   ReadingSession? _sessionInProgress;
 
   Stream<ReadingSession> get recordedSessions => _recordedSessions.stream;
+
+  Stream<ReadingSession> get sessionsInProgress => _sessionsInProgress.stream;
 
   void pause() {
     _stopCounting();
@@ -48,6 +51,7 @@ class SessionTracker {
     _finishSession();
     await _previousRecording;
     await _recordedSessions.close();
+    await _sessionsInProgress.close();
   }
 
   void _onReaderEvent(ReaderEvent event) {
@@ -149,14 +153,16 @@ class SessionTracker {
   ) {
     final bookId = _openBookId;
     if (bookId == null) return;
-    final sessionInProgress = _sessionInProgress;
-    _sessionInProgress = ReadingSession(
+    final previousSessionInProgress = _sessionInProgress;
+    final sessionInProgress = ReadingSession(
       bookId: bookId,
-      startedAt: sessionInProgress?.startedAt ?? pageShownAt,
-      startProgress: sessionInProgress?.startProgress ?? progressOnPage,
+      startedAt: previousSessionInProgress?.startedAt ?? pageShownAt,
+      startProgress: previousSessionInProgress?.startProgress ?? progressOnPage,
       endedAt: countedUntil,
       endProgress: progressAfterPage,
     );
+    _sessionInProgress = sessionInProgress;
+    _sessionsInProgress.add(sessionInProgress);
   }
 
   void _stopCounting() {

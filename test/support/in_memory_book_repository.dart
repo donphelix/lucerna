@@ -1,4 +1,5 @@
 import 'package:lucerna/core/books/book.dart';
+import 'package:lucerna/features/library/domain/book_reading_history.dart';
 import 'package:lucerna/features/library/domain/book_repository.dart';
 
 class InMemoryBookRepository implements BookRepository {
@@ -7,6 +8,7 @@ class InMemoryBookRepository implements BookRepository {
 
   final Map<String, Book> _booksById;
   int addCount = 0;
+  final readingHistories = <String, BookReadingHistory>{};
 
   @override
   Future<void> add(Book book) async {
@@ -58,4 +60,8 @@ class InMemoryBookRepository implements BookRepository {
     final book = _booksById[bookId];
     if (book != null) _booksById[bookId] = change(book);
   }
+
+  @override
+  Future<BookReadingHistory> readingHistoryOf(String bookId) async =>
+      readingHistories[bookId] ?? BookReadingHistory.none;
 }
