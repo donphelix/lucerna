@@ -43,9 +43,13 @@ class LibraryController extends AsyncNotifier<List<Book>> {
   }
 
   Future<Book?> bookToFinishFirst(Book bookToOpen) async {
-    if (bookToOpen.isFinished) return null;
+    if (bookToOpen.isFinished) {
+      return null;
+    }
     final currentBook = CurrentBook.among(await future);
-    if (currentBook == null || currentBook.id == bookToOpen.id) return null;
+    if (currentBook == null || currentBook.id == bookToOpen.id) {
+      return null;
+    }
     return currentBook;
   }
 
@@ -57,7 +61,9 @@ class LibraryController extends AsyncNotifier<List<Book>> {
   }
 
   Future<void> takeUpIfSetAside(Book book) async {
-    if (!book.isSetAside) return;
+    if (!book.isSetAside) {
+      return;
+    }
     await ref.read(bookRepositoryProvider).takeUpAgain(book.id);
     ref.invalidateSelf();
   }
@@ -70,7 +76,9 @@ class LibraryController extends AsyncNotifier<List<Book>> {
   }
 
   Future<Book> recordReadThrough(Book book) async {
-    if (book.isFinished || !book.hasBeenReadThrough) return book;
+    if (book.isFinished || !book.hasBeenReadThrough) {
+      return book;
+    }
     final finishedAt = ref.read(clockProvider)();
     await ref.read(bookRepositoryProvider).markFinished(book.id, finishedAt);
     ref.invalidateSelf();

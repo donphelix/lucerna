@@ -18,7 +18,9 @@ class ReminderController extends AsyncNotifier<ReminderSettings> {
     final isAllowedToNotify =
         !isEnabled ||
         await ref.read(reminderSchedulerProvider).requestPermission();
-    if (!isAllowedToNotify) return false;
+    if (!isAllowedToNotify) {
+      return false;
+    }
     await _save((await future).copyWith(isEnabled: isEnabled));
     return true;
   }

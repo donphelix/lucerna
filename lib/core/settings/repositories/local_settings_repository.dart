@@ -24,7 +24,9 @@ class LocalSettingsRepository implements SettingsRepository {
   @override
   Future<ReaderSettings> readerSettings() async {
     final storedJson = await _read(_readerSettingsKey);
-    if (storedJson == null) return const ReaderSettings();
+    if (storedJson == null) {
+      return const ReaderSettings();
+    }
     return ReaderSettings.fromJson(
       jsonDecode(storedJson) as Map<String, Object?>,
     );
@@ -37,7 +39,9 @@ class LocalSettingsRepository implements SettingsRepository {
   @override
   Future<ReaderSettings?> bookReaderSettings(String bookId) async {
     final storedJson = await _read(_bookReaderSettingsKey(bookId));
-    if (storedJson == null) return null;
+    if (storedJson == null) {
+      return null;
+    }
     return ReaderSettings.fromJson(
       jsonDecode(storedJson) as Map<String, Object?>,
     );
@@ -69,7 +73,9 @@ class LocalSettingsRepository implements SettingsRepository {
   @override
   Future<ReminderSettings> reminderSettings() async {
     final storedJson = await _read(_reminderSettingsKey);
-    if (storedJson == null) return const ReminderSettings();
+    if (storedJson == null) {
+      return const ReminderSettings();
+    }
     return ReminderSettings.fromJson(
       jsonDecode(storedJson) as Map<String, Object?>,
     );

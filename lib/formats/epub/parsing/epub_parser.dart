@@ -60,7 +60,9 @@ class EpubParser implements BookParser {
     String chapterPath,
   ) async {
     final chapterFile = content.fileAt(chapterPath);
-    if (!await chapterFile.exists()) return _smallestCountedChapterSize;
+    if (!await chapterFile.exists()) {
+      return _smallestCountedChapterSize;
+    }
     return max(_smallestCountedChapterSize, await chapterFile.length());
   }
 
@@ -69,9 +71,13 @@ class EpubParser implements BookParser {
     String? coverImagePath,
     Directory bookDirectory,
   ) async {
-    if (coverImagePath == null) return null;
+    if (coverImagePath == null) {
+      return null;
+    }
     final coverFile = content.fileAt(coverImagePath);
-    if (!await coverFile.exists()) return null;
+    if (!await coverFile.exists()) {
+      return null;
+    }
     if (EpubSvgCover.isSvg(coverImagePath)) {
       return EpubSvgCover(content)
           .rasterCoverPath(coverImagePath, bookDirectory);

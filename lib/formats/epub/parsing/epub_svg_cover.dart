@@ -33,7 +33,9 @@ class EpubSvgCover {
       return null;
     }
     final imageLink = _firstImageLink(svgDocument);
-    if (imageLink == null) return null;
+    if (imageLink == null) {
+      return null;
+    }
     final embeddedImage = RegExp(
       _dataUriPattern,
       dotAll: true,

@@ -101,7 +101,9 @@ class BookImporter {
     } on Exception {
       throw const BookImportException.damagedFile();
     } finally {
-      if (!isSaved) await _storage.deleteBookDirectory(bookId);
+      if (!isSaved) {
+        await _storage.deleteBookDirectory(bookId);
+      }
     }
   }
 

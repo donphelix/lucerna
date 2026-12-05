@@ -209,6 +209,8 @@ class EpubAdapter extends BaseReaderAdapter
   }
 
   Future<void> _runChapterScript(String script) async {
-    if (_isChapterScriptReady) await _webView.runJavaScript(script);
+    if (_isChapterScriptReady) {
+      await _webView.runJavaScript(script);
+    }
   }
 }

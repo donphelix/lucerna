@@ -185,11 +185,15 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   Future<void> _open(Book book) async {
     final bookToFinishFirst = await _controller.bookToFinishFirst(book);
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     Book bookToOpen = book;
     if (bookToFinishFirst != null) {
       final shouldSwitch = await _askToFinishFirst(bookToFinishFirst);
-      if (shouldSwitch == null || !mounted) return;
+      if (shouldSwitch == null || !mounted) {
+        return;
+      }
       if (shouldSwitch) {
         await _controller.setAside(bookToFinishFirst);
       } else {
@@ -197,7 +201,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       }
     }
     await _controller.takeUpIfSetAside(bookToOpen);
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => ReaderScreen(book: bookToOpen)),
     );
@@ -224,10 +230,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   Future<void> _importFromDevice() async {
     try {
       final importResult = await _controller.importFromDevice();
-      if (importResult == null || !mounted) return;
+      if (importResult == null || !mounted) {
+        return;
+      }
       await _openImportedBook(importResult);
     } on Exception catch (importFailure) {
-      if (mounted) _showImportFailure(importFailure);
+      if (mounted) {
+        _showImportFailure(importFailure);
+      }
     }
   }
 
@@ -259,7 +269,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   Future<void> _showFinishedBook(Book book) async {
     final summary = await _controller.summaryOfFinished(book);
-    if (mounted) await FinishedBookDialog.show(context, summary);
+    if (mounted) {
+      await FinishedBookDialog.show(context, summary);
+    }
   }
 
   void _showMessage(String message) =>

@@ -44,12 +44,16 @@ class DailyGoalWatcher implements GoalCelebrations {
   Future<void> _checkGoal(ReadingSession sessionInProgress) async {
     final now = _clock();
     final today = DateTime(now.year, now.month, now.day);
-    if (_celebratedDay == today) return;
+    if (_celebratedDay == today) {
+      return;
+    }
     final goalMinutes = await _settings.dailyGoalMinutes();
     final minutesRecordedToday =
         (await _sessions.minutesByDay(since: today))[today] ?? 0;
     final wasGoalReachedBeforeThisSession = minutesRecordedToday >= goalMinutes;
-    if (wasGoalReachedBeforeThisSession) return;
+    if (wasGoalReachedBeforeThisSession) {
+      return;
+    }
 
     final minutesByDay = await _sessions.minutesByDay(
       since: now.subtract(_streakHistoryLength),
@@ -64,7 +68,9 @@ class DailyGoalWatcher implements GoalCelebrations {
       goalMinutes: goalMinutes,
       today: now,
     );
-    if (!stats.hasMetGoalToday) return;
+    if (!stats.hasMetGoalToday) {
+      return;
+    }
 
     _celebratedDay = today;
     _goalsReached.add(

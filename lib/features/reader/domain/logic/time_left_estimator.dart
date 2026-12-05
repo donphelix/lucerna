@@ -15,7 +15,9 @@ class TimeLeftEstimator {
   final int dailyGoalMinutes;
 
   TimeLeft? timeLeftAt(double bookProgress) {
-    if (bookProgress >= Book.endOfBookProgress) return null;
+    if (bookProgress >= Book.endOfBookProgress) {
+      return null;
+    }
     final secondsToRead = pace.timeToRead(_wholeBook - bookProgress).inSeconds;
     return TimeLeft(
       minutes: _roundedUpToWholeSteps(max(secondsToRead, 1)),

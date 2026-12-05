@@ -408,8 +408,12 @@ class _ScrollingTapZonesState extends State<_ScrollingTapZones> {
     final touchStart = _touchStart;
     _touchStart = null;
     final zoneWidth = (context.size?.width ?? 0) / widget.tapActions.length;
-    if (touchStart == null || zoneWidth <= 0) return;
-    if (!_isTap(touchStart, touchEnd)) return;
+    if (touchStart == null || zoneWidth <= 0) {
+      return;
+    }
+    if (!_isTap(touchStart, touchEnd)) {
+      return;
+    }
     final tapZoneIndex = (touchEnd.localPosition.dx / zoneWidth).floor().clamp(
       0,
       widget.tapActions.length - 1,

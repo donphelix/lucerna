@@ -58,7 +58,9 @@ class InMemoryBookRepository implements BookRepository {
 
   void _change(String bookId, Book Function(Book book) change) {
     final book = _booksById[bookId];
-    if (book != null) _booksById[bookId] = change(book);
+    if (book != null) {
+      _booksById[bookId] = change(book);
+    }
   }
 
   @override

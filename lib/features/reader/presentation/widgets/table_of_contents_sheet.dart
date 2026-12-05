@@ -51,7 +51,9 @@ class _TableOfContentsSheetState extends State<TableOfContentsSheet> {
 
   void _scrollToCurrentEntry() {
     final currentEntryContext = _currentEntryKey.currentContext;
-    if (currentEntryContext == null) return;
+    if (currentEntryContext == null) {
+      return;
+    }
     Scrollable.ensureVisible(currentEntryContext, alignment: _centred);
   }
 

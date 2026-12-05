@@ -15,7 +15,9 @@ class RewardSongController extends AsyncNotifier<RewardSong?> {
 
   Future<void> chooseSong() async {
     final pickedSong = await ref.read(songFilePickerProvider).pickSong();
-    if (pickedSong == null) return;
+    if (pickedSong == null) {
+      return;
+    }
     final rewardSong = await ref
         .read(rewardSongLibraryProvider)
         .replace(fileName: pickedSong.fileName, bytes: pickedSong.bytes);

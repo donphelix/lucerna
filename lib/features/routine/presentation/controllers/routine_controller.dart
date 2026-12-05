@@ -70,7 +70,9 @@ class RoutineController extends AsyncNotifier<RoutineStats> {
       stats,
       await milestones.allNewestFirst(),
     );
-    if (newlyReached.isNotEmpty) await milestones.addAll(newlyReached);
+    if (newlyReached.isNotEmpty) {
+      await milestones.addAll(newlyReached);
+    }
     return milestones.allNewestFirst();
   }
 

@@ -22,7 +22,9 @@ class FakeReminders implements ReminderScheduler, ReminderTaps {
   @override
   Future<bool> requestPermission() async {
     permissionRequestCount++;
-    if (permissionFailure case final failure?) throw failure;
+    if (permissionFailure case final failure?) {
+      throw failure;
+    }
     return isPermissionGranted;
   }
 

@@ -9,7 +9,9 @@ class DeviceSongFilePicker implements SongFilePicker {
   @override
   Future<PickedSong?> pickSong() async {
     final selectedFile = await FilePicker.pickFile(type: FileType.audio);
-    if (selectedFile == null) return null;
+    if (selectedFile == null) {
+      return null;
+    }
     return PickedSong(
       fileName: selectedFile.name,
       bytes: await selectedFile.readAsBytes(),

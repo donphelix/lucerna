@@ -24,7 +24,9 @@ class PlatformOpenedBookSource implements OpenedBookSource {
     Future<void> deliverWaitingBook() async {
       try {
         final openedBook = await _takeWaitingBook();
-        if (openedBook != null) openedBookStream.add(openedBook);
+        if (openedBook != null) {
+          openedBookStream.add(openedBook);
+        }
       } on MissingPluginException {
         return _platformCannotOpenBooksWithLucerna();
       } on PlatformException catch (readFailure, stackTrace) {
@@ -35,7 +37,9 @@ class PlatformOpenedBookSource implements OpenedBookSource {
     openedBookStream = StreamController<PickedFile>(
       onListen: () {
         _channel.setMethodCallHandler((call) async {
-          if (call.method == bookOpenedMethod) await deliverWaitingBook();
+          if (call.method == bookOpenedMethod) {
+            await deliverWaitingBook();
+          }
         });
         deliverWaitingBook();
       },
@@ -48,7 +52,9 @@ class PlatformOpenedBookSource implements OpenedBookSource {
     final openedBook = await _channel.invokeMapMethod<String, Object?>(
       takeOpenedBookMethod,
     );
-    if (openedBook == null) return null;
+    if (openedBook == null) {
+      return null;
+    }
     return PickedFile(
       name: openedBook[nameKey]! as String,
       bytes: openedBook[bytesKey]! as Uint8List,

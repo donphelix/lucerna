@@ -37,7 +37,9 @@ class LocalNotificationReminders implements ReminderScheduler, ReminderTaps {
         launchDetails?.didNotificationLaunchApp == true
         ? launchDetails?.notificationResponse?.payload
         : null;
-    if (bookIdThatLaunchedApp != null) yield bookIdThatLaunchedApp;
+    if (bookIdThatLaunchedApp != null) {
+      yield bookIdThatLaunchedApp;
+    }
     yield* _tappedBookIds.stream;
   }
 
@@ -48,7 +50,9 @@ class LocalNotificationReminders implements ReminderScheduler, ReminderTaps {
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >();
-    if (androidNotifications == null) return true;
+    if (androidNotifications == null) {
+      return true;
+    }
     return await androidNotifications.requestNotificationsPermission() ?? false;
   }
 
@@ -98,6 +102,8 @@ class LocalNotificationReminders implements ReminderScheduler, ReminderTaps {
 
   void _announceTap(NotificationResponse tap) {
     final bookId = tap.payload;
-    if (bookId != null) _tappedBookIds.add(bookId);
+    if (bookId != null) {
+      _tappedBookIds.add(bookId);
+    }
   }
 }

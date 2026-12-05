@@ -61,7 +61,9 @@ class LocalBookRepository implements BookRepository {
       '$_selectBooksWithProgress WHERE books.id = ?',
       [bookId],
     );
-    if (rows.isEmpty) return null;
+    if (rows.isEmpty) {
+      return null;
+    }
     return _bookFromRow(rows.first, await _readFractionsByBook(bookId));
   }
 
@@ -72,7 +74,9 @@ class LocalBookRepository implements BookRepository {
       'WHERE LOWER(TRIM(books.title)) = ? AND LOWER(TRIM(books.author)) = ?',
       [_comparable(title), _comparable(author)],
     );
-    if (rows.isEmpty) return null;
+    if (rows.isEmpty) {
+      return null;
+    }
     final bookId = rows.first[_idColumn]! as String;
     return _bookFromRow(rows.first, await _readFractionsByBook(bookId));
   }
@@ -167,7 +171,9 @@ class LocalBookRepository implements BookRepository {
 
   String? _relativeCoverPath(Book book) {
     final coverPath = book.coverPath;
-    if (coverPath == null) return null;
+    if (coverPath == null) {
+      return null;
+    }
     return path.relative(coverPath, from: _storage.bookDirectory(book.id).path);
   }
 

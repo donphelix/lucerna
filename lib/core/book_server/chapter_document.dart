@@ -18,7 +18,9 @@ class ChapterDocument {
   final String markup;
 
   ContentType get contentType {
-    if (!ContentTypes.isXhtml(filePath)) return ContentTypes.forPath(filePath);
+    if (!ContentTypes.isXhtml(filePath)) {
+      return ContentTypes.forPath(filePath);
+    }
     return _isWellFormedXml
         ? ContentTypes.forPath(filePath)
         : ContentTypes.html;
@@ -26,12 +28,16 @@ class ChapterDocument {
 
   String withInjectedHeadMarkup(String headMarkup) {
     final insertionIndex = _headMarkupInsertionIndex;
-    if (insertionIndex == _notFound) return markup;
+    if (insertionIndex == _notFound) {
+      return markup;
+    }
     return markup.replaceRange(insertionIndex, insertionIndex, headMarkup);
   }
 
   bool get _isWellFormedXml {
-    if (_entityMissingFromPlainXml.hasMatch(markup)) return false;
+    if (_entityMissingFromPlainXml.hasMatch(markup)) {
+      return false;
+    }
     try {
       XmlDocument.parse(markup);
       return true;
@@ -43,7 +49,9 @@ class ChapterDocument {
   int get _headMarkupInsertionIndex {
     final lowerCaseMarkup = markup.toLowerCase();
     final headClosingIndex = lowerCaseMarkup.lastIndexOf(_headClosingTag);
-    if (headClosingIndex != _notFound) return headClosingIndex;
+    if (headClosingIndex != _notFound) {
+      return headClosingIndex;
+    }
     return lowerCaseMarkup.lastIndexOf(_bodyClosingTag);
   }
 }

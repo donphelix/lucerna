@@ -38,7 +38,9 @@ class EpubFormat implements FormatSupport {
       _containsMimeTypeEntryAnywhere(fileBytes);
 
   static bool _startsWithMimeTypeEntry(Uint8List fileBytes) {
-    if (!_startsWithZipSignature(fileBytes)) return false;
+    if (!_startsWithZipSignature(fileBytes)) {
+      return false;
+    }
     final fileNameLength = _readUint16(fileBytes, _fileNameLengthOffset);
     final extraFieldLength = _readUint16(fileBytes, _extraFieldLengthOffset);
     final entryDataOffset =
@@ -51,12 +53,16 @@ class EpubFormat implements FormatSupport {
   }
 
   static bool _containsMimeTypeEntryAnywhere(Uint8List fileBytes) {
-    if (!_startsWithZipSignature(fileBytes)) return false;
+    if (!_startsWithZipSignature(fileBytes)) {
+      return false;
+    }
     try {
       final mimeTypeEntry = ZipDecoder()
           .decodeBytes(fileBytes)
           .findFile(_mimeTypeEntryName);
-      if (mimeTypeEntry == null) return false;
+      if (mimeTypeEntry == null) {
+        return false;
+      }
       return ascii.decode(mimeTypeEntry.content, allowInvalid: true).trim() ==
           _epubMimeType;
     } on Object {
@@ -71,9 +77,13 @@ class EpubFormat implements FormatSupport {
   ReaderAdapter createAdapter() => EpubAdapter(_storage, _contentServer);
 
   static bool _startsWithZipSignature(Uint8List fileBytes) {
-    if (fileBytes.length < _localFileHeaderLength) return false;
+    if (fileBytes.length < _localFileHeaderLength) {
+      return false;
+    }
     for (int index = 0; index < _zipSignature.length; index++) {
-      if (fileBytes[index] != _zipSignature[index]) return false;
+      if (fileBytes[index] != _zipSignature[index]) {
+        return false;
+      }
     }
     return true;
   }
@@ -82,7 +92,9 @@ class EpubFormat implements FormatSupport {
       ByteData.sublistView(fileBytes).getUint16(offset, Endian.little);
 
   static String? _asciiAt(Uint8List fileBytes, int offset, int length) {
-    if (fileBytes.length < offset + length) return null;
+    if (fileBytes.length < offset + length) {
+      return null;
+    }
     return ascii.decode(
       fileBytes.sublist(offset, offset + length),
       allowInvalid: true,

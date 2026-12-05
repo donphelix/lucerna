@@ -27,7 +27,9 @@ class BookCard extends StatelessWidget {
       'Read ${_readPercent(readFraction)}%';
 
   static String? statusOf(Book book) {
-    if (book.isFinished) return finishedLabel;
+    if (book.isFinished) {
+      return finishedLabel;
+    }
     final readPercent = _readPercent(book.readFraction);
     final readStatus = readPercent > 0 ? readLabel(book.readFraction) : null;
     if (book.isSetAside) {
@@ -180,6 +182,8 @@ class BookCard extends StatelessWidget {
         ],
       ),
     );
-    if (shouldRemove ?? false) onRemove();
+    if (shouldRemove ?? false) {
+      onRemove();
+    }
   }
 }

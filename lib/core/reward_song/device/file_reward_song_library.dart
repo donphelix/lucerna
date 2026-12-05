@@ -15,7 +15,9 @@ class FileRewardSongLibrary implements RewardSongLibrary {
 
   @override
   Future<RewardSong?> current() async {
-    if (!await _songDirectory.exists()) return null;
+    if (!await _songDirectory.exists()) {
+      return null;
+    }
     final songFiles = (await _songDirectory.list().toList()).whereType<File>();
     return songFiles.isEmpty ? null : _songIn(songFiles.first);
   }

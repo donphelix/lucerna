@@ -7,7 +7,9 @@ class ReadingPace {
   }) {
     final hasEnoughReading =
         readingTime >= shortestMeasuredReading && bookProgressGained > 0;
-    if (!hasEnoughReading) return typical;
+    if (!hasEnoughReading) {
+      return typical;
+    }
     return ReadingPace(
       bookProgressPerHour:
           bookProgressGained * Duration.secondsPerHour / readingTime.inSeconds,

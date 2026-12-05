@@ -6,7 +6,9 @@ abstract final class StreakMilestones {
     RoutineStats stats,
     List<StreakMilestone> recordedMilestones,
   ) {
-    if (stats.streakDays == 0) return const [];
+    if (stats.streakDays == 0) {
+      return const [];
+    }
     final lastStreakDay = stats.hasMetGoalToday
         ? stats.today
         : _daysAfter(stats.today, -1);

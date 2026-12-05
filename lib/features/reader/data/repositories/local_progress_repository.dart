@@ -24,7 +24,9 @@ class LocalProgressRepository implements ProgressRepository {
       where: '$_bookIdColumn = ?',
       whereArgs: [bookId],
     );
-    if (rows.isEmpty) return null;
+    if (rows.isEmpty) {
+      return null;
+    }
     final row = rows.single;
     return Locator(
       bookId: bookId,

@@ -52,7 +52,9 @@ class BookServer implements BookContentServer {
   Stream<void> get portChanges => _portChanges.stream;
 
   Future<void> ensureRunning() async {
-    if (await _isAnswering()) return;
+    if (await _isAnswering()) {
+      return;
+    }
     final previousPort = port;
     await _httpServer
         .close(force: true)

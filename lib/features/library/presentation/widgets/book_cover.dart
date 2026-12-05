@@ -17,7 +17,9 @@ class BookCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final coverPath = this.coverPath;
-    if (coverPath == null) return _placeholder(context);
+    if (coverPath == null) {
+      return _placeholder(context);
+    }
     return Image.file(
       File(coverPath),
       fit: BoxFit.cover,

@@ -43,7 +43,9 @@ class SessionTracker {
   }
 
   void resume() {
-    if (_openBookId != null) _pageShownAt = _clock();
+    if (_openBookId != null) {
+      _pageShownAt = _clock();
+    }
   }
 
   Future<void> dispose() async {
@@ -76,7 +78,9 @@ class SessionTracker {
     final leftPageShownAt = _pageShownAt;
     final hasStayedInPlace =
         !isJump && newPosition.bookProgression == leftPosition?.bookProgression;
-    if (hasStayedInPlace) return;
+    if (hasStayedInPlace) {
+      return;
+    }
 
     final hasMovedForward =
         !isJump &&
@@ -112,7 +116,9 @@ class SessionTracker {
       leftPosition.bookProgression,
       newPosition.bookProgression,
     );
-    if (wasPageTooLong) _finishSession();
+    if (wasPageTooLong) {
+      _finishSession();
+    }
   }
 
   bool _hadTimeToRead(int wordsPassed, Duration timeOnPage) {
@@ -124,7 +130,9 @@ class SessionTracker {
       _readingAllowanceWords + wordsReadableInTime,
       max(largestReadingAllowanceWords, wordsPassed).toDouble(),
     );
-    if (wordsPassed > allowanceWords) return false;
+    if (wordsPassed > allowanceWords) {
+      return false;
+    }
     _readingAllowanceWords = allowanceWords - wordsPassed;
     return true;
   }
@@ -132,7 +140,9 @@ class SessionTracker {
   static int? _wordsPassed(Locator leftPosition, Locator newPosition) {
     final leftWords = leftPosition.chapterWords;
     final newWords = newPosition.chapterWords;
-    if (leftWords == null || newWords == null) return null;
+    if (leftWords == null || newWords == null) {
+      return null;
+    }
     if (newPosition.chapterIndex == leftPosition.chapterIndex) {
       return max(
         newWords.wordsBeforePosition - leftWords.wordsBeforePosition,
@@ -152,7 +162,9 @@ class SessionTracker {
     double progressAfterPage,
   ) {
     final bookId = _openBookId;
-    if (bookId == null) return;
+    if (bookId == null) {
+      return;
+    }
     final previousSessionInProgress = _sessionInProgress;
     final sessionInProgress = ReadingSession(
       bookId: bookId,
@@ -173,7 +185,9 @@ class SessionTracker {
   void _finishSession() {
     final session = _sessionInProgress;
     _sessionInProgress = null;
-    if (session != null && session.duration > Duration.zero) _record(session);
+    if (session != null && session.duration > Duration.zero) {
+      _record(session);
+    }
   }
 
   void _record(ReadingSession session) {
@@ -184,7 +198,9 @@ class SessionTracker {
   }
 
   void _announce(ReadingSession session) {
-    if (!_recordedSessions.isClosed) _recordedSessions.add(session);
+    if (!_recordedSessions.isClosed) {
+      _recordedSessions.add(session);
+    }
   }
 
   static void _keepRecordingAfterFailedSave(

@@ -17,7 +17,9 @@ abstract final class ReminderPlanner {
     final timeLeft =
         '${ReadingTimeFormat.full(minutesLeft)} left to reach today\'s '
         '${ReadingTimeFormat.full(dailyGoalMinutes)} goal.';
-    if (currentBook == null) return timeLeft;
+    if (currentBook == null) {
+      return timeLeft;
+    }
     return '$timeLeft Continue ${currentBook.title}?';
   }
 
@@ -28,7 +30,9 @@ abstract final class ReminderPlanner {
     required int dailyGoalMinutes,
     Book? currentBook,
   }) {
-    if (!settings.isEnabled) return const [];
+    if (!settings.isEnabled) {
+      return const [];
+    }
     final minutesLeftToday = max(dailyGoalMinutes - minutesReadToday, 0);
     final todaysReminderTime = _reminderTimeOn(now, settings);
     final hasTodaysReminderToCome =

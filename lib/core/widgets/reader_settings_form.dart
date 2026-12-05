@@ -177,7 +177,9 @@ class _ThemeSwatch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fixedTheme = themeChoice.fixedTheme;
-    if (fixedTheme == null) return const Icon(Icons.schedule);
+    if (fixedTheme == null) {
+      return const Icon(Icons.schedule);
+    }
     return DecoratedBox(
       decoration: BoxDecoration(
         shape: BoxShape.circle,

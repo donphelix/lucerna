@@ -42,6 +42,8 @@ final tappedReminderBooksProvider = StreamProvider<Book>((ref) async* {
   final books = ref.watch(bookRepositoryProvider);
   await for (final bookId in ref.watch(reminderTapsProvider).tappedBookIds) {
     final tappedBook = await books.findById(bookId);
-    if (tappedBook != null) yield tappedBook;
+    if (tappedBook != null) {
+      yield tappedBook;
+    }
   }
 });

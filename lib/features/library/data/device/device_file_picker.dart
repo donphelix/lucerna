@@ -12,7 +12,9 @@ class DeviceFilePicker implements BookFilePicker {
       type: FileType.custom,
       allowedExtensions: allowedExtensions,
     );
-    if (selectedFile == null) return null;
+    if (selectedFile == null) {
+      return null;
+    }
     return PickedFile(
       name: selectedFile.name,
       bytes: await selectedFile.readAsBytes(),

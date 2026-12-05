@@ -52,7 +52,9 @@ class ProgressSaver {
 
   Future<void> _saveAndAnnounceClosedBook(String bookId) async {
     await _saveUnsavedLocator();
-    if (!_savedOnClose.isClosed) _savedOnClose.add(bookId);
+    if (!_savedOnClose.isClosed) {
+      _savedOnClose.add(bookId);
+    }
   }
 
   Future<void> _saveUnsavedLocator() {

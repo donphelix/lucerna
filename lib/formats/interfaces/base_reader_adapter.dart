@@ -39,7 +39,9 @@ abstract class BaseReaderAdapter implements ReaderAdapter {
 
   @protected
   void reportPosition(Locator locator) {
-    if (!_positionChanges.isClosed) _positionChanges.add(locator);
+    if (!_positionChanges.isClosed) {
+      _positionChanges.add(locator);
+    }
   }
 
   @protected

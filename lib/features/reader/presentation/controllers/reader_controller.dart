@@ -73,7 +73,9 @@ class ReaderController extends Notifier<ReaderState> {
 
   Future<void> playRewardSong() async {
     final rewardSong = state.rewardSong;
-    if (rewardSong == null) return;
+    if (rewardSong == null) {
+      return;
+    }
     await ref.read(songPlayerProvider).play(rewardSong.filePath);
   }
 
@@ -130,7 +132,9 @@ class ReaderController extends Notifier<ReaderState> {
 
   void _scheduleThemeChange() {
     _themeChangeTimer?.cancel();
-    if (!state.settings.themeChoice.followsTimeOfDay) return;
+    if (!state.settings.themeChoice.followsTimeOfDay) {
+      return;
+    }
     final now = ref.read(clockProvider)();
     _themeChangeTimer = Timer(
       _themeSchedule.nextChangeAfter(now).difference(now),
@@ -139,7 +143,9 @@ class ReaderController extends Notifier<ReaderState> {
   }
 
   void _refreshTheme() {
-    if (!ref.mounted) return;
+    if (!ref.mounted) {
+      return;
+    }
     final theme = _themeNow(state.settings);
     if (theme != state.theme) {
       state = state.copyWith(theme: theme);
@@ -174,7 +180,9 @@ class ReaderController extends Notifier<ReaderState> {
       await openingAdapter.open(book, startAt: savedLocator);
     } on Exception catch (openFailure) {
       await openingAdapter?.close();
-      if (ref.mounted) state = state.copyWith(openFailure: openFailure);
+      if (ref.mounted) {
+        state = state.copyWith(openFailure: openFailure);
+      }
       return;
     }
     if (!ref.mounted) {
@@ -215,7 +223,9 @@ class ReaderController extends Notifier<ReaderState> {
 
   Future<void> _offerReward(GoalReached goalReached) async {
     final rewardSong = await ref.read(rewardSongLibraryProvider).current();
-    if (!ref.mounted) return;
+    if (!ref.mounted) {
+      return;
+    }
     state = state.copyWith(goalReached: goalReached, rewardSong: rewardSong);
     final songPlayer = ref.read(songPlayerProvider);
     _songPlayerInUse = songPlayer;
@@ -228,7 +238,9 @@ class ReaderController extends Notifier<ReaderState> {
   }
 
   void _onSongPlayingChanged(bool isSongPlaying) {
-    if (ref.mounted) state = state.copyWith(isSongPlaying: isSongPlaying);
+    if (ref.mounted) {
+      state = state.copyWith(isSongPlaying: isSongPlaying);
+    }
   }
 
   void _onChapterPageChanged(ChapterPage chapterPage) {
@@ -271,7 +283,9 @@ class ReaderController extends Notifier<ReaderState> {
     unawaited(_songPlayingSubscription?.cancel());
     unawaited(_appHiddenSubscription?.cancel());
     final songPlayer = _songPlayerInUse;
-    if (songPlayer != null) unawaited(songPlayer.stop());
+    if (songPlayer != null) {
+      unawaited(songPlayer.stop());
+    }
   }
 
   void _release() {
@@ -282,7 +296,9 @@ class ReaderController extends Notifier<ReaderState> {
     _themeChangeTimer?.cancel();
     _stopSongStartedHere();
     final adapter = _adapter;
-    if (adapter == null) return;
+    if (adapter == null) {
+      return;
+    }
     _readerEvents.emit(BookClosed(book.id));
     unawaited(adapter.close());
   }

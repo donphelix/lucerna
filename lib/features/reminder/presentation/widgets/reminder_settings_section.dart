@@ -57,7 +57,9 @@ class ReminderSettingsSection extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final wasChanged = await controller.setEnabled(isEnabled: isEnabled);
-      if (!wasChanged) _showMessage(messenger, permissionDeniedMessage);
+      if (!wasChanged) {
+        _showMessage(messenger, permissionDeniedMessage);
+      }
     } on Exception {
       _showMessage(messenger, failedMessage);
     }
@@ -75,7 +77,9 @@ class ReminderSettingsSection extends ConsumerWidget {
       context: context,
       initialTime: _timeOfDayOf(settings),
     );
-    if (pickedTime == null) return;
+    if (pickedTime == null) {
+      return;
+    }
     await controller.setTime(
       pickedTime.hour * TimeOfDay.minutesPerHour + pickedTime.minute,
     );

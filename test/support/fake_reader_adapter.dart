@@ -34,7 +34,9 @@ class FakeReaderAdapter
   @override
   Future<void> open(Book book, {Locator? startAt}) async {
     calls.add('open');
-    if (openFailure case final failure?) throw failure;
+    if (openFailure case final failure?) {
+      throw failure;
+    }
     openedBook = book;
     openedAt = startAt;
   }
