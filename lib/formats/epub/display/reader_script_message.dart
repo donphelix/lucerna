@@ -1,0 +1,74 @@
+import 'dart:convert';
+
+import 'package:lucerna/formats/models/chapter_page.dart';
+import 'package:lucerna/formats/models/chapter_words.dart';
+
+sealed class ReaderScriptMessage {
+  const ReaderScriptMessage();
+
+  factory ReaderScriptMessage.parse(String rawMessage) {
+    try {
+      return switch (jsonDecode(rawMessage)) {
+        {'type': 'ready'} => const ChapterReady(),
+        {'type': 'position', 'progression': final num progression} &&
+            final Map<String, Object?> position =>
+          PositionReported(
+            progression.toDouble().clamp(0, 1),
+            chapterPage: _chapterPageIn(position),
+            chapterWords: _chapterWordsIn(position),
+          ),
+        {'type': 'end'} => const ReachedChapterEnd(),
+        {'type': 'start'} => const ReachedChapterStart(),
+        _ => const UnrecognizedMessage(),
+      };
+    } on FormatException {
+      return const UnrecognizedMessage();
+    }
+  }
+}
+
+ChapterPage? _chapterPageIn(Map<String, Object?> position) =>
+    switch (position) {
+      {'page': final int pageNumber, 'pages': final int pageCount} =>
+        ChapterPage(number: pageNumber, count: pageCount),
+      _ => null,
+    };
+
+ChapterWords? _chapterWordsIn(Map<String, Object?> position) =>
+    switch (position) {
+      {'wordIndex': final int wordIndex, 'wordCount': final int wordCount}
+          when wordIndex >= 0 && wordCount >= 0 =>
+        ChapterWords(
+          wordsBeforePosition: wordIndex.clamp(0, wordCount),
+          wordCount: wordCount,
+        ),
+      _ => null,
+    };
+
+final class ChapterReady extends ReaderScriptMessage {
+  const ChapterReady();
+}
+
+final class PositionReported extends ReaderScriptMessage {
+  const PositionReported(
+    this.chapterProgression, {
+    this.chapterPage,
+    this.chapterWords,
+  });
+
+  final double chapterProgression;
+  final ChapterPage? chapterPage;
+  final ChapterWords? chapterWords;
+}
+
+final class ReachedChapterEnd extends ReaderScriptMessage {
+  const ReachedChapterEnd();
+}
+
+final class ReachedChapterStart extends ReaderScriptMessage {
+  const ReachedChapterStart();
+}
+
+final class UnrecognizedMessage extends ReaderScriptMessage {
+  const UnrecognizedMessage();
+}

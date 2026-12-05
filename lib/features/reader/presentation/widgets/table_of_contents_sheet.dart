@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:lucerna/formats/table_of_contents_entry.dart';
+import 'package:lucerna/formats/models/table_of_contents_entry.dart';
 
 class TableOfContentsSheet extends StatefulWidget {
   const TableOfContentsSheet({

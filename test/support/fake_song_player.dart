@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:lucerna/core/reward_song/song_player.dart';
+import 'package:lucerna/core/reward_song/interfaces/song_player.dart';
 
 class FakeSongPlayer implements SongPlayer {
   final playedFilePaths = <String>[];

@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucerna/core/books/book.dart';
+import 'package:lucerna/core/books/models/book.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/features/library/library_providers.dart';
-import 'package:lucerna/features/reminder/data/local_notification_reminders.dart';
-import 'package:lucerna/features/reminder/data/reminder_refresher.dart';
-import 'package:lucerna/features/reminder/domain/reminder_scheduler.dart';
-import 'package:lucerna/features/reminder/domain/reminder_taps.dart';
+import 'package:lucerna/features/reminder/data/device/local_notification_reminders.dart';
+import 'package:lucerna/features/reminder/data/services/reminder_refresher.dart';
+import 'package:lucerna/features/reminder/domain/interfaces/reminder_scheduler.dart';
+import 'package:lucerna/features/reminder/domain/interfaces/reminder_taps.dart';
 import 'package:lucerna/features/routine/routine_providers.dart';
 
 final _localNotificationRemindersProvider =

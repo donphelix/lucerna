@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 
-import 'package:lucerna/formats/book_parser.dart';
-import 'package:lucerna/formats/format_support.dart';
-import 'package:lucerna/formats/reader_adapter.dart';
+import 'package:lucerna/formats/interfaces/book_parser.dart';
+import 'package:lucerna/formats/interfaces/format_support.dart';
+import 'package:lucerna/formats/interfaces/reader_adapter.dart';
 
 class FakeFormatSupport implements FormatSupport {
   FakeFormatSupport(this.adapter);

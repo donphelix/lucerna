@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:lucerna/core/formatting/reading_time_format.dart';
-import 'package:lucerna/core/settings/reader_theme.dart';
-import 'package:lucerna/features/reader/domain/goal_reached.dart';
+import 'package:lucerna/core/settings/models/reader_theme.dart';
+import 'package:lucerna/features/reader/domain/models/goal_reached.dart';
 
 class GoalReachedCard extends StatelessWidget {
   const GoalReachedCard({

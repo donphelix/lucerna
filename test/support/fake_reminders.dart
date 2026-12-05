@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:lucerna/features/reminder/domain/reminder.dart';
-import 'package:lucerna/features/reminder/domain/reminder_scheduler.dart';
-import 'package:lucerna/features/reminder/domain/reminder_taps.dart';
+import 'package:lucerna/features/reminder/domain/interfaces/reminder_scheduler.dart';
+import 'package:lucerna/features/reminder/domain/interfaces/reminder_taps.dart';
+import 'package:lucerna/features/reminder/domain/models/reminder.dart';
 
 class FakeReminders implements ReminderScheduler, ReminderTaps {
   FakeReminders({this.isPermissionGranted = true});

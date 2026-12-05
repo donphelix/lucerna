@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:lucerna/core/books/book.dart';
+import 'package:lucerna/core/books/models/book.dart';
 import 'package:lucerna/features/library/presentation/widgets/book_cover.dart';
 
 class BookCard extends StatelessWidget {

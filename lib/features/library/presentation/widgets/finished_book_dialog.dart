@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:lucerna/core/formatting/calendar_date_format.dart';
 import 'package:lucerna/core/formatting/reading_time_format.dart';
-import 'package:lucerna/features/library/domain/finished_book_summary.dart';
+import 'package:lucerna/features/library/domain/models/finished_book_summary.dart';
 
 class FinishedBookDialog extends StatelessWidget {
   const FinishedBookDialog({super.key, required this.summary});

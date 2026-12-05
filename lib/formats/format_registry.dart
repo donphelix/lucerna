@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
-import 'package:lucerna/formats/format_support.dart';
-import 'package:lucerna/formats/unsupported_format_exception.dart';
+import 'package:lucerna/formats/exceptions/unsupported_format_exception.dart';
+import 'package:lucerna/formats/interfaces/format_support.dart';
 
 class FormatRegistry {
   const FormatRegistry(this._formats);

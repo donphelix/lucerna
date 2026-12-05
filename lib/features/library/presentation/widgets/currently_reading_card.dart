@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:lucerna/core/books/book.dart';
+import 'package:lucerna/core/books/models/book.dart';
 import 'package:lucerna/features/library/presentation/widgets/book_cover.dart';
-import 'package:lucerna/features/reader/domain/time_left.dart';
-import 'package:lucerna/features/reader/presentation/time_left_label.dart';
+import 'package:lucerna/features/reader/domain/models/time_left.dart';
+import 'package:lucerna/features/reader/presentation/widgets/time_left_label.dart';
 
 class CurrentlyReadingCard extends StatelessWidget {
   const CurrentlyReadingCard({

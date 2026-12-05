@@ -1,5 +1,5 @@
-import 'package:lucerna/features/routine/domain/streak_milestone.dart';
-import 'package:lucerna/features/routine/domain/streak_milestone_repository.dart';
+import 'package:lucerna/features/routine/domain/interfaces/streak_milestone_repository.dart';
+import 'package:lucerna/features/routine/domain/models/streak_milestone.dart';
 
 class InMemoryStreakMilestoneRepository implements StreakMilestoneRepository {
   InMemoryStreakMilestoneRepository([

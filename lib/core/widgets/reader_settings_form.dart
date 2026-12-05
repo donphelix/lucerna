@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:lucerna/core/settings/reader_font.dart';
-import 'package:lucerna/core/settings/reader_layout.dart';
-import 'package:lucerna/core/settings/reader_line_spacing.dart';
-import 'package:lucerna/core/settings/reader_settings.dart';
-import 'package:lucerna/core/settings/reader_theme_choice.dart';
-import 'package:lucerna/core/settings/reader_theme_schedule.dart';
+import 'package:lucerna/core/settings/logic/reader_theme_schedule.dart';
+import 'package:lucerna/core/settings/models/reader_font.dart';
+import 'package:lucerna/core/settings/models/reader_layout.dart';
+import 'package:lucerna/core/settings/models/reader_line_spacing.dart';
+import 'package:lucerna/core/settings/models/reader_settings.dart';
+import 'package:lucerna/core/settings/models/reader_theme_choice.dart';
 
 class ReaderSettingsForm extends StatefulWidget {
   const ReaderSettingsForm({

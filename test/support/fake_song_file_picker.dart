@@ -1,5 +1,5 @@
-import 'package:lucerna/features/settings/domain/picked_song.dart';
-import 'package:lucerna/features/settings/domain/song_file_picker.dart';
+import 'package:lucerna/features/settings/domain/interfaces/song_file_picker.dart';
+import 'package:lucerna/features/settings/domain/models/picked_song.dart';
 
 class FakeSongFilePicker implements SongFilePicker {
   FakeSongFilePicker([this.songToPick]);

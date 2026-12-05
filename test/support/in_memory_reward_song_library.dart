@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
-import 'package:lucerna/core/reward_song/reward_song.dart';
-import 'package:lucerna/core/reward_song/reward_song_library.dart';
+import 'package:lucerna/core/reward_song/interfaces/reward_song_library.dart';
+import 'package:lucerna/core/reward_song/models/reward_song.dart';
 
 class InMemoryRewardSongLibrary implements RewardSongLibrary {
   InMemoryRewardSongLibrary([this.rewardSong]);

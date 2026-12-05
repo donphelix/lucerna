@@ -1,0 +1,289 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:lucerna/core/books/models/book.dart';
+import 'package:lucerna/core/core_providers.dart';
+import 'package:lucerna/core/reward_song/interfaces/song_player.dart';
+import 'package:lucerna/core/settings/logic/reader_theme_schedule.dart';
+import 'package:lucerna/core/settings/models/reader_layout.dart';
+import 'package:lucerna/core/settings/models/reader_settings.dart';
+import 'package:lucerna/core/settings/models/reader_theme.dart';
+import 'package:lucerna/features/reader/data/services/reader_events.dart';
+import 'package:lucerna/features/reader/domain/models/goal_reached.dart';
+import 'package:lucerna/features/reader/domain/models/reader_event.dart';
+import 'package:lucerna/features/reader/presentation/controllers/reader_state.dart';
+import 'package:lucerna/features/reader/reader_providers.dart';
+import 'package:lucerna/formats/format_providers.dart';
+import 'package:lucerna/formats/interfaces/has_page_numbers.dart';
+import 'package:lucerna/formats/interfaces/has_table_of_contents.dart';
+import 'package:lucerna/formats/interfaces/reader_adapter.dart';
+import 'package:lucerna/formats/interfaces/restylable.dart';
+import 'package:lucerna/formats/models/chapter_page.dart';
+import 'package:lucerna/formats/models/locator.dart';
+
+final readerControllerProvider = NotifierProvider.autoDispose
+    .family<ReaderController, ReaderState, Book>(ReaderController.new);
+
+class ReaderController extends Notifier<ReaderState> {
+  ReaderController(this.book);
+
+  static const _themeSchedule = ReaderThemeSchedule();
+  static const scrollingTouchWindow = Duration(seconds: 3);
+
+  final Book book;
+
+  late ReaderEvents _readerEvents;
+  ReaderAdapter? _adapter;
+  StreamSubscription<Locator>? _positionSubscription;
+  StreamSubscription<ChapterPage>? _chapterPageSubscription;
+  StreamSubscription<void>? _appShownSubscription;
+  StreamSubscription<void>? _appHiddenSubscription;
+  StreamSubscription<GoalReached>? _goalReachedSubscription;
+  StreamSubscription<bool>? _songPlayingSubscription;
+  SongPlayer? _songPlayerInUse;
+  Timer? _themeChangeTimer;
+  bool _isMenuShownForChapterEnd = false;
+  bool _hasRequestedPageTurn = false;
+  DateTime? _pageLastTouchedAt;
+
+  @override
+  ReaderState build() {
+    _readerEvents = ref.read(readerEventsProvider);
+    ref.onDispose(_release);
+    unawaited(_open());
+    return const ReaderState();
+  }
+
+  void nextPage() {
+    _hasRequestedPageTurn = true;
+    unawaited(_adapter?.nextPage());
+  }
+
+  void notePageTouched() => _pageLastTouchedAt = ref.read(clockProvider)();
+
+  void previousPage() => unawaited(_adapter?.previousPage());
+
+  void toggleMenu() {
+    _isMenuShownForChapterEnd = false;
+    state = state.copyWith(isMenuVisible: !state.isMenuVisible);
+  }
+
+  void dismissGoalReached() => state = state.copyWith(clearGoalReached: true);
+
+  Future<void> playRewardSong() async {
+    final rewardSong = state.rewardSong;
+    if (rewardSong == null) return;
+    await ref.read(songPlayerProvider).play(rewardSong.filePath);
+  }
+
+  Future<void> stopRewardSong() => ref.read(songPlayerProvider).stop();
+
+  void goToChapter(int chapterIndex) {
+    _jumpToChapter(chapterIndex);
+    state = state.copyWith(isMenuVisible: false);
+  }
+
+  void nextChapter() {
+    final isFinishingChapter = state.chapterPage?.isLastInChapter ?? false;
+    if (isFinishingChapter) {
+      _hasRequestedPageTurn = true;
+      _openChapter(state.chapterIndex + 1);
+    } else {
+      _jumpToChapter(state.chapterIndex + 1);
+    }
+  }
+
+  void previousChapter() => _jumpToChapter(state.chapterIndex - 1);
+
+  void _jumpToChapter(int chapterIndex) {
+    _hasRequestedPageTurn = false;
+    _openChapter(chapterIndex);
+  }
+
+  void _openChapter(int chapterIndex) {
+    if (_adapter case final HasTableOfContents bookWithContents) {
+      unawaited(bookWithContents.goToChapter(chapterIndex));
+    }
+  }
+
+  Future<void> updateSettings(ReaderSettings settings) async {
+    final theme = _themeNow(settings);
+    state = state.copyWith(settings: settings, theme: theme);
+    _scheduleThemeChange();
+    if (_adapter case final Restylable restylableBook) {
+      _hasRequestedPageTurn = false;
+      await restylableBook.applySettings(settings, theme);
+    }
+    await _rememberForThisBook(settings);
+  }
+
+  Future<void> _rememberForThisBook(ReaderSettings settings) {
+    final settingsRepository = ref.read(settingsRepositoryProvider);
+    return settings == state.defaultSettings
+        ? settingsRepository.clearBookReaderSettings(book.id)
+        : settingsRepository.saveBookReaderSettings(book.id, settings);
+  }
+
+  ReaderTheme _themeNow(ReaderSettings settings) =>
+      _themeSchedule.themeFor(settings.themeChoice, ref.read(clockProvider)());
+
+  void _scheduleThemeChange() {
+    _themeChangeTimer?.cancel();
+    if (!state.settings.themeChoice.followsTimeOfDay) return;
+    final now = ref.read(clockProvider)();
+    _themeChangeTimer = Timer(
+      _themeSchedule.nextChangeAfter(now).difference(now),
+      _refreshTheme,
+    );
+  }
+
+  void _refreshTheme() {
+    if (!ref.mounted) return;
+    final theme = _themeNow(state.settings);
+    if (theme != state.theme) {
+      state = state.copyWith(theme: theme);
+      if (_adapter case final Restylable restylableBook) {
+        _hasRequestedPageTurn = false;
+        unawaited(restylableBook.applySettings(state.settings, theme));
+      }
+    }
+    _scheduleThemeChange();
+  }
+
+  Future<void> _open() async {
+    final settingsRepository = ref.read(settingsRepositoryProvider);
+    final progressRepository = ref.read(progressRepositoryProvider);
+    ReaderAdapter? openingAdapter;
+    ReaderSettings settings;
+    ReaderSettings defaultSettings;
+    Locator? savedLocator;
+    try {
+      openingAdapter = ref
+          .read(formatRegistryProvider)
+          .byFormatId(book.formatId)
+          .createAdapter();
+      defaultSettings = await settingsRepository.readerSettings();
+      settings =
+          await settingsRepository.bookReaderSettings(book.id) ??
+          defaultSettings;
+      savedLocator = await progressRepository.findByBookId(book.id);
+      if (openingAdapter case final Restylable restylableBook) {
+        await restylableBook.applySettings(settings, _themeNow(settings));
+      }
+      await openingAdapter.open(book, startAt: savedLocator);
+    } on Exception catch (openFailure) {
+      await openingAdapter?.close();
+      if (ref.mounted) state = state.copyWith(openFailure: openFailure);
+      return;
+    }
+    if (!ref.mounted) {
+      await openingAdapter.close();
+      return;
+    }
+    _adapter = openingAdapter;
+    _positionSubscription = openingAdapter.positionChanges.listen(
+      _onPositionChanged,
+    );
+    if (openingAdapter case final HasPageNumbers bookWithPageNumbers) {
+      _chapterPageSubscription = bookWithPageNumbers.chapterPageChanges.listen(
+        _onChapterPageChanged,
+      );
+    }
+    _readerEvents.emit(BookOpened(book.id));
+    state = state.copyWith(
+      adapter: openingAdapter,
+      settings: settings,
+      defaultSettings: defaultSettings,
+      theme: _themeNow(settings),
+      bookProgression: savedLocator?.bookProgression,
+      chapterIndex: savedLocator?.chapterIndex,
+    );
+    _scheduleThemeChange();
+    _appShownSubscription = ref
+        .read(appShownProvider)
+        .listen((_) => _refreshTheme());
+    _listenForGoalReached();
+  }
+
+  void _listenForGoalReached() {
+    _goalReachedSubscription = ref
+        .read(goalCelebrationsProvider)
+        .goalsReached
+        .listen((goalReached) => unawaited(_offerReward(goalReached)));
+  }
+
+  Future<void> _offerReward(GoalReached goalReached) async {
+    final rewardSong = await ref.read(rewardSongLibraryProvider).current();
+    if (!ref.mounted) return;
+    state = state.copyWith(goalReached: goalReached, rewardSong: rewardSong);
+    final songPlayer = ref.read(songPlayerProvider);
+    _songPlayerInUse = songPlayer;
+    _songPlayingSubscription ??= songPlayer.isPlayingChanges.listen(
+      _onSongPlayingChanged,
+    );
+    _appHiddenSubscription ??= ref
+        .read(appHiddenProvider)
+        .listen((_) => unawaited(stopRewardSong()));
+  }
+
+  void _onSongPlayingChanged(bool isSongPlaying) {
+    if (ref.mounted) state = state.copyWith(isSongPlaying: isSongPlaying);
+  }
+
+  void _onChapterPageChanged(ChapterPage chapterPage) {
+    final wasAtChapterEnd = state.chapterPage?.isLastInChapter ?? false;
+    final isAtChapterEnd = chapterPage.isLastInChapter;
+    if (isAtChapterEnd && !wasAtChapterEnd && !state.isMenuVisible) {
+      _isMenuShownForChapterEnd = true;
+      state = state.copyWith(chapterPage: chapterPage, isMenuVisible: true);
+    } else if (!isAtChapterEnd && _isMenuShownForChapterEnd) {
+      _isMenuShownForChapterEnd = false;
+      state = state.copyWith(chapterPage: chapterPage, isMenuVisible: false);
+    } else {
+      state = state.copyWith(chapterPage: chapterPage);
+    }
+  }
+
+  void _onPositionChanged(Locator locator) {
+    state = state.copyWith(
+      bookProgression: locator.bookProgression,
+      chapterIndex: locator.chapterIndex,
+    );
+    final isMovedByReading = _hasRequestedPageTurn || _isScrollingByTouch();
+    _hasRequestedPageTurn = false;
+    _readerEvents.emit(PositionChanged(locator, isJump: !isMovedByReading));
+  }
+
+  bool _isScrollingByTouch() {
+    final pageLastTouchedAt = _pageLastTouchedAt;
+    if (state.settings.layout != ReaderLayout.scrolled ||
+        pageLastTouchedAt == null) {
+      return false;
+    }
+    final timeSinceTouch = ref
+        .read(clockProvider)()
+        .difference(pageLastTouchedAt);
+    return timeSinceTouch <= scrollingTouchWindow;
+  }
+
+  void _stopSongStartedHere() {
+    unawaited(_songPlayingSubscription?.cancel());
+    unawaited(_appHiddenSubscription?.cancel());
+    final songPlayer = _songPlayerInUse;
+    if (songPlayer != null) unawaited(songPlayer.stop());
+  }
+
+  void _release() {
+    unawaited(_positionSubscription?.cancel());
+    unawaited(_chapterPageSubscription?.cancel());
+    unawaited(_appShownSubscription?.cancel());
+    unawaited(_goalReachedSubscription?.cancel());
+    _themeChangeTimer?.cancel();
+    _stopSongStartedHere();
+    final adapter = _adapter;
+    if (adapter == null) return;
+    _readerEvents.emit(BookClosed(book.id));
+    unawaited(adapter.close());
+  }
+}

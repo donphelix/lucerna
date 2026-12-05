@@ -4,14 +4,14 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
-import 'package:lucerna/features/routine/data/daily_goal_watcher.dart';
-import 'package:lucerna/features/routine/data/local_finished_book_counter.dart';
-import 'package:lucerna/features/routine/data/local_session_repository.dart';
-import 'package:lucerna/features/routine/data/local_streak_milestone_repository.dart';
-import 'package:lucerna/features/routine/data/session_tracker.dart';
-import 'package:lucerna/features/routine/domain/finished_book_counter.dart';
-import 'package:lucerna/features/routine/domain/session_repository.dart';
-import 'package:lucerna/features/routine/domain/streak_milestone_repository.dart';
+import 'package:lucerna/features/routine/data/repositories/local_finished_book_counter.dart';
+import 'package:lucerna/features/routine/data/repositories/local_session_repository.dart';
+import 'package:lucerna/features/routine/data/repositories/local_streak_milestone_repository.dart';
+import 'package:lucerna/features/routine/data/services/daily_goal_watcher.dart';
+import 'package:lucerna/features/routine/data/services/session_tracker.dart';
+import 'package:lucerna/features/routine/domain/interfaces/finished_book_counter.dart';
+import 'package:lucerna/features/routine/domain/interfaces/session_repository.dart';
+import 'package:lucerna/features/routine/domain/interfaces/streak_milestone_repository.dart';
 
 final sessionRepositoryProvider = Provider<SessionRepository>(
   (ref) => LocalSessionRepository(ref.watch(databaseProvider)),

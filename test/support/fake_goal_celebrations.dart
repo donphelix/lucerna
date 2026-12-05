@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:lucerna/features/reader/domain/goal_celebrations.dart';
-import 'package:lucerna/features/reader/domain/goal_reached.dart';
+import 'package:lucerna/features/reader/domain/interfaces/goal_celebrations.dart';
+import 'package:lucerna/features/reader/domain/models/goal_reached.dart';
 
 class FakeGoalCelebrations implements GoalCelebrations {
   final _goalsReached = StreamController<GoalReached>.broadcast();

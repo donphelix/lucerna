@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:lucerna/features/library/domain/opened_book_source.dart';
-import 'package:lucerna/features/library/domain/picked_file.dart';
+import 'package:lucerna/features/library/domain/interfaces/opened_book_source.dart';
+import 'package:lucerna/features/library/domain/models/picked_file.dart';
 
 class FakeOpenedBookSource implements OpenedBookSource {
   final _openedBookStream = StreamController<PickedFile>.broadcast();

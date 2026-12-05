@@ -65,13 +65,30 @@ Each feature has the same layers:
 | `presentation/` | Controllers (Riverpod notifiers), screens and widgets |
 | `<feature>_providers.dart` | Chooses the concrete implementation for each interface |
 
+Inside each layer, files are grouped by role:
+
+| Layer | Folder | Holds |
+|---|---|---|
+| `domain/` | `models/` | Plain, immutable data, such as `Reminder` or `ReadingSession` |
+| | `interfaces/` | What the feature needs from outside: repositories, pickers, schedulers |
+| | `logic/` | Pure rules with no state, such as `ReminderPlanner` or `TimeLeftEstimator` |
+| | `exceptions/` | The feature's errors |
+| `data/` | `repositories/` | Database implementations of the repository interfaces |
+| | `device/` | Platform features: file pickers, notifications, platform channels, audio |
+| | `services/` | Long-lived workers and observers, such as `BookImporter` or `SessionTracker` |
+| `presentation/` | `screens/` | Full screens |
+| | `controllers/` | Controllers, their state and the stream providers they drive |
+| | `widgets/` | Cards, sheets, sections and labels |
+
+`core/` and `formats/` use the same folder names where they fit (`formats/interfaces/`, `core/settings/models/`); small, closely related groups such as `core/book_server/` stay flat. A folder exists only once it holds a file, and every feature uses the same names, even when a layer has only one or two files.
+
 1. Dependencies point inward: `app` → `features` → `formats` → `core`. `core` imports nothing from the others, and `formats` imports nothing from `features` or `app`.
 2. A feature may use another feature only through its domain, its providers or its screens. Today `library` depends on `reader` to open books and to refresh after reading, `routine` depends on `reader` to hear reader events and to refresh the time left when the goal changes, `reminder` depends on `library` and `routine` to know the current book and today's reading, `settings` shows the `reminder` settings, and `reader` depends on no other feature. The app shell opens the book of a tapped reminder. When a feature must react to another that depends on it, it declares an interface in its own domain and `main.dart` plugs in the implementation: the reader shows `GoalCelebrations`, which the routine provides.
 3. Views contain no logic. They watch state and call controller methods.
 4. Controllers never import widgets and never construct repositories or services; they get them from providers, typed by interfaces.
 5. Only the `*_providers.dart` files and `main.dart` choose concrete implementations.
 6. The database is the source of truth.
-7. Tests mirror the `lib/` layout; shared fakes live in `test/support/`.
+7. Tests mirror the `lib/` layout, folder for folder: the test for `lib/features/reminder/domain/logic/reminder_planner.dart` is `test/features/reminder/domain/logic/reminder_planner_test.dart`. Shared fakes live in `test/support/`.
 
 ## Testing
 

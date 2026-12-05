@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucerna/core/book_server/book_content_server.dart';
-import 'package:lucerna/core/books/book_storage.dart';
-import 'package:lucerna/core/reward_song/device_song_player.dart';
-import 'package:lucerna/core/reward_song/reward_song_library.dart';
-import 'package:lucerna/core/reward_song/song_player.dart';
-import 'package:lucerna/core/settings/local_settings_repository.dart';
-import 'package:lucerna/core/settings/settings_repository.dart';
+import 'package:lucerna/core/books/storage/book_storage.dart';
+import 'package:lucerna/core/reward_song/device/device_song_player.dart';
+import 'package:lucerna/core/reward_song/interfaces/reward_song_library.dart';
+import 'package:lucerna/core/reward_song/interfaces/song_player.dart';
+import 'package:lucerna/core/settings/repositories/local_settings_repository.dart';
+import 'package:lucerna/core/settings/repositories/settings_repository.dart';
 import 'package:sqflite/sqflite.dart';
 
 final databaseProvider = Provider<Database>(

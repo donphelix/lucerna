@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:lucerna/core/settings/reader_settings.dart';
+import 'package:lucerna/core/settings/models/reader_settings.dart';
 import 'package:lucerna/core/widgets/reader_settings_form.dart';
 
 class ReaderDisplaySheet extends StatefulWidget {

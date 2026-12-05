@@ -4,12 +4,12 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 
 import 'package:lucerna/core/book_server/book_content_server.dart';
-import 'package:lucerna/core/books/book_storage.dart';
-import 'package:lucerna/formats/book_parser.dart';
-import 'package:lucerna/formats/epub/epub_adapter.dart';
-import 'package:lucerna/formats/epub/epub_parser.dart';
-import 'package:lucerna/formats/format_support.dart';
-import 'package:lucerna/formats/reader_adapter.dart';
+import 'package:lucerna/core/books/storage/book_storage.dart';
+import 'package:lucerna/formats/epub/display/epub_adapter.dart';
+import 'package:lucerna/formats/epub/parsing/epub_parser.dart';
+import 'package:lucerna/formats/interfaces/book_parser.dart';
+import 'package:lucerna/formats/interfaces/format_support.dart';
+import 'package:lucerna/formats/interfaces/reader_adapter.dart';
 
 class EpubFormat implements FormatSupport {
   const EpubFormat(this._storage, this._contentServer);

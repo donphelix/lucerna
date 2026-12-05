@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lucerna/core/books/book.dart';
-import 'package:lucerna/features/library/domain/finished_book_summary.dart';
+import 'package:lucerna/core/books/models/book.dart';
+import 'package:lucerna/features/library/domain/models/finished_book_summary.dart';
 import 'package:lucerna/features/library/presentation/widgets/finished_book_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 

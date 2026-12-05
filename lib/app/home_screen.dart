@@ -1,12 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:lucerna/core/books/book.dart';
-import 'package:lucerna/features/library/presentation/library_screen.dart';
-import 'package:lucerna/features/reader/presentation/reader_screen.dart';
+import 'package:lucerna/core/books/models/book.dart';
+import 'package:lucerna/features/library/presentation/screens/library_screen.dart';
+import 'package:lucerna/features/reader/presentation/screens/reader_screen.dart';
 import 'package:lucerna/features/reminder/reminder_providers.dart';
-import 'package:lucerna/features/routine/presentation/routine_screen.dart';
-import 'package:lucerna/features/settings/presentation/settings_screen.dart';
+import 'package:lucerna/features/routine/presentation/screens/routine_screen.dart';
+import 'package:lucerna/features/settings/presentation/screens/settings_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});

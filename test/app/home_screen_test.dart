@@ -1,26 +1,26 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucerna/app/lucerna_app.dart';
+import 'package:lucerna/core/books/models/book.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/features/library/library_providers.dart';
-import 'package:lucerna/features/library/presentation/library_screen.dart';
+import 'package:lucerna/features/library/presentation/screens/library_screen.dart';
+import 'package:lucerna/features/reader/presentation/screens/reader_screen.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
-import 'package:lucerna/features/routine/presentation/routine_screen.dart';
-import 'package:lucerna/features/routine/routine_providers.dart';
-import 'package:lucerna/core/books/book.dart';
-import 'package:lucerna/features/reader/presentation/reader_screen.dart';
 import 'package:lucerna/features/reminder/reminder_providers.dart';
-import 'package:lucerna/features/settings/presentation/settings_screen.dart';
+import 'package:lucerna/features/routine/presentation/screens/routine_screen.dart';
+import 'package:lucerna/features/routine/routine_providers.dart';
+import 'package:lucerna/features/settings/presentation/screens/settings_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_reminders.dart';
-import '../support/in_memory_reward_song_library.dart';
-import '../support/in_memory_progress_repository.dart';
 import '../support/fixed_finished_book_counter.dart';
-import '../support/in_memory_session_repository.dart';
-import '../support/in_memory_streak_milestone_repository.dart';
-import '../support/in_memory_settings_repository.dart';
 import '../support/in_memory_book_repository.dart';
+import '../support/in_memory_progress_repository.dart';
+import '../support/in_memory_reward_song_library.dart';
+import '../support/in_memory_session_repository.dart';
+import '../support/in_memory_settings_repository.dart';
+import '../support/in_memory_streak_milestone_repository.dart';
 
 void main() {
   late InMemoryStreakMilestoneRepository streakMilestones;
