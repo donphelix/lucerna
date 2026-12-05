@@ -12,7 +12,7 @@ void main() {
   }) => RoutineStats.fromMinutesByDay(
     minutesByDay: {
       for (
-        var daysAgo = includingToday ? 0 : 1;
+        int daysAgo = includingToday ? 0 : 1;
         daysAgo < days + (includingToday ? 0 : 1);
         daysAgo++
       )

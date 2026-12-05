@@ -60,7 +60,7 @@ class LocalSessionRepository implements SessionRepository {
     required DateTime from,
     required DateTime to,
   }) {
-    var partStart = from;
+    DateTime partStart = from;
     while (partStart.isBefore(to)) {
       final day = DateTime(partStart.year, partStart.month, partStart.day);
       final nextDay = DateTime(day.year, day.month, day.day + 1);

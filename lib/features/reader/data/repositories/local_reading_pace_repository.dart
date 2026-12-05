@@ -28,8 +28,8 @@ class LocalReadingPaceRepository implements ReadingPaceRepository {
       _timedSessionsWithProgressMostRecentFirst,
       const [],
     );
-    var readingTime = Duration.zero;
-    var bookProgressGained = 0.0;
+    Duration readingTime = Duration.zero;
+    double bookProgressGained = 0.0;
     try {
       while (readingTime < ReadingPace.measuredReadingSpan &&
           await cursor.moveNext()) {

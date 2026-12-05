@@ -107,7 +107,7 @@ class EpubBuilder {
     ];
     final spineItems = [
       for (
-        var chapterIndex = 0;
+        int chapterIndex = 0;
         chapterIndex < chapterFileNames.length;
         chapterIndex++
       )

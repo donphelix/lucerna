@@ -186,7 +186,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   Future<void> _open(Book book) async {
     final bookToFinishFirst = await _controller.bookToFinishFirst(book);
     if (!mounted) return;
-    var bookToOpen = book;
+    Book bookToOpen = book;
     if (bookToFinishFirst != null) {
       final shouldSwitch = await _askToFinishFirst(bookToFinishFirst);
       if (shouldSwitch == null || !mounted) return;

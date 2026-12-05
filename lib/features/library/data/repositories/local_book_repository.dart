@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'package:lucerna/core/books/logic/read_coverage.dart';
 import 'package:lucerna/core/books/models/book.dart';
+import 'package:lucerna/core/books/models/read_stretch.dart';
 import 'package:lucerna/core/books/storage/book_storage.dart';
 import 'package:lucerna/features/library/domain/interfaces/book_repository.dart';
 import 'package:lucerna/features/library/domain/models/book_reading_history.dart';
@@ -85,10 +86,12 @@ class LocalBookRepository implements BookRepository {
     );
     final readStretchesByBook = <String, List<ReadStretch>>{};
     for (final row in rows) {
-      (readStretchesByBook[row['book_id']! as String] ??= []).add((
-        start: (row['start_progress']! as num).toDouble(),
-        end: (row['end_progress']! as num).toDouble(),
-      ));
+      (readStretchesByBook[row['book_id']! as String] ??= []).add(
+        ReadStretch(
+          start: (row['start_progress']! as num).toDouble(),
+          end: (row['end_progress']! as num).toDouble(),
+        ),
+      );
     }
     return readStretchesByBook.map(
       (bookId, readStretches) =>

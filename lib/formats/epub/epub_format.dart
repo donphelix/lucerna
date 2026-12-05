@@ -72,7 +72,7 @@ class EpubFormat implements FormatSupport {
 
   static bool _startsWithZipSignature(Uint8List fileBytes) {
     if (fileBytes.length < _localFileHeaderLength) return false;
-    for (var index = 0; index < _zipSignature.length; index++) {
+    for (int index = 0; index < _zipSignature.length; index++) {
       if (fileBytes[index] != _zipSignature[index]) return false;
     }
     return true;

@@ -267,7 +267,7 @@ void main() {
     test('counts nothing when flipping through a book', () async {
       openBook();
       showPage(0);
-      for (var pageIndex = 1; pageIndex <= 40; pageIndex++) {
+      for (int pageIndex = 1; pageIndex <= 40; pageIndex++) {
         turnTo(pageIndex, after: const Duration(seconds: 2));
       }
       closeBook();
@@ -308,7 +308,7 @@ void main() {
         ),
       );
       passTime(const Duration(seconds: 30));
-      for (var step = 1; step <= 4; step++) {
+      for (int step = 1; step <= 4; step++) {
         readerEvents.add(
           PositionChanged(
             Locator(

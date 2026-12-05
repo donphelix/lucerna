@@ -83,7 +83,7 @@ void main() {
       startProgress: 0,
       endProgress: 1,
     );
-    for (var day = 20; day < 30; day++) {
+    for (int day = 20; day < 30; day++) {
       await addSession(
         startedAt: DateTime(2026, 11, day, 8),
         duration: const Duration(hours: 1),

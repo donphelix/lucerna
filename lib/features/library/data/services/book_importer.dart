@@ -69,7 +69,7 @@ class BookImporter {
     String fileName,
   ) async {
     final bookDirectory = await _storage.createBookDirectory(bookId);
-    var isSaved = false;
+    bool isSaved = false;
     try {
       final metadata = await format.createParser().parse(
         fileBytes,

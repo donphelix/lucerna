@@ -27,6 +27,9 @@ flutter run
    - No magic numbers or strings; use named constants.
    - No dead code, unused parameters or commented-out code.
    - Prefer immutability: `final`, `const` and immutable models.
+   - Write the type of a variable that changes instead of `var`: `double fractionRead = 0.0;`, `for (int index = 0; …)`.
+   - Put braces around the body of every `if`, even a single `return` or `continue`.
+   - Give a value its own small class when it has behaviour, instead of working on bare records or numbers: a `ReadStretch` knows its `length` and whether it `overlaps` another.
    - Handle errors where they can be handled; never swallow them silently without a clear reason expressed in the code.
    - Keep files focused; one main public type per file.
 4. **SOLID and design patterns.**

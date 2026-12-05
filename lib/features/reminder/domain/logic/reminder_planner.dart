@@ -41,7 +41,7 @@ abstract final class ReminderPlanner {
           dailyGoalMinutes: dailyGoalMinutes,
           currentBook: currentBook,
         ),
-      for (var daysAhead = 1; daysAhead <= daysPlannedAhead; daysAhead++)
+      for (int daysAhead = 1; daysAhead <= daysPlannedAhead; daysAhead++)
         _reminder(
           showAt: _reminderTimeOn(
             DateTime(now.year, now.month, now.day + daysAhead),

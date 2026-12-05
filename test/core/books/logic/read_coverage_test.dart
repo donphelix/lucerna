@@ -1,12 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucerna/core/books/logic/read_coverage.dart';
+import 'package:lucerna/core/books/models/read_stretch.dart';
 
 void main() {
   test('adds up separate stretches read', () {
     expect(
       ReadCoverage.fractionOf(const [
-        (start: 0.1, end: 0.2),
-        (start: 0.5, end: 0.6),
+        ReadStretch(start: 0.1, end: 0.2),
+        ReadStretch(start: 0.5, end: 0.6),
       ]),
       closeTo(0.2, 1e-9),
     );
@@ -15,9 +16,9 @@ void main() {
   test('counts a stretch read twice only once', () {
     expect(
       ReadCoverage.fractionOf(const [
-        (start: 0.1, end: 0.3),
-        (start: 0.2, end: 0.4),
-        (start: 0.1, end: 0.3),
+        ReadStretch(start: 0.1, end: 0.3),
+        ReadStretch(start: 0.2, end: 0.4),
+        ReadStretch(start: 0.1, end: 0.3),
       ]),
       closeTo(0.3, 1e-9),
     );
@@ -26,9 +27,9 @@ void main() {
   test('ignores empty stretches and keeps within the book', () {
     expect(
       ReadCoverage.fractionOf(const [
-        (start: 0.5, end: 0.5),
-        (start: 0.9, end: 1.2),
-        (start: -0.1, end: 0.1),
+        ReadStretch(start: 0.5, end: 0.5),
+        ReadStretch(start: 0.9, end: 1.2),
+        ReadStretch(start: -0.1, end: 0.1),
       ]),
       closeTo(0.2, 1e-9),
     );

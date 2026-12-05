@@ -33,7 +33,7 @@ class RoutineStats {
 
     final hasMetGoalToday = metGoalDaysAgo(0);
     final streakCountingStartsDaysAgo = hasMetGoalToday ? 0 : 1;
-    var streakDays = 0;
+    int streakDays = 0;
     while (metGoalDaysAgo(streakCountingStartsDaysAgo + streakDays)) {
       streakDays++;
     }
@@ -43,7 +43,7 @@ class RoutineStats {
       todayMinutes: minutesReadDaysAgo(0),
       streakDays: streakDays,
       minutesForLastSevenDays: [
-        for (var daysAgo = daysInWeek - 1; daysAgo >= 0; daysAgo--)
+        for (int daysAgo = daysInWeek - 1; daysAgo >= 0; daysAgo--)
           minutesReadDaysAgo(daysAgo),
       ],
       today: startOfToday,
@@ -92,7 +92,7 @@ class RoutineStats {
   double get todayGoalProgress => min(todayMinutes / goalMinutes, 1);
 
   List<DateTime> get lastSevenDays => [
-    for (var daysAgo = daysInWeek - 1; daysAgo >= 0; daysAgo--)
+    for (int daysAgo = daysInWeek - 1; daysAgo >= 0; daysAgo--)
       DateTime(today.year, today.month, today.day - daysAgo),
   ];
 }

@@ -43,7 +43,7 @@ void main() {
   late InMemoryProgressRepository progress;
   late InMemorySettingsRepository settings;
   late StreamController<void> appShown;
-  var now = DateTime(2026, 11, 30, 10);
+  DateTime now = DateTime(2026, 11, 30, 10);
 
   ProviderContainer containerFor(FakeReaderAdapter readerAdapter) {
     final providerContainer = ProviderContainer(
