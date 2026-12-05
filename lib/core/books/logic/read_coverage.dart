@@ -7,14 +7,18 @@ abstract final class ReadCoverage {
   static const _bookEnd = 1.0;
 
   static double fractionOf(Iterable<ReadStretch> readStretches) {
-    var fractionRead = 0.0;
-    var readUpTo = _bookStart;
+    double fractionRead = 0.0;
+    double readUpTo = _bookStart;
     for (final stretch in _inReadingOrder(readStretches)) {
-      if (stretch.end <= readUpTo) continue;
+      if (stretch.end <= readUpTo) {
+        continue;
+      }
+
       final newlyReadFrom = max(stretch.start, readUpTo);
       fractionRead += stretch.end - newlyReadFrom;
       readUpTo = stretch.end;
     }
+
     return fractionRead;
   }
 
