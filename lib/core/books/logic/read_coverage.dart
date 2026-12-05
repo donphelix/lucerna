@@ -1,20 +1,31 @@
 import 'dart:math';
 
+typedef ReadStretch = ({double start, double end});
+
 abstract final class ReadCoverage {
-  static double fractionOf(Iterable<(double, double)> readStretches) {
-    final sortedStretches = [
-      for (final (start, end) in readStretches)
-        if (end > start) (start.clamp(0.0, 1.0), end.clamp(0.0, 1.0)),
-    ]..sort((first, second) => first.$1.compareTo(second.$1));
-    var coveredFraction = 0.0;
-    var coveredUntil = 0.0;
-    for (final (start, end) in sortedStretches) {
-      final uncoveredStart = max(start, coveredUntil);
-      if (end > uncoveredStart) {
-        coveredFraction += end - uncoveredStart;
-        coveredUntil = end;
-      }
+  static const _bookStart = 0.0;
+  static const _bookEnd = 1.0;
+
+  static double fractionOf(Iterable<ReadStretch> readStretches) {
+    var fractionRead = 0.0;
+    var readUpTo = _bookStart;
+    for (final stretch in _inReadingOrder(readStretches)) {
+      if (stretch.end <= readUpTo) continue;
+      final newlyReadFrom = max(stretch.start, readUpTo);
+      fractionRead += stretch.end - newlyReadFrom;
+      readUpTo = stretch.end;
     }
-    return coveredFraction;
+    return fractionRead;
   }
+
+  static List<ReadStretch> _inReadingOrder(Iterable<ReadStretch> stretches) =>
+      stretches.map(_keptInsideBook).where(_isNotEmpty).toList()
+        ..sort((first, second) => first.start.compareTo(second.start));
+
+  static ReadStretch _keptInsideBook(ReadStretch stretch) => (
+    start: stretch.start.clamp(_bookStart, _bookEnd),
+    end: stretch.end.clamp(_bookStart, _bookEnd),
+  );
+
+  static bool _isNotEmpty(ReadStretch stretch) => stretch.end > stretch.start;
 }

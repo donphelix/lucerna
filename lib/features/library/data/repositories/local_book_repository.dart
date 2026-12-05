@@ -83,11 +83,11 @@ class LocalBookRepository implements BookRepository {
           : '$_readStretchesOfBooks AND book_id = ?',
       [?onlyBookId],
     );
-    final readStretchesByBook = <String, List<(double, double)>>{};
+    final readStretchesByBook = <String, List<ReadStretch>>{};
     for (final row in rows) {
       (readStretchesByBook[row['book_id']! as String] ??= []).add((
-        (row['start_progress']! as num).toDouble(),
-        (row['end_progress']! as num).toDouble(),
+        start: (row['start_progress']! as num).toDouble(),
+        end: (row['end_progress']! as num).toDouble(),
       ));
     }
     return readStretchesByBook.map(
