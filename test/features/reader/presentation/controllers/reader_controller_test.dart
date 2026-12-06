@@ -8,6 +8,7 @@ import 'package:lucerna/core/settings/models/reader_layout.dart';
 import 'package:lucerna/core/settings/models/reader_settings.dart';
 import 'package:lucerna/core/settings/models/reader_theme.dart';
 import 'package:lucerna/core/settings/models/reader_theme_choice.dart';
+import 'package:lucerna/core/settings/models/theme_times.dart';
 import 'package:lucerna/features/reader/domain/models/reader_event.dart';
 import 'package:lucerna/features/reader/presentation/controllers/reader_controller.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
@@ -382,6 +383,16 @@ void main() {
       ReaderTheme.night,
     );
     expect(adapter.appliedThemes.last, ReaderTheme.night);
+  });
+
+  test('follows the theme times set in Settings', () async {
+    settings.storedThemeTimes = const ThemeTimes(dayStartsAt: 5 * 60);
+    now = DateTime(2026, 11, 30, 5, 30);
+    await openReader();
+
+    final readerState = container.read(readerControllerProvider(book));
+    expect(readerState.theme, ReaderTheme.day);
+    expect(readerState.themeTimes, settings.storedThemeTimes);
   });
 
   test('keeps a chosen theme whatever the time of day', () async {

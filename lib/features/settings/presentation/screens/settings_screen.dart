@@ -1,10 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:lucerna/core/settings/models/theme_times.dart';
 import 'package:lucerna/core/widgets/reader_settings_form.dart';
 import 'package:lucerna/features/reminder/presentation/widgets/reminder_settings_section.dart';
 import 'package:lucerna/features/settings/presentation/controllers/settings_controller.dart';
+import 'package:lucerna/features/settings/presentation/controllers/theme_times_controller.dart';
 import 'package:lucerna/features/settings/presentation/widgets/reward_song_section.dart';
+import 'package:lucerna/features/settings/presentation/widgets/theme_times_section.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -21,6 +24,8 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final readerSettings = ref.watch(settingsControllerProvider);
+    final ThemeTimes themeTimes =
+        ref.watch(themeTimesControllerProvider).value ?? const ThemeTimes();
     final textTheme = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: const Text(title)),
@@ -37,10 +42,13 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(height: _hintSpacing),
             ReaderSettingsForm(
               settings: settings,
+              themeTimes: themeTimes,
               onSettingsChanged: ref
                   .read(settingsControllerProvider.notifier)
                   .updateReaderSettings,
             ),
+            const SizedBox(height: _sectionSpacing),
+            const ThemeTimesSection(),
           ],
         ),
         _ => const Center(child: CircularProgressIndicator()),

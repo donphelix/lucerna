@@ -7,7 +7,9 @@ import 'package:lucerna/core/settings/models/reader_font.dart';
 import 'package:lucerna/core/settings/models/reader_line_spacing.dart';
 import 'package:lucerna/core/settings/models/reader_settings.dart';
 import 'package:lucerna/core/settings/models/reader_theme_choice.dart';
+import 'package:lucerna/core/settings/models/reader_theme.dart';
 import 'package:lucerna/core/settings/models/reminder_settings.dart';
+import 'package:lucerna/core/settings/models/theme_times.dart';
 import 'package:lucerna/core/widgets/reader_settings_form.dart';
 import 'package:lucerna/features/reminder/data/services/reminder_refresher.dart';
 import 'package:lucerna/features/reminder/presentation/widgets/reminder_settings_section.dart';
@@ -15,6 +17,7 @@ import 'package:lucerna/features/reminder/reminder_providers.dart';
 import 'package:lucerna/features/settings/domain/models/picked_song.dart';
 import 'package:lucerna/features/settings/presentation/screens/settings_screen.dart';
 import 'package:lucerna/features/settings/presentation/widgets/reward_song_section.dart';
+import 'package:lucerna/features/settings/presentation/widgets/theme_times_section.dart';
 import 'package:lucerna/features/settings/settings_providers.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -186,5 +189,46 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(RewardSongSection.noSongLabel), findsOneWidget);
+  });
+
+  testWidgets('shows the theme times and uses them in the theme hint', (
+    tester,
+  ) async {
+    settings.storedThemeTimes = const ThemeTimes(dayStartsAt: 5 * 60);
+    await pumpSettings(tester);
+
+    expect(find.text(ThemeTimesSection.heading), findsOneWidget);
+    expect(find.text('5:00 AM'), findsOneWidget);
+    expect(
+      find.text('Day from 5:00 AM, Evening from 6:00 PM, Night from 9:00 PM'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('changes when a theme starts', (tester) async {
+    await pumpSettings(tester);
+
+    await tester.tap(find.text(ThemeTimesSection.startLabel(ReaderTheme.day)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.keyboard_outlined));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, '5');
+    await tester.enterText(find.byType(TextFormField).last, '30');
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(settings.storedThemeTimes.dayStartsAt, 5 * 60 + 30);
+    expect(find.text('5:30 AM'), findsOneWidget);
+  });
+
+  testWidgets('restores the default theme times', (tester) async {
+    settings.storedThemeTimes = const ThemeTimes(dayStartsAt: 5 * 60);
+    await pumpSettings(tester);
+
+    await tester.tap(find.text(ThemeTimesSection.restoreDefaultsLabel));
+    await tester.pumpAndSettle();
+
+    expect(settings.storedThemeTimes, const ThemeTimes());
+    expect(find.text(ThemeTimesSection.restoreDefaultsLabel), findsNothing);
   });
 }

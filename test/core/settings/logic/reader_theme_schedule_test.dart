@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucerna/core/settings/logic/reader_theme_schedule.dart';
 import 'package:lucerna/core/settings/models/reader_theme.dart';
 import 'package:lucerna/core/settings/models/reader_theme_choice.dart';
+import 'package:lucerna/core/settings/models/theme_times.dart';
 
 void main() {
   const schedule = ReaderThemeSchedule();
@@ -34,5 +35,30 @@ void main() {
       schedule.themeFor(ReaderThemeChoice.automatic, todayAt(12)),
       ReaderTheme.day,
     );
+  });
+
+  test('follows the times you set, to the minute', () {
+    const earlyRiserSchedule = ReaderThemeSchedule(
+      ThemeTimes(dayStartsAt: 5 * 60 + 30, eveningStartsAt: 17 * 60),
+    );
+
+    expect(earlyRiserSchedule.themeAt(todayAt(5, 29)), ReaderTheme.night);
+    expect(earlyRiserSchedule.themeAt(todayAt(5, 30)), ReaderTheme.day);
+    expect(earlyRiserSchedule.themeAt(todayAt(17)), ReaderTheme.evening);
+    expect(earlyRiserSchedule.nextChangeAfter(todayAt(3)), todayAt(5, 30));
+    expect(
+      earlyRiserSchedule.nextChangeAfter(todayAt(22)),
+      DateTime(2026, 12, 1, 5, 30),
+    );
+  });
+
+  test('keeps the evening theme until a night that starts after midnight', () {
+    const lateNightSchedule = ReaderThemeSchedule(
+      ThemeTimes(nightStartsAt: 30),
+    );
+
+    expect(lateNightSchedule.themeAt(todayAt(23, 59)), ReaderTheme.evening);
+    expect(lateNightSchedule.themeAt(todayAt(0, 30)), ReaderTheme.night);
+    expect(lateNightSchedule.nextChangeAfter(todayAt(0, 10)), todayAt(0, 30));
   });
 }

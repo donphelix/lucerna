@@ -203,6 +203,7 @@ class _ReaderTopBar extends StatelessWidget implements PreferredSizeWidget {
             context,
             initialSettings: readerState.settings,
             defaultSettings: readerState.defaultSettings,
+            themeTimes: readerState.themeTimes,
             onSettingsChanged: onSettingsChanged,
           ),
         ),

@@ -1,6 +1,7 @@
 import 'package:lucerna/core/reward_song/models/reward_song.dart';
 import 'package:lucerna/core/settings/models/reader_settings.dart';
 import 'package:lucerna/core/settings/models/reader_theme.dart';
+import 'package:lucerna/core/settings/models/theme_times.dart';
 import 'package:lucerna/features/reader/domain/models/goal_reached.dart';
 import 'package:lucerna/formats/interfaces/has_table_of_contents.dart';
 import 'package:lucerna/formats/interfaces/reader_adapter.dart';
@@ -14,6 +15,7 @@ class ReaderState {
     this.settings = const ReaderSettings(),
     this.defaultSettings = const ReaderSettings(),
     this.theme = ReaderTheme.day,
+    this.themeTimes = const ThemeTimes(),
     this.bookProgression = 0,
     this.isMenuVisible = false,
     this.openFailure,
@@ -28,6 +30,7 @@ class ReaderState {
   final ReaderSettings settings;
   final ReaderSettings defaultSettings;
   final ReaderTheme theme;
+  final ThemeTimes themeTimes;
   final double bookProgression;
   final bool isMenuVisible;
   final Object? openFailure;
@@ -60,6 +63,7 @@ class ReaderState {
     ReaderSettings? settings,
     ReaderSettings? defaultSettings,
     ReaderTheme? theme,
+    ThemeTimes? themeTimes,
     double? bookProgression,
     bool? isMenuVisible,
     Object? openFailure,
@@ -74,6 +78,7 @@ class ReaderState {
     settings: settings ?? this.settings,
     defaultSettings: defaultSettings ?? this.defaultSettings,
     theme: theme ?? this.theme,
+    themeTimes: themeTimes ?? this.themeTimes,
     bookProgression: bookProgression ?? this.bookProgression,
     isMenuVisible: isMenuVisible ?? this.isMenuVisible,
     openFailure: openFailure ?? this.openFailure,

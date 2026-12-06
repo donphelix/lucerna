@@ -1,5 +1,6 @@
 import 'package:lucerna/core/settings/models/reader_settings.dart';
 import 'package:lucerna/core/settings/models/reminder_settings.dart';
+import 'package:lucerna/core/settings/models/theme_times.dart';
 import 'package:lucerna/core/settings/repositories/settings_repository.dart';
 
 class InMemorySettingsRepository implements SettingsRepository {
@@ -7,12 +8,14 @@ class InMemorySettingsRepository implements SettingsRepository {
     this.storedReaderSettings = const ReaderSettings(),
     this.storedDailyGoalMinutes = 15,
     this.storedReminderSettings = const ReminderSettings(),
+    this.storedThemeTimes = const ThemeTimes(),
   });
 
   ReaderSettings storedReaderSettings;
   final storedBookReaderSettings = <String, ReaderSettings>{};
   int storedDailyGoalMinutes;
   ReminderSettings storedReminderSettings;
+  ThemeTimes storedThemeTimes;
 
   @override
   Future<ReaderSettings> readerSettings() async => storedReaderSettings;
@@ -48,4 +51,11 @@ class InMemorySettingsRepository implements SettingsRepository {
   @override
   Future<void> saveReminderSettings(ReminderSettings settings) async =>
       storedReminderSettings = settings;
+
+  @override
+  Future<ThemeTimes> themeTimes() async => storedThemeTimes;
+
+  @override
+  Future<void> saveThemeTimes(ThemeTimes times) async =>
+      storedThemeTimes = times;
 }

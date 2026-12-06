@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:lucerna/core/settings/models/reader_settings.dart';
+import 'package:lucerna/core/settings/models/theme_times.dart';
 import 'package:lucerna/core/widgets/reader_settings_form.dart';
 
 class ReaderDisplaySheet extends StatefulWidget {
@@ -8,6 +9,7 @@ class ReaderDisplaySheet extends StatefulWidget {
     super.key,
     required this.initialSettings,
     required this.defaultSettings,
+    required this.themeTimes,
     required this.onSettingsChanged,
   });
 
@@ -17,6 +19,7 @@ class ReaderDisplaySheet extends StatefulWidget {
     BuildContext context, {
     required ReaderSettings initialSettings,
     required ReaderSettings defaultSettings,
+    required ThemeTimes themeTimes,
     required ValueChanged<ReaderSettings> onSettingsChanged,
   }) => showModalBottomSheet<void>(
     context: context,
@@ -25,12 +28,14 @@ class ReaderDisplaySheet extends StatefulWidget {
     builder: (sheetContext) => ReaderDisplaySheet(
       initialSettings: initialSettings,
       defaultSettings: defaultSettings,
+      themeTimes: themeTimes,
       onSettingsChanged: onSettingsChanged,
     ),
   );
 
   final ReaderSettings initialSettings;
   final ReaderSettings defaultSettings;
+  final ThemeTimes themeTimes;
   final ValueChanged<ReaderSettings> onSettingsChanged;
 
   @override
@@ -52,6 +57,7 @@ class _ReaderDisplaySheetState extends State<ReaderDisplaySheet> {
       child: ReaderSettingsForm(
         settings: _settings,
         defaultSettings: widget.defaultSettings,
+        themeTimes: widget.themeTimes,
         onSettingsChanged: _changeSettings,
       ),
     ),

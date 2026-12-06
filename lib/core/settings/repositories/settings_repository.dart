@@ -1,5 +1,6 @@
 import 'package:lucerna/core/settings/models/reader_settings.dart';
 import 'package:lucerna/core/settings/models/reminder_settings.dart';
+import 'package:lucerna/core/settings/models/theme_times.dart';
 
 abstract interface class SettingsRepository {
   Future<ReaderSettings> readerSettings();
@@ -19,4 +20,8 @@ abstract interface class SettingsRepository {
   Future<ReminderSettings> reminderSettings();
 
   Future<void> saveReminderSettings(ReminderSettings settings);
+
+  Future<ThemeTimes> themeTimes();
+
+  Future<void> saveThemeTimes(ThemeTimes times);
 }

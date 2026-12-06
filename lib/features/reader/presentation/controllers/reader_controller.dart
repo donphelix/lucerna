@@ -9,6 +9,7 @@ import 'package:lucerna/core/settings/logic/reader_theme_schedule.dart';
 import 'package:lucerna/core/settings/models/reader_layout.dart';
 import 'package:lucerna/core/settings/models/reader_settings.dart';
 import 'package:lucerna/core/settings/models/reader_theme.dart';
+import 'package:lucerna/core/settings/models/theme_times.dart';
 import 'package:lucerna/features/reader/data/services/reader_events.dart';
 import 'package:lucerna/features/reader/domain/models/goal_reached.dart';
 import 'package:lucerna/features/reader/domain/models/reader_event.dart';
@@ -28,7 +29,6 @@ final readerControllerProvider = NotifierProvider.autoDispose
 class ReaderController extends Notifier<ReaderState> {
   ReaderController(this.book);
 
-  static const _themeSchedule = ReaderThemeSchedule();
   static const scrollingTouchWindow = Duration(seconds: 3);
 
   final Book book;
@@ -127,6 +127,9 @@ class ReaderController extends Notifier<ReaderState> {
         : settingsRepository.saveBookReaderSettings(book.id, settings);
   }
 
+  ReaderThemeSchedule get _themeSchedule =>
+      ReaderThemeSchedule(state.themeTimes);
+
   ReaderTheme _themeNow(ReaderSettings settings) =>
       _themeSchedule.themeFor(settings.themeChoice, ref.read(clockProvider)());
 
@@ -174,6 +177,12 @@ class ReaderController extends Notifier<ReaderState> {
           await settingsRepository.bookReaderSettings(book.id) ??
           defaultSettings;
       savedLocator = await progressRepository.findByBookId(book.id);
+      final ThemeTimes themeTimes = await settingsRepository.themeTimes();
+      if (!ref.mounted) {
+        await openingAdapter.close();
+        return;
+      }
+      state = state.copyWith(themeTimes: themeTimes);
       if (openingAdapter case final Restylable restylableBook) {
         await restylableBook.applySettings(settings, _themeNow(settings));
       }

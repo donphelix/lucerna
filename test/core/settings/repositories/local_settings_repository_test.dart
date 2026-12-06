@@ -3,6 +3,7 @@ import 'package:lucerna/core/database/app_database.dart';
 import 'package:lucerna/core/settings/models/reader_settings.dart';
 import 'package:lucerna/core/settings/models/reader_theme_choice.dart';
 import 'package:lucerna/core/settings/models/reminder_settings.dart';
+import 'package:lucerna/core/settings/models/theme_times.dart';
 import 'package:lucerna/core/settings/repositories/local_settings_repository.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -63,6 +64,21 @@ void main() {
     await repository.saveReminderSettings(settings);
 
     expect(await repository.reminderSettings(), settings);
+  });
+
+  test('starts with the default theme times', () async {
+    expect(await repository.themeTimes(), const ThemeTimes());
+  });
+
+  test('remembers the theme times', () async {
+    const themeTimes = ThemeTimes(
+      dayStartsAt: 5 * 60,
+      eveningStartsAt: 17 * 60,
+    );
+
+    await repository.saveThemeTimes(themeTimes);
+
+    expect(await repository.themeTimes(), themeTimes);
   });
 
   test('remembers the daily goal', () async {

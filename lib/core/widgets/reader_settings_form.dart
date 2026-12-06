@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:lucerna/core/settings/logic/reader_theme_schedule.dart';
+import 'package:lucerna/core/formatting/clock_time_format.dart';
 import 'package:lucerna/core/settings/models/reader_font.dart';
 import 'package:lucerna/core/settings/models/reader_layout.dart';
 import 'package:lucerna/core/settings/models/reader_line_spacing.dart';
 import 'package:lucerna/core/settings/models/reader_settings.dart';
 import 'package:lucerna/core/settings/models/reader_theme_choice.dart';
+import 'package:lucerna/core/settings/models/theme_times.dart';
 
 class ReaderSettingsForm extends StatefulWidget {
   const ReaderSettingsForm({
@@ -13,6 +14,7 @@ class ReaderSettingsForm extends StatefulWidget {
     required this.settings,
     required this.onSettingsChanged,
     this.defaultSettings = const ReaderSettings(),
+    this.themeTimes = const ThemeTimes(),
   });
 
   static const themeHeading = 'Theme';
@@ -21,10 +23,6 @@ class ReaderSettingsForm extends StatefulWidget {
   static const layoutHeading = 'Page turning';
   static const textSizeHeading = 'Text size';
   static const restoreDefaultsLabel = 'Restore defaults';
-  static const automaticThemeHint =
-      'Day from ${ReaderThemeSchedule.dayStartHour}:00, '
-      'Evening from ${ReaderThemeSchedule.eveningStartHour}:00, '
-      'Night from ${ReaderThemeSchedule.nightStartHour}:00';
   static const smallestFontScale = 0.8;
   static const largestFontScale = 1.8;
   static const _fontScaleSteps = 10;
@@ -35,6 +33,15 @@ class ReaderSettingsForm extends StatefulWidget {
   final ReaderSettings settings;
   final ValueChanged<ReaderSettings> onSettingsChanged;
   final ReaderSettings defaultSettings;
+  final ThemeTimes themeTimes;
+
+  static String automaticThemeHint(
+    ThemeTimes themeTimes,
+    String Function(int minutesAfterMidnight) formatTime,
+  ) => [
+    for (final theme in themeTimes.themesInDayOrder)
+      '${theme.label} from ${formatTime(themeTimes.startOf(theme))}',
+  ].join(', ');
 
   @override
   State<ReaderSettingsForm> createState() => _ReaderSettingsFormState();
@@ -68,6 +75,7 @@ class _ReaderSettingsFormState extends State<ReaderSettingsForm> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _ThemeSection(
+          themeTimes: widget.themeTimes,
           selected: settings.themeChoice,
           onSelected: (themeChoice) =>
               _change(settings.copyWith(themeChoice: themeChoice)),
@@ -122,10 +130,15 @@ class _ReaderSettingsFormState extends State<ReaderSettingsForm> {
 }
 
 class _ThemeSection extends StatelessWidget {
-  const _ThemeSection({required this.selected, required this.onSelected});
+  const _ThemeSection({
+    required this.themeTimes,
+    required this.selected,
+    required this.onSelected,
+  });
 
   static const _chipSpacing = 8.0;
 
+  final ThemeTimes themeTimes;
   final ReaderThemeChoice selected;
   final ValueChanged<ReaderThemeChoice> onSelected;
 
@@ -157,7 +170,11 @@ class _ThemeSection extends StatelessWidget {
           ),
           if (selected.followsTimeOfDay)
             Text(
-              ReaderSettingsForm.automaticThemeHint,
+              ReaderSettingsForm.automaticThemeHint(
+                themeTimes,
+                (minutesAfterMidnight) =>
+                    ClockTimeFormat.of(context, minutesAfterMidnight),
+              ),
               style: textTheme.bodySmall,
             ),
         ],
