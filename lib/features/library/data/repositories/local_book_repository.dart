@@ -1,7 +1,5 @@
-import 'package:path/path.dart' as path;
 import 'package:sqflite/sqflite.dart';
 
-import 'package:lucerna/core/books/interfaces/book_storage.dart';
 import 'package:lucerna/core/books/logic/read_coverage.dart';
 import 'package:lucerna/core/books/models/book.dart';
 import 'package:lucerna/core/books/models/read_stretch.dart';
@@ -9,7 +7,7 @@ import 'package:lucerna/features/library/domain/interfaces/book_repository.dart'
 import 'package:lucerna/features/library/domain/models/book_reading_history.dart';
 
 class LocalBookRepository implements BookRepository {
-  const LocalBookRepository(this._database, this._storage);
+  const LocalBookRepository(this._database);
 
   static const _booksTable = 'books';
   static const _idColumn = 'id';
@@ -44,7 +42,6 @@ class LocalBookRepository implements BookRepository {
       'ORDER BY COALESCE(locators.updated_at, books.added_at) DESC';
 
   final Database _database;
-  final BookStorage _storage;
 
   @override
   Future<List<Book>> getAll() async {
@@ -124,7 +121,7 @@ class LocalBookRepository implements BookRepository {
     _titleColumn: book.title,
     _authorColumn: book.author,
     _formatColumn: book.formatId,
-    _coverColumn: _relativeCoverPath(book),
+    _coverColumn: book.coverPath,
     _addedAtColumn: book.addedAt.millisecondsSinceEpoch,
   });
 
@@ -169,29 +166,18 @@ class LocalBookRepository implements BookRepository {
       ? null
       : DateTime.fromMillisecondsSinceEpoch(millisecondsSinceEpoch as int);
 
-  String? _relativeCoverPath(Book book) {
-    final coverPath = book.coverPath;
-    if (coverPath == null) {
-      return null;
-    }
-    return path.relative(coverPath, from: _storage.bookDirectory(book.id).path);
-  }
-
   Book _bookFromRow(
     Map<String, Object?> row,
     Map<String, double> readFractions,
   ) {
     final bookId = row[_idColumn] as String;
-    final relativeCoverPath = row[_coverColumn] as String?;
     return Book(
       id: bookId,
       title: row[_titleColumn] as String,
       author: row[_authorColumn] as String,
       formatId: row[_formatColumn] as String,
       addedAt: DateTime.fromMillisecondsSinceEpoch(row[_addedAtColumn] as int),
-      coverPath: relativeCoverPath == null
-          ? null
-          : path.join(_storage.bookDirectory(bookId).path, relativeCoverPath),
+      coverPath: row[_coverColumn] as String?,
       readingProgress:
           (row[_readingProgressColumn] as num?)?.toDouble() ?? _unreadProgress,
       readFraction: readFractions[bookId] ?? _unreadProgress,

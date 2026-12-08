@@ -7,11 +7,11 @@ import 'package:lucerna/formats/epub/epub_format.dart';
 
 import '../../support/epub_builder.dart';
 import '../../support/fake_book_content_server.dart';
-import '../../support/recording_book_storage.dart';
+import '../../support/in_memory_book_content_store.dart';
 
 void main() {
   final epubFormat = EpubFormat(
-    RecordingBookStorage(),
+    InMemoryBookContentStore(),
     FakeBookContentServer(),
   );
 

@@ -1,9 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:path/path.dart' as path;
 import 'package:xml/xml.dart';
 
+import 'package:lucerna/core/books/models/book_files.dart';
 import 'package:lucerna/formats/epub/parsing/epub_content.dart';
 
 class EpubSvgCover {
@@ -24,7 +25,7 @@ class EpubSvgCover {
 
   Future<String?> rasterCoverPath(
     String svgContentPath,
-    Directory bookDirectory,
+    BookFiles bookFiles,
   ) async {
     final XmlDocument svgDocument;
     try {
@@ -44,7 +45,7 @@ class EpubSvgCover {
       return _saveEmbeddedImage(
         imageSubtype: embeddedImage.group(1)!,
         base64Data: embeddedImage.group(2)!,
-        bookDirectory: bookDirectory,
+        bookFiles: bookFiles,
       );
     }
     return _linkedImagePath(svgContentPath, imageLink);
@@ -64,9 +65,9 @@ class EpubSvgCover {
   static Future<String?> _saveEmbeddedImage({
     required String imageSubtype,
     required String base64Data,
-    required Directory bookDirectory,
+    required BookFiles bookFiles,
   }) async {
-    final List<int> imageBytes;
+    final Uint8List imageBytes;
     try {
       imageBytes = base64.decode(base64.normalize(base64Data.trim()));
     } on FormatException {
@@ -75,25 +76,26 @@ class EpubSvgCover {
     final fileExtension = imageSubtype == _jpegSubtype
         ? _jpegExtension
         : imageSubtype;
-    final coverFile = File(
-      path.join(bookDirectory.path, '$extractedCoverName.$fileExtension'),
-    );
-    await coverFile.writeAsBytes(imageBytes);
-    return coverFile.path;
+    final String coverPath = '$extractedCoverName.$fileExtension';
+    await bookFiles.write(coverPath, imageBytes);
+    return coverPath;
   }
 
   Future<String?> _linkedImagePath(
     String svgContentPath,
     String imageLink,
   ) async {
-    final File imageFile;
+    final String imageContentPath = EpubContent.resolve(
+      EpubContent.directoryOf(svgContentPath),
+      imageLink,
+    );
     try {
-      imageFile = _content.fileAt(
-        EpubContent.resolve(EpubContent.directoryOf(svgContentPath), imageLink),
-      );
+      if (!await _content.contains(imageContentPath)) {
+        return null;
+      }
+      return EpubContent.bookPathOfLink(imageContentPath);
     } on FormatException {
       return null;
     }
-    return await imageFile.exists() ? imageFile.path : null;
   }
 }

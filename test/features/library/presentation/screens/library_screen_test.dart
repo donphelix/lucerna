@@ -28,7 +28,7 @@ import '../../../../support/fixed_reading_pace_repository.dart';
 import '../../../../support/in_memory_book_repository.dart';
 import '../../../../support/in_memory_progress_repository.dart';
 import '../../../../support/in_memory_settings_repository.dart';
-import '../../../../support/recording_book_storage.dart';
+import '../../../../support/in_memory_book_content_store.dart';
 
 void main() {
   const fifthOfABookAnHour = ReadingPace(bookProgressPerHour: 0.2);
@@ -56,9 +56,9 @@ void main() {
   final walden = bookNamed('Walden', readingProgress: 0.3, readFraction: 0.3);
   final emma = bookNamed('Emma');
 
-  late RecordingBookStorage storage;
+  late InMemoryBookContentStore store;
 
-  setUp(() => storage = RecordingBookStorage());
+  setUp(() => store = InMemoryBookContentStore());
 
   Future<InMemoryBookRepository> pumpLibrary(
     WidgetTester tester,
@@ -69,7 +69,7 @@ void main() {
       ProviderScope(
         overrides: [
           bookRepositoryProvider.overrideWithValue(books),
-          bookStorageProvider.overrideWithValue(storage),
+          bookContentStoreProvider.overrideWithValue(store),
           progressRepositoryProvider.overrideWithValue(
             InMemoryProgressRepository(),
           ),
@@ -344,7 +344,7 @@ void main() {
     await tapText(tester, BookCard.removeLabel);
 
     expect(await books.getAll(), isEmpty);
-    expect(storage.deletedBookIds, ['emma']);
+    expect(store.deletedBookIds, ['emma']);
     expect(find.text(LibraryScreen.emptyMessage), findsOneWidget);
   });
 
@@ -379,7 +379,7 @@ void main() {
         ProviderScope(
           overrides: [
             bookRepositoryProvider.overrideWithValue(books),
-            bookStorageProvider.overrideWithValue(storage),
+            bookContentStoreProvider.overrideWithValue(store),
             progressRepositoryProvider.overrideWithValue(
               InMemoryProgressRepository(),
             ),
@@ -468,7 +468,7 @@ void main() {
 
 class _ImporterReturning extends BookImporter {
   _ImporterReturning(this._result, BookRepository books)
-    : super(FormatRegistry(const []), RecordingBookStorage(), books);
+    : super(FormatRegistry(const []), InMemoryBookContentStore(), books);
 
   final BookImportResult _result;
 

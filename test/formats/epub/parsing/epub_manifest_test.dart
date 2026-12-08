@@ -1,8 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucerna/core/books/models/book_files.dart';
 import 'package:lucerna/formats/epub/parsing/epub_manifest.dart';
 import 'package:lucerna/formats/models/table_of_contents_entry.dart';
+
+import '../../../support/in_memory_book_content_store.dart';
 
 void main() {
   const manifest = EpubManifest(
@@ -23,13 +24,10 @@ void main() {
   });
 
   test('survives saving and loading', () async {
-    final bookDirectory = await Directory.systemTemp.createTemp(
-      'lucerna_manifest_',
-    );
-    addTearDown(() => bookDirectory.delete(recursive: true));
+    final BookFiles bookFiles = BookFiles(InMemoryBookContentStore(), 'walden');
 
-    await manifest.save(bookDirectory);
-    final loadedManifest = await EpubManifest.load(bookDirectory);
+    await manifest.save(bookFiles);
+    final loadedManifest = await EpubManifest.load(bookFiles);
 
     expect(loadedManifest.chapterPaths, manifest.chapterPaths);
     expect(loadedManifest.chapterSizes, manifest.chapterSizes);

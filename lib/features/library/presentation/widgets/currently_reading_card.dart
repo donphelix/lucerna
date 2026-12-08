@@ -53,7 +53,7 @@ class CurrentlyReadingCard extends StatelessWidget {
                 height: _coverHeight,
                 child: ClipRRect(
                   borderRadius: _cornerRadius,
-                  child: BookCover(coverPath: book.coverPath),
+                  child: BookCover(book: book),
                 ),
               ),
               const SizedBox(width: _coverSpacing),

@@ -1,9 +1,7 @@
-import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:path/path.dart' as path;
-
+import 'package:lucerna/core/books/models/book_files.dart';
 import 'package:lucerna/formats/epub/parsing/epub_archive_extractor.dart';
 import 'package:lucerna/formats/epub/parsing/epub_content.dart';
 import 'package:lucerna/formats/epub/parsing/epub_manifest.dart';
@@ -19,14 +17,9 @@ class EpubParser implements BookParser {
   static const _smallestCountedChapterSize = 1;
 
   @override
-  Future<BookMetadata> parse(
-    Uint8List fileBytes,
-    Directory bookDirectory,
-  ) async {
-    final content = EpubContent(
-      Directory(path.join(bookDirectory.path, EpubManifest.contentFolderName)),
-    );
-    await EpubArchiveExtractor.extract(fileBytes, content.directory);
+  Future<BookMetadata> parse(Uint8List fileBytes, BookFiles bookFiles) async {
+    await EpubArchiveExtractor.extract(fileBytes, bookFiles);
+    final EpubContent content = EpubContent(bookFiles);
 
     final package = await EpubPackageDocument.read(content);
     final chapterPaths = package.chapterPaths;
@@ -42,16 +35,12 @@ class EpubParser implements BookParser {
       ],
       tableOfContents: await EpubTableOfContentsReader(content)
           .readOrEmptyWhenBroken(package, chapterPaths),
-    ).save(bookDirectory);
+    ).save(bookFiles);
 
     return BookMetadata(
       title: package.title,
       author: package.author,
-      coverPath: await _coverPath(
-        content,
-        package.coverImagePath,
-        bookDirectory,
-      ),
+      coverPath: await _coverPath(content, package.coverImagePath, bookFiles),
     );
   }
 
@@ -59,29 +48,24 @@ class EpubParser implements BookParser {
     EpubContent content,
     String chapterPath,
   ) async {
-    final chapterFile = content.fileAt(chapterPath);
-    if (!await chapterFile.exists()) {
+    final Uint8List? chapterBytes = await content.read(chapterPath);
+    if (chapterBytes == null) {
       return _smallestCountedChapterSize;
     }
-    return max(_smallestCountedChapterSize, await chapterFile.length());
+    return max(_smallestCountedChapterSize, chapterBytes.length);
   }
 
   static Future<String?> _coverPath(
     EpubContent content,
     String? coverImagePath,
-    Directory bookDirectory,
+    BookFiles bookFiles,
   ) async {
-    if (coverImagePath == null) {
-      return null;
-    }
-    final coverFile = content.fileAt(coverImagePath);
-    if (!await coverFile.exists()) {
+    if (coverImagePath == null || !await content.contains(coverImagePath)) {
       return null;
     }
     if (EpubSvgCover.isSvg(coverImagePath)) {
-      return EpubSvgCover(content)
-          .rasterCoverPath(coverImagePath, bookDirectory);
+      return EpubSvgCover(content).rasterCoverPath(coverImagePath, bookFiles);
     }
-    return coverFile.path;
+    return EpubContent.bookPathOfLink(coverImagePath);
   }
 }

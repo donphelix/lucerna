@@ -1,17 +1,12 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lucerna/core/books/device/file_book_storage.dart';
 import 'package:lucerna/core/books/models/book.dart';
 import 'package:lucerna/core/database/app_database.dart';
 import 'package:lucerna/features/library/data/repositories/local_book_repository.dart';
-import 'package:path/path.dart' as path;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
   sqfliteFfiInit();
 
-  final booksDirectory = Directory('/library/books');
   late Database database;
   late LocalBookRepository repository;
 
@@ -32,7 +27,7 @@ void main() {
 
   setUp(() async {
     database = await AppDatabase.open(databaseFactoryFfi, inMemoryDatabasePath);
-    repository = LocalBookRepository(database, FileBookStorage(booksDirectory));
+    repository = LocalBookRepository(database);
   });
 
   tearDown(() => database.close());
@@ -63,12 +58,7 @@ void main() {
   });
 
   test('stores a book and finds it again', () async {
-    final coverPath = path.join(
-      booksDirectory.path,
-      'walden',
-      'content',
-      'cover.png',
-    );
+    const coverPath = 'content/cover.png';
     await repository.add(
       bookNamed('walden', addedAtMinute: 1, coverPath: coverPath),
     );
@@ -84,20 +74,6 @@ void main() {
     );
     expect(storedBook?.coverPath, coverPath);
     expect(storedBook?.readingProgress, 0);
-  });
-
-  test('stores the cover path relative to the book folder', () async {
-    await repository.add(
-      bookNamed(
-        'walden',
-        addedAtMinute: 1,
-        coverPath: path.join(booksDirectory.path, 'walden', 'cover.png'),
-      ),
-    );
-
-    final rows = await database.query('books', columns: ['cover']);
-
-    expect(rows.single['cover'], 'cover.png');
   });
 
   test('finds a book by title and author ignoring case and spaces', () async {

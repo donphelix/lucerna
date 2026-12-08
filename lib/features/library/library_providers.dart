@@ -10,10 +10,7 @@ import 'package:lucerna/features/library/domain/interfaces/opened_book_source.da
 import 'package:lucerna/formats/format_providers.dart';
 
 final bookRepositoryProvider = Provider<BookRepository>(
-  (ref) => LocalBookRepository(
-    ref.watch(databaseProvider),
-    ref.watch(bookStorageProvider),
-  ),
+  (ref) => LocalBookRepository(ref.watch(databaseProvider)),
 );
 
 final bookFilePickerProvider = Provider<BookFilePicker>(
@@ -27,7 +24,7 @@ final openedBookSourceProvider = Provider<OpenedBookSource>(
 final bookImporterProvider = Provider<BookImporter>(
   (ref) => BookImporter(
     ref.watch(formatRegistryProvider),
-    ref.watch(bookStorageProvider),
+    ref.watch(bookContentStoreProvider),
     ref.watch(bookRepositoryProvider),
   ),
 );

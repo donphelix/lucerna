@@ -2,48 +2,47 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucerna/core/books/models/book_files.dart';
 import 'package:lucerna/formats/epub/epub_format.dart';
+import 'package:lucerna/formats/epub/parsing/epub_content.dart';
 import 'package:lucerna/formats/epub/parsing/epub_manifest.dart';
 import 'package:lucerna/formats/epub/parsing/epub_parser.dart';
 import 'package:path/path.dart' as path;
 
 import '../../../support/epub_builder.dart';
 import '../../../support/fake_book_content_server.dart';
-import '../../../support/recording_book_storage.dart';
+import '../../../support/in_memory_book_content_store.dart';
 
 void main() {
   const parser = EpubParser();
-  late Directory sandboxDirectory;
-  late Directory bookDirectory;
+  const bookId = 'walden';
+  late InMemoryBookContentStore store;
+  late BookFiles bookFiles;
 
-  setUp(() async {
-    sandboxDirectory = await Directory.systemTemp.createTemp('lucerna_parser_');
-    bookDirectory = await Directory(path.join(sandboxDirectory.path, 'book'))
-        .create();
+  setUp(() {
+    store = InMemoryBookContentStore();
+    bookFiles = BookFiles(store, bookId);
   });
 
-  tearDown(() => sandboxDirectory.delete(recursive: true));
+  Future<EpubManifest> parsedManifest() => EpubManifest.load(bookFiles);
 
-  Future<EpubManifest> parsedManifest() => EpubManifest.load(bookDirectory);
+  Map<String, Uint8List> storedFiles() => store.filesOf(bookId);
 
   group('EPUB 3', () {
     test('reads the title, author and cover', () async {
       final metadata = await parser.parse(
         const EpubBuilder().build(),
-        bookDirectory,
+        bookFiles,
       );
 
       expect(metadata.title, 'Walden');
       expect(metadata.author, 'Henry David Thoreau');
-      expect(
-        await File(metadata.coverPath!).readAsBytes(),
-        EpubBuilder.coverBytes,
-      );
-      expect(path.isWithin(bookDirectory.path, metadata.coverPath!), isTrue);
+      expect(metadata.coverPath, startsWith('${EpubContent.folderName}/'));
+      expect(await bookFiles.read(metadata.coverPath!), EpubBuilder.coverBytes);
     });
 
     test('saves the chapters, their sizes and the table of contents', () async {
-      await parser.parse(const EpubBuilder().build(), bookDirectory);
+      await parser.parse(const EpubBuilder().build(), bookFiles);
       final manifest = await parsedManifest();
 
       expect(manifest.chapterPaths, [
@@ -64,7 +63,7 @@ void main() {
     test('reads the cover from the cover meta and the table of contents from the NCX', () async {
       final metadata = await parser.parse(
         const EpubBuilder(version: EpubVersion.two).build(),
-        bookDirectory,
+        bookFiles,
       );
       final manifest = await parsedManifest();
 
@@ -77,7 +76,7 @@ void main() {
   test('handles a package document at the root of the archive', () async {
     await parser.parse(
       const EpubBuilder(packageDirectory: '').build(),
-      bookDirectory,
+      bookFiles,
     );
     final manifest = await parsedManifest();
 
@@ -93,7 +92,7 @@ void main() {
         hasCover: false,
         hasTableOfContents: false,
       ).build(),
-      bookDirectory,
+      bookFiles,
     );
 
     expect(metadata.title, isNull);
@@ -105,7 +104,7 @@ void main() {
   test('still imports a book whose table of contents is broken', () async {
     await parser.parse(
       const EpubBuilder(hasBrokenTableOfContents: true).build(),
-      bookDirectory,
+      bookFiles,
     );
 
     final manifest = await parsedManifest();
@@ -113,28 +112,27 @@ void main() {
     expect(manifest.tableOfContents, isEmpty);
   });
 
-  test('never writes archive entries outside the book folder', () async {
+  test('never writes archive entries outside the content folder', () async {
     await parser.parse(
       const EpubBuilder(extraEntries: {'../../escaped.txt': 'gotcha'}).build(),
-      bookDirectory,
+      bookFiles,
     );
 
     expect(
-      File(path.join(sandboxDirectory.path, 'escaped.txt')).existsSync(),
-      isFalse,
+      storedFiles().keys,
+      everyElement(
+        anyOf(startsWith('${EpubContent.folderName}/'), EpubManifest.fileName),
+      ),
     );
     expect(
-      File(path.join(bookDirectory.path, 'escaped.txt')).existsSync(),
-      isFalse,
+      storedFiles().keys.where((filePath) => filePath.contains('escaped')),
+      isEmpty,
     );
   });
 
   test('rejects a book without chapters', () async {
     await expectLater(
-      parser.parse(
-        const EpubBuilder(chapterFileNames: []).build(),
-        bookDirectory,
-      ),
+      parser.parse(const EpubBuilder(chapterFileNames: []).build(), bookFiles),
       throwsFormatException,
     );
   });
@@ -148,14 +146,14 @@ void main() {
     );
 
     await expectLater(
-      parser.parse(truncatedBytes, bookDirectory),
+      parser.parse(truncatedBytes, bookFiles),
       throwsA(isA<Exception>()),
     );
   });
 
   test('rejects bytes that are not a zip archive', () async {
     await expectLater(
-      parser.parse(Uint8List.fromList(List.filled(64, 7)), bookDirectory),
+      parser.parse(Uint8List.fromList(List.filled(64, 7)), bookFiles),
       throwsFormatException,
     );
   });
@@ -168,12 +166,11 @@ void main() {
         'robert-louis-stevenson_the-strange-case-of-dr-jekyll-and-mr-hyde_advanced.epub',
       ).readAsBytes();
 
-      final metadata = await parser.parse(fileBytes, bookDirectory);
+      final metadata = await parser.parse(fileBytes, bookFiles);
 
-      final coverBytes = await File(metadata.coverPath!).readAsBytes();
+      final Uint8List? coverBytes = await bookFiles.read(metadata.coverPath!);
       const jpegStart = [0xFF, 0xD8];
-      expect(coverBytes.take(jpegStart.length), jpegStart);
-      expect(path.isWithin(bookDirectory.path, metadata.coverPath!), isTrue);
+      expect(coverBytes?.take(jpegStart.length), jpegStart);
     },
   );
 
@@ -190,12 +187,12 @@ void main() {
 
         expect(
           EpubFormat(
-            RecordingBookStorage(),
+            InMemoryBookContentStore(),
             FakeBookContentServer(),
           ).canOpen(fileBytes),
           isTrue,
         );
-        final metadata = await parser.parse(fileBytes, bookDirectory);
+        final metadata = await parser.parse(fileBytes, bookFiles);
         final manifest = await parsedManifest();
 
         expect(metadata.title, isNotEmpty);
@@ -203,19 +200,16 @@ void main() {
           path.extension(metadata.coverPath!),
           isIn(['.jpg', '.jpeg', '.png']),
         );
-        expect(File(metadata.coverPath!).lengthSync(), isPositive);
+        expect(await bookFiles.read(metadata.coverPath!), isNotEmpty);
         expect(manifest.chapterPaths, isNotEmpty);
         expect(manifest.chapterSizes, hasLength(manifest.chapterPaths.length));
         expect(manifest.tableOfContents, isNotEmpty);
         for (final chapterPath in manifest.chapterPaths) {
-          final chapterFile = File(
-            path.join(
-              bookDirectory.path,
-              EpubManifest.contentFolderName,
-              Uri.decodeFull(chapterPath),
-            ),
+          expect(
+            await bookFiles.read(EpubContent.bookPathOfLink(chapterPath)),
+            isNotNull,
+            reason: chapterPath,
           );
-          expect(chapterFile.existsSync(), isTrue, reason: chapterPath);
         }
       });
     }

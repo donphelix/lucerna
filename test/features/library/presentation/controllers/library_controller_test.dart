@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lucerna/core/books/device/file_book_storage.dart';
+import 'package:lucerna/core/books/device/file_book_content_store.dart';
 import 'package:lucerna/core/books/models/book.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/core/settings/models/reader_settings.dart';
@@ -41,7 +41,9 @@ void main() {
     );
     container = ProviderContainer(
       overrides: [
-        bookStorageProvider.overrideWithValue(FileBookStorage(booksDirectory)),
+        bookContentStoreProvider.overrideWithValue(
+          FileBookContentStore(booksDirectory),
+        ),
         bookRepositoryProvider.overrideWithValue(books),
         bookFilePickerProvider.overrideWithValue(filePicker),
         bookServerProvider.overrideWithValue(FakeBookContentServer()),

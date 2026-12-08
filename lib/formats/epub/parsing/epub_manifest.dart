@@ -1,8 +1,7 @@
 import 'dart:convert';
-import 'dart:io';
+import 'dart:typed_data';
 
-import 'package:path/path.dart' as path;
-
+import 'package:lucerna/core/books/models/book_files.dart';
 import 'package:lucerna/formats/models/table_of_contents_entry.dart';
 
 class EpubManifest {
@@ -13,7 +12,6 @@ class EpubManifest {
   });
 
   static const fileName = 'manifest.json';
-  static const contentFolderName = 'content';
 
   static const _chapterPathsKey = 'chapterPaths';
   static const _chapterSizesKey = 'chapterSizes';
@@ -37,10 +35,12 @@ class EpubManifest {
   static int _sumOf(Iterable<int> sizes) =>
       sizes.fold(0, (runningTotal, size) => runningTotal + size);
 
-  static Future<EpubManifest> load(Directory bookDirectory) async {
-    final json = jsonDecode(
-      await _fileIn(bookDirectory).readAsString(),
-    ) as Map<String, Object?>;
+  static Future<EpubManifest> load(BookFiles bookFiles) async {
+    final Uint8List? manifestBytes = await bookFiles.read(fileName);
+    if (manifestBytes == null) {
+      throw const FormatException('This book has no manifest.');
+    }
+    final json = jsonDecode(utf8.decode(manifestBytes)) as Map<String, Object?>;
     final tableOfContentsJson = (json[_tableOfContentsKey] as List)
         .cast<Map<String, Object?>>();
     return EpubManifest(
@@ -56,18 +56,17 @@ class EpubManifest {
     );
   }
 
-  Future<void> save(Directory bookDirectory) =>
-      _fileIn(bookDirectory).writeAsString(
-        jsonEncode({
-          _chapterPathsKey: chapterPaths,
-          _chapterSizesKey: chapterSizes,
-          _tableOfContentsKey: [
-            for (final entry in tableOfContents)
-              {_titleKey: entry.title, _chapterIndexKey: entry.chapterIndex},
-          ],
-        }),
-      );
-
-  static File _fileIn(Directory bookDirectory) =>
-      File(path.join(bookDirectory.path, fileName));
+  Future<void> save(BookFiles bookFiles) => bookFiles.write(
+    fileName,
+    utf8.encode(
+      jsonEncode({
+        _chapterPathsKey: chapterPaths,
+        _chapterSizesKey: chapterSizes,
+        _tableOfContentsKey: [
+          for (final entry in tableOfContents)
+            {_titleKey: entry.title, _chapterIndexKey: entry.chapterIndex},
+        ],
+      }),
+    ),
+  );
 }

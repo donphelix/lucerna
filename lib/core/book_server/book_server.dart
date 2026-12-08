@@ -1,23 +1,25 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
-import 'package:path/path.dart' as path;
 
 import 'package:lucerna/core/book_server/book_content_server.dart';
 import 'package:lucerna/core/book_server/chapter_document.dart';
 import 'package:lucerna/core/book_server/content_types.dart';
 import 'package:lucerna/core/book_server/reader_assets.dart';
+import 'package:lucerna/core/books/interfaces/book_content_store.dart';
 
 class BookServer implements BookContentServer {
-  BookServer._(this._booksDirectory, this._readerAssets);
+  BookServer._(this._bookContent, this._readerAssets);
 
   static const _anyFreePort = 0;
+  static const _bookIdSegmentCount = 1;
   static const _healthCheckConnectionTimeout = Duration(seconds: 1);
   static const _healthCheckResponseTimeout = Duration(seconds: 2);
 
-  final Directory _booksDirectory;
+  final BookContentStore _bookContent;
   final ReaderAssets _readerAssets;
   final _portChanges = StreamController<void>.broadcast();
   late HttpServer _httpServer;
@@ -25,10 +27,10 @@ class BookServer implements BookContentServer {
   late final AppLifecycleListener _appLifecycleListener;
 
   static Future<BookServer> start(
-    Directory booksDirectory,
+    BookContentStore bookContent,
     ReaderAssets readerAssets,
   ) async {
-    final bookServer = BookServer._(booksDirectory, readerAssets);
+    final bookServer = BookServer._(bookContent, readerAssets);
     await bookServer._listenOn(_anyFreePort);
     bookServer._appLifecycleListener = AppLifecycleListener(
       onResume: bookServer.ensureRunning,
@@ -128,16 +130,17 @@ class BookServer implements BookContentServer {
     if (_isReaderAssetRequest(pathSegments)) {
       return _writeReaderAsset(pathSegments.last, response);
     }
-    final bookFile = await _bookFileAt(pathSegments);
-    if (bookFile == null) {
+    final Uint8List? fileBytes = await _bookFileAt(pathSegments);
+    if (fileBytes == null) {
       response.statusCode = HttpStatus.notFound;
       return;
     }
-    if (ContentTypes.isChapter(bookFile.path)) {
-      return _writeChapter(bookFile, response);
+    final String filePath = pathSegments.last;
+    if (ContentTypes.isChapter(filePath)) {
+      return _writeChapter(filePath, fileBytes, response);
     }
-    response.headers.contentType = ContentTypes.forPath(bookFile.path);
-    await response.addStream(bookFile.openRead());
+    response.headers.contentType = ContentTypes.forPath(filePath);
+    response.add(fileBytes);
   }
 
   bool _isReaderAssetRequest(List<String> pathSegments) =>
@@ -154,25 +157,24 @@ class BookServer implements BookContentServer {
     response.write(assetContent);
   }
 
-  Future<File?> _bookFileAt(List<String> pathSegments) async {
-    final filePath = path.normalize(
-      path.joinAll([_booksDirectory.path, ...pathSegments]),
+  Future<Uint8List?> _bookFileAt(List<String> pathSegments) async {
+    if (pathSegments.length <= _bookIdSegmentCount) {
+      return null;
+    }
+    return _bookContent.read(
+      pathSegments.first,
+      pathSegments.skip(_bookIdSegmentCount).join('/'),
     );
-    final isInsideBooksDirectory = path.isWithin(
-      _booksDirectory.path,
-      filePath,
-    );
-    final file = File(filePath);
-    return isInsideBooksDirectory && await file.exists() ? file : null;
   }
 
-  Future<void> _writeChapter(File chapterFile, HttpResponse response) async {
+  void _writeChapter(
+    String filePath,
+    Uint8List fileBytes,
+    HttpResponse response,
+  ) {
     final chapter = ChapterDocument(
-      filePath: chapterFile.path,
-      markup: utf8.decode(
-        await chapterFile.readAsBytes(),
-        allowMalformed: true,
-      ),
+      filePath: filePath,
+      markup: utf8.decode(fileBytes, allowMalformed: true),
     );
     response.headers.contentType = chapter.contentType;
     response.write(

@@ -19,7 +19,7 @@ class EpubPackageDocument {
   final Map<String, XmlElement> _itemsById;
 
   static Future<EpubPackageDocument> read(EpubContent content) async {
-    if (!await content.fileAt(_containerPath).exists()) {
+    if (!await content.contains(_containerPath)) {
       throw const FormatException('This EPUB has no container.');
     }
     final container = await content.readXml(_containerPath);

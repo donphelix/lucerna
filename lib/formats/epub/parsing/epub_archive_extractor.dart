@@ -1,37 +1,35 @@
-import 'dart:io';
-
 import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart';
-import 'package:path/path.dart' as path;
+
+import 'package:lucerna/core/books/models/book_files.dart';
+import 'package:lucerna/formats/epub/parsing/epub_content.dart';
 
 abstract final class EpubArchiveExtractor {
-  static Future<void> extract(Uint8List fileBytes, Directory destination) =>
-      compute(_extractReportingCorruptionAsFormatException, (
-        fileBytes: fileBytes,
-        destinationPath: destination.path,
-      ));
+  static Future<void> extract(Uint8List fileBytes, BookFiles bookFiles) async {
+    final List<({String bookPath, Uint8List bytes})> entries = await compute(
+      _decodeReportingCorruptionAsFormatException,
+      fileBytes,
+    );
+    for (final entry in entries) {
+      await bookFiles.write(entry.bookPath, entry.bytes);
+    }
+  }
 
-  static void _extractReportingCorruptionAsFormatException(
-    ({Uint8List fileBytes, String destinationPath}) job,
-  ) {
+  static List<({String bookPath, Uint8List bytes})>
+  _decodeReportingCorruptionAsFormatException(Uint8List fileBytes) {
     try {
-      _extract(job.fileBytes, job.destinationPath);
-    } on FileSystemException {
-      rethrow;
+      return _decode(fileBytes);
     } on Object catch (decodingFailure) {
       throw FormatException('This is not a readable EPUB: $decodingFailure');
     }
   }
 
-  static void _extract(Uint8List fileBytes, String destinationPath) {
-    final archive = ZipDecoder().decodeBytes(fileBytes);
-    for (final entry in archive.files.where((entry) => entry.isFile)) {
-      final entryPath = path.normalize(path.join(destinationPath, entry.name));
-      if (path.isWithin(destinationPath, entryPath)) {
-        File(entryPath)
-          ..createSync(recursive: true)
-          ..writeAsBytesSync(entry.content);
-      }
-    }
-  }
+  static List<({String bookPath, Uint8List bytes})> _decode(
+    Uint8List fileBytes,
+  ) => [
+    for (final ArchiveFile entry in ZipDecoder().decodeBytes(fileBytes).files)
+      if (entry.isFile)
+        if (EpubContent.bookPathOfEntry(entry.name) case final bookPath?)
+          (bookPath: bookPath, bytes: entry.content),
+  ];
 }

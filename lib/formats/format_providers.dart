@@ -5,6 +5,9 @@ import 'package:lucerna/formats/format_registry.dart';
 
 final formatRegistryProvider = Provider<FormatRegistry>(
   (ref) => FormatRegistry([
-    EpubFormat(ref.watch(bookStorageProvider), ref.watch(bookServerProvider)),
+    EpubFormat(
+      ref.watch(bookContentStoreProvider),
+      ref.watch(bookServerProvider),
+    ),
   ]),
 );

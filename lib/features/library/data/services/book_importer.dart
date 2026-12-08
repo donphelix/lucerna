@@ -2,7 +2,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as path;
 
-import 'package:lucerna/core/books/interfaces/book_storage.dart';
+import 'package:lucerna/core/books/interfaces/book_content_store.dart';
+import 'package:lucerna/core/books/models/book_files.dart';
 import 'package:lucerna/core/books/models/book.dart';
 import 'package:lucerna/features/library/domain/exceptions/book_import_exception.dart';
 import 'package:lucerna/features/library/domain/interfaces/book_repository.dart';
@@ -14,7 +15,7 @@ import 'package:lucerna/formats/interfaces/format_support.dart';
 class BookImporter {
   BookImporter(
     this._formats,
-    this._storage,
+    this._store,
     this._books, {
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
@@ -22,7 +23,7 @@ class BookImporter {
   static const unknownAuthor = 'Unknown author';
 
   final FormatRegistry _formats;
-  final BookStorage _storage;
+  final BookContentStore _store;
   final BookRepository _books;
   final DateTime Function() _clock;
   Future<void> _previousImport = Future.value();
@@ -68,12 +69,11 @@ class BookImporter {
     Uint8List fileBytes,
     String fileName,
   ) async {
-    final bookDirectory = await _storage.createBookDirectory(bookId);
     bool isSaved = false;
     try {
       final metadata = await format.createParser().parse(
         fileBytes,
-        bookDirectory,
+        BookFiles(_store, bookId),
       );
       final title = metadata.title ?? path.basenameWithoutExtension(fileName);
       final author = metadata.author ?? unknownAuthor;
@@ -102,7 +102,7 @@ class BookImporter {
       throw const BookImportException.damagedFile();
     } finally {
       if (!isSaved) {
-        await _storage.deleteBookDirectory(bookId);
+        await _store.deleteBook(bookId);
       }
     }
   }

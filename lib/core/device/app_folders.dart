@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as path;
 
-import 'package:lucerna/core/books/device/file_book_storage.dart';
+import 'package:lucerna/core/books/device/file_book_content_store.dart';
 import 'package:lucerna/core/database/app_database.dart';
 import 'package:lucerna/core/reward_song/device/file_reward_song_library.dart';
 
@@ -24,7 +24,7 @@ class AppFolders {
   ];
 
   Directory get books =>
-      Directory(path.join(root.path, FileBookStorage.folderName));
+      Directory(path.join(root.path, FileBookContentStore.folderName));
 
   Directory get rewardSong =>
       Directory(path.join(root.path, FileRewardSongLibrary.folderName));

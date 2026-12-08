@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucerna/core/book_server/book_server.dart';
 import 'package:lucerna/core/book_server/reader_assets.dart';
+import 'package:lucerna/core/books/device/file_book_content_store.dart';
 import 'package:path/path.dart' as path;
 
 void main() {
@@ -34,7 +35,10 @@ void main() {
         .writeAsBytes([1, 2, 3]);
     await File(path.join(sandboxDirectory.path, 'secret.txt'))
         .writeAsString('secret');
-    bookServer = await BookServer.start(booksDirectory, readerAssets);
+    bookServer = await BookServer.start(
+      FileBookContentStore(booksDirectory),
+      readerAssets,
+    );
     httpClient = HttpClient();
   });
 
@@ -112,9 +116,13 @@ void main() {
   }
 
   test('never serves files outside the books directory', () async {
-    final statusLine = await sendRawRequestLine('/..%2Fsecret.txt');
+    final outsideBooks = await sendRawRequestLine('/..%2Fsecret.txt');
+    final outsideBook = await sendRawRequestLine(
+      '/walden/..%2F..%2Fsecret.txt',
+    );
 
-    expect(statusLine, contains('${HttpStatus.notFound}'));
+    expect(outsideBooks, contains('${HttpStatus.notFound}'));
+    expect(outsideBook, contains('${HttpStatus.notFound}'));
   });
 
   test('restarts on the same port after its socket was closed', () async {

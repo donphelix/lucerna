@@ -8,12 +8,14 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import 'package:lucerna/core/book_server/book_content_server.dart';
-import 'package:lucerna/core/books/interfaces/book_storage.dart';
+import 'package:lucerna/core/books/interfaces/book_content_store.dart';
+import 'package:lucerna/core/books/models/book_files.dart';
 import 'package:lucerna/core/books/models/book.dart';
 import 'package:lucerna/core/settings/models/reader_settings.dart';
 import 'package:lucerna/core/settings/models/reader_theme.dart';
 import 'package:lucerna/formats/epub/display/reader_page_style.dart';
 import 'package:lucerna/formats/epub/display/reader_script_message.dart';
+import 'package:lucerna/formats/epub/parsing/epub_content.dart';
 import 'package:lucerna/formats/epub/parsing/epub_manifest.dart';
 import 'package:lucerna/formats/interfaces/base_reader_adapter.dart';
 import 'package:lucerna/formats/interfaces/has_page_numbers.dart';
@@ -27,14 +29,14 @@ import 'package:lucerna/formats/models/table_of_contents_entry.dart';
 
 class EpubAdapter extends BaseReaderAdapter
     implements HasTableOfContents, HasPageNumbers, Themable, Restylable {
-  EpubAdapter(this._storage, this._contentServer);
+  EpubAdapter(this._store, this._contentServer);
 
   static const _bridgeChannelName = 'ReaderBridge';
   static const _firstChapterIndex = 0;
   static const _chapterStart = 0.0;
   static const _chapterEnd = 1.0;
 
-  final BookStorage _storage;
+  final BookContentStore _store;
   final BookContentServer _contentServer;
 
   late final WebViewController _webView;
@@ -59,7 +61,7 @@ class EpubAdapter extends BaseReaderAdapter
   @override
   Future<void> onOpen(Book book, Locator? startAt) async {
     _bookId = book.id;
-    _manifest = await EpubManifest.load(_storage.bookDirectory(book.id));
+    _manifest = await EpubManifest.load(BookFiles(_store, book.id));
     _webView = WebViewController();
     await _webView.setJavaScriptMode(JavaScriptMode.unrestricted);
     await _webView.setBackgroundColor(_backgroundColor);
@@ -158,7 +160,7 @@ class EpubAdapter extends BaseReaderAdapter
     _isChapterScriptReady = false;
     final contentRoot = _contentServer
         .bookUri(_bookId)
-        .resolve('${EpubManifest.contentFolderName}/');
+        .resolve('${EpubContent.folderName}/');
     return _webView.loadRequest(
       contentRoot.resolve(_manifest.chapterPaths[_chapterIndex]),
     );

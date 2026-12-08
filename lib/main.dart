@@ -7,7 +7,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:lucerna/app/lucerna_app.dart';
 import 'package:lucerna/core/book_server/book_server.dart';
 import 'package:lucerna/core/book_server/reader_assets.dart';
-import 'package:lucerna/core/books/device/file_book_storage.dart';
+import 'package:lucerna/core/books/device/file_book_content_store.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/core/database/app_database.dart';
 import 'package:lucerna/core/device/app_folders.dart';
@@ -25,8 +25,11 @@ Future<void> main() async {
   );
   final Database database = await _openLibrary(folders);
   await folders.books.create(recursive: true);
-  final BookServer bookServer = await BookServer.start(
+  final FileBookContentStore bookContentStore = FileBookContentStore(
     folders.books,
+  );
+  final BookServer bookServer = await BookServer.start(
+    bookContentStore,
     await ReaderAssets.load(rootBundle),
   );
 
@@ -35,7 +38,7 @@ Future<void> main() async {
       overrides: [
         appFoldersProvider.overrideWithValue(folders),
         databaseProvider.overrideWithValue(database),
-        bookStorageProvider.overrideWithValue(FileBookStorage(folders.books)),
+        bookContentStoreProvider.overrideWithValue(bookContentStore),
         bookServerProvider.overrideWithValue(bookServer),
         rewardSongLibraryProvider.overrideWithValue(
           FileRewardSongLibrary(folders.rewardSong),

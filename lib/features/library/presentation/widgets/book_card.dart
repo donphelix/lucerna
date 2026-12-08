@@ -76,7 +76,7 @@ class BookCard extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: _cornerRadius,
-                  child: BookCover(coverPath: book.coverPath),
+                  child: BookCover(book: book),
                 ),
                 if (book.isFavourite)
                   Align(

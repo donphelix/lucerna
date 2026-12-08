@@ -94,7 +94,7 @@ class LibraryController extends AsyncNotifier<List<Book>> {
 
   Future<void> remove(Book book) async {
     await ref.read(bookRepositoryProvider).delete(book.id);
-    await ref.read(bookStorageProvider).deleteBookDirectory(book.id);
+    await ref.read(bookContentStoreProvider).deleteBook(book.id);
     await ref.read(settingsRepositoryProvider).clearBookReaderSettings(book.id);
     ref.invalidateSelf();
   }

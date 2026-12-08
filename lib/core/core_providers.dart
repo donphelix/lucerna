@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucerna/core/book_server/book_content_server.dart';
-import 'package:lucerna/core/books/interfaces/book_storage.dart';
+import 'package:lucerna/core/books/interfaces/book_content_store.dart';
 import 'package:lucerna/core/device/app_folders.dart';
 import 'package:lucerna/core/reward_song/device/device_song_player.dart';
 import 'package:lucerna/core/reward_song/interfaces/reward_song_library.dart';
@@ -20,8 +20,8 @@ final appFoldersProvider = Provider<AppFolders>(
   (ref) => throw _MissingStartupOverrideError('appFoldersProvider'),
 );
 
-final bookStorageProvider = Provider<BookStorage>(
-  (ref) => throw _MissingStartupOverrideError('bookStorageProvider'),
+final bookContentStoreProvider = Provider<BookContentStore>(
+  (ref) => throw _MissingStartupOverrideError('bookContentStoreProvider'),
 );
 
 final bookServerProvider = Provider<BookContentServer>(
