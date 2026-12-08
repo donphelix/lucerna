@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucerna/core/book_server/book_content_server.dart';
 import 'package:lucerna/core/books/interfaces/book_storage.dart';
+import 'package:lucerna/core/device/app_folders.dart';
 import 'package:lucerna/core/reward_song/device/device_song_player.dart';
 import 'package:lucerna/core/reward_song/interfaces/reward_song_library.dart';
 import 'package:lucerna/core/reward_song/interfaces/song_player.dart';
@@ -13,6 +14,10 @@ import 'package:sqflite/sqflite.dart';
 
 final databaseProvider = Provider<Database>(
   (ref) => throw _MissingStartupOverrideError('databaseProvider'),
+);
+
+final appFoldersProvider = Provider<AppFolders>(
+  (ref) => throw _MissingStartupOverrideError('appFoldersProvider'),
 );
 
 final bookStorageProvider = Provider<BookStorage>(

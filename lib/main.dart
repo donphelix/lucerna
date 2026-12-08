@@ -1,9 +1,6 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -13,41 +10,35 @@ import 'package:lucerna/core/book_server/reader_assets.dart';
 import 'package:lucerna/core/books/device/file_book_storage.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/core/database/app_database.dart';
+import 'package:lucerna/core/device/app_folders.dart';
 import 'package:lucerna/core/reward_song/device/file_reward_song_library.dart';
+import 'package:lucerna/features/backup/data/services/pending_restore.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
 import 'package:lucerna/features/routine/routine_providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  final supportDirectory = await getApplicationSupportDirectory();
-  final booksDirectory = await Directory(
-    path.join(supportDirectory.path, FileBookStorage.folderName),
-  ).create(recursive: true);
-  final database = await AppDatabase.open(
-    databaseFactory,
-    path.join(supportDirectory.path, AppDatabase.fileName),
+  final AppFolders folders = AppFolders(
+    root: await getApplicationSupportDirectory(),
+    temporary: await getTemporaryDirectory(),
   );
-  final bookServer = await BookServer.start(
-    booksDirectory,
+  final Database database = await _openLibrary(folders);
+  await folders.books.create(recursive: true);
+  final BookServer bookServer = await BookServer.start(
+    folders.books,
     await ReaderAssets.load(rootBundle),
   );
 
   runApp(
     ProviderScope(
       overrides: [
+        appFoldersProvider.overrideWithValue(folders),
         databaseProvider.overrideWithValue(database),
-        bookStorageProvider.overrideWithValue(FileBookStorage(booksDirectory)),
+        bookStorageProvider.overrideWithValue(FileBookStorage(folders.books)),
         bookServerProvider.overrideWithValue(bookServer),
         rewardSongLibraryProvider.overrideWithValue(
-          FileRewardSongLibrary(
-            Directory(
-              path.join(
-                supportDirectory.path,
-                FileRewardSongLibrary.folderName,
-              ),
-            ),
-          ),
+          FileRewardSongLibrary(folders.rewardSong),
         ),
         goalCelebrationsProvider.overrideWith(
           (ref) => ref.watch(dailyGoalWatcherProvider),
@@ -56,4 +47,24 @@ Future<void> main() async {
       child: const LucernaApp(),
     ),
   );
+}
+
+Future<Database> _openLibrary(AppFolders folders) async {
+  final PendingRestore pendingRestore = PendingRestore(folders);
+  if (!await pendingRestore.apply()) {
+    return AppDatabase.open(databaseFactory, folders.database.path);
+  }
+  try {
+    final Database restoredDatabase = await AppDatabase.open(
+      databaseFactory,
+      folders.database.path,
+    );
+    await pendingRestore.discardReplaced();
+
+    return restoredDatabase;
+  } on Exception {
+    await pendingRestore.undo();
+
+    return AppDatabase.open(databaseFactory, folders.database.path);
+  }
 }

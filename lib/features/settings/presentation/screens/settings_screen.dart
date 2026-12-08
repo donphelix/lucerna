@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:lucerna/core/settings/models/theme_times.dart';
 import 'package:lucerna/core/widgets/reader_settings_form.dart';
+import 'package:lucerna/features/backup/presentation/widgets/backup_section.dart';
 import 'package:lucerna/features/reminder/presentation/widgets/reminder_settings_section.dart';
 import 'package:lucerna/features/settings/presentation/controllers/settings_controller.dart';
 import 'package:lucerna/features/settings/presentation/controllers/theme_times_controller.dart';
@@ -49,6 +50,8 @@ class SettingsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: _sectionSpacing),
             const ThemeTimesSection(),
+            const SizedBox(height: _sectionSpacing),
+            const BackupSection(),
           ],
         ),
         _ => const Center(child: CircularProgressIndicator()),
