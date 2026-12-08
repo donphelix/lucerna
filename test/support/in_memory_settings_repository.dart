@@ -1,7 +1,7 @@
+import 'package:lucerna/core/settings/interfaces/settings_repository.dart';
 import 'package:lucerna/core/settings/models/reader_settings.dart';
 import 'package:lucerna/core/settings/models/reminder_settings.dart';
 import 'package:lucerna/core/settings/models/theme_times.dart';
-import 'package:lucerna/core/settings/repositories/settings_repository.dart';
 
 class InMemorySettingsRepository implements SettingsRepository {
   InMemorySettingsRepository({

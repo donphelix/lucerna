@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:lucerna/core/books/storage/book_storage.dart';
+import 'package:lucerna/core/books/interfaces/book_storage.dart';
 
 class RecordingBookStorage implements BookStorage {
   final deletedBookIds = <String>[];

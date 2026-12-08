@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:lucerna/core/settings/repositories/settings_repository.dart';
+import 'package:lucerna/core/settings/interfaces/settings_repository.dart';
 import 'package:lucerna/features/library/domain/interfaces/book_repository.dart';
 import 'package:lucerna/features/library/domain/logic/current_book.dart';
 import 'package:lucerna/features/reminder/domain/interfaces/reminder_scheduler.dart';

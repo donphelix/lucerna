@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucerna/core/books/device/file_book_storage.dart';
 import 'package:lucerna/core/books/models/book.dart';
-import 'package:lucerna/core/books/storage/file_book_storage.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/core/settings/models/reader_settings.dart';
 import 'package:lucerna/features/library/domain/logic/current_book.dart';

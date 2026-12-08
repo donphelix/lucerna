@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:lucerna/core/settings/repositories/settings_repository.dart';
+import 'package:lucerna/core/settings/interfaces/settings_repository.dart';
 import 'package:lucerna/features/reader/domain/interfaces/goal_celebrations.dart';
 import 'package:lucerna/features/reader/domain/models/goal_reached.dart';
 import 'package:lucerna/features/routine/domain/interfaces/session_repository.dart';

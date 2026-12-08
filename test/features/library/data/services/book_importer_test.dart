@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lucerna/core/books/storage/file_book_storage.dart';
+import 'package:lucerna/core/books/device/file_book_storage.dart';
 import 'package:lucerna/features/library/data/services/book_importer.dart';
 import 'package:lucerna/features/library/domain/exceptions/book_import_exception.dart';
 import 'package:lucerna/formats/epub/epub_format.dart';

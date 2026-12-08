@@ -8,8 +8,8 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import 'package:lucerna/core/book_server/book_content_server.dart';
+import 'package:lucerna/core/books/interfaces/book_storage.dart';
 import 'package:lucerna/core/books/models/book.dart';
-import 'package:lucerna/core/books/storage/book_storage.dart';
 import 'package:lucerna/core/settings/models/reader_settings.dart';
 import 'package:lucerna/core/settings/models/reader_theme.dart';
 import 'package:lucerna/formats/epub/display/reader_page_style.dart';

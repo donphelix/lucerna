@@ -10,7 +10,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:lucerna/app/lucerna_app.dart';
 import 'package:lucerna/core/book_server/book_server.dart';
 import 'package:lucerna/core/book_server/reader_assets.dart';
-import 'package:lucerna/core/books/storage/file_book_storage.dart';
+import 'package:lucerna/core/books/device/file_book_storage.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/core/database/app_database.dart';
 import 'package:lucerna/core/reward_song/device/file_reward_song_library.dart';

@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as path;
 
-import 'package:lucerna/core/books/storage/book_storage.dart';
+import 'package:lucerna/core/books/interfaces/book_storage.dart';
 
 class FileBookStorage implements BookStorage {
   const FileBookStorage(this._booksDirectory);

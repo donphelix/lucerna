@@ -2,8 +2,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as path;
 
+import 'package:lucerna/core/books/interfaces/book_storage.dart';
 import 'package:lucerna/core/books/models/book.dart';
-import 'package:lucerna/core/books/storage/book_storage.dart';
 import 'package:lucerna/features/library/domain/exceptions/book_import_exception.dart';
 import 'package:lucerna/features/library/domain/interfaces/book_repository.dart';
 import 'package:lucerna/features/library/domain/models/book_import_result.dart';

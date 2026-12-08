@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lucerna/core/books/storage/file_book_storage.dart';
+import 'package:lucerna/core/books/device/file_book_storage.dart';
 import 'package:path/path.dart' as path;
 
 void main() {
