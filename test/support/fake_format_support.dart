@@ -5,20 +5,24 @@ import 'package:lucerna/formats/interfaces/format_support.dart';
 import 'package:lucerna/formats/interfaces/reader_adapter.dart';
 
 class FakeFormatSupport implements FormatSupport {
-  FakeFormatSupport(this.adapter);
+  FakeFormatSupport(
+    this.adapter, {
+    this.formatId = id,
+    this.opensEveryFile = false,
+  });
 
   static const id = 'fake';
 
   final ReaderAdapter adapter;
+  @override
+  final String formatId;
+  final bool opensEveryFile;
 
   @override
-  String get formatId => id;
+  List<String> get fileExtensions => [formatId];
 
   @override
-  List<String> get fileExtensions => const [id];
-
-  @override
-  bool canOpen(Uint8List fileBytes) => false;
+  bool canOpen(Uint8List fileBytes) => opensEveryFile;
 
   @override
   BookParser createParser() =>

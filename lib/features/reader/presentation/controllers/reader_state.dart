@@ -6,6 +6,7 @@ import 'package:lucerna/features/reader/domain/models/goal_reached.dart';
 import 'package:lucerna/formats/interfaces/has_table_of_contents.dart';
 import 'package:lucerna/formats/interfaces/reader_adapter.dart';
 import 'package:lucerna/formats/interfaces/restylable.dart';
+import 'package:lucerna/formats/interfaces/themable.dart';
 import 'package:lucerna/formats/models/chapter_page.dart';
 import 'package:lucerna/formats/models/table_of_contents_entry.dart';
 
@@ -42,7 +43,11 @@ class ReaderState {
 
   bool get isOpening => adapter == null && openFailure == null;
 
+  bool get canChangeTheme => adapter is Themable;
+
   bool get canRestyle => adapter is Restylable;
+
+  bool get hasDisplaySettings => canChangeTheme || canRestyle;
 
   List<TableOfContentsEntry> get tableOfContents => switch (adapter) {
     final HasTableOfContents bookWithContents =>

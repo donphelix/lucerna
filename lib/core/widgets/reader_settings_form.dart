@@ -15,6 +15,7 @@ class ReaderSettingsForm extends StatefulWidget {
     required this.onSettingsChanged,
     this.defaultSettings = const ReaderSettings(),
     this.themeTimes = const ThemeTimes(),
+    this.showsTextSettings = true,
   });
 
   static const themeHeading = 'Theme';
@@ -34,6 +35,7 @@ class ReaderSettingsForm extends StatefulWidget {
   final ValueChanged<ReaderSettings> onSettingsChanged;
   final ReaderSettings defaultSettings;
   final ThemeTimes themeTimes;
+  final bool showsTextSettings;
 
   static String automaticThemeHint(
     ThemeTimes themeTimes,
@@ -67,6 +69,44 @@ class _ReaderSettingsFormState extends State<ReaderSettingsForm> {
 
   void _restoreDefaults() => _change(widget.defaultSettings);
 
+  List<Widget> _textSettings(ReaderSettings settings) => [
+    _ChoiceSection<ReaderFont>(
+      heading: ReaderSettingsForm.fontHeading,
+      choices: ReaderFont.values,
+      labelOf: (readerFont) => readerFont.label,
+      selected: settings.font,
+      onSelected: (font) => _change(settings.copyWith(font: font)),
+    ),
+    _ChoiceSection<ReaderLineSpacing>(
+      heading: ReaderSettingsForm.lineSpacingHeading,
+      choices: ReaderLineSpacing.values,
+      labelOf: (lineSpacing) => lineSpacing.label,
+      selected: settings.lineSpacing,
+      onSelected: (lineSpacing) =>
+          _change(settings.copyWith(lineSpacing: lineSpacing)),
+    ),
+    _ChoiceSection<ReaderLayout>(
+      heading: ReaderSettingsForm.layoutHeading,
+      choices: ReaderLayout.values,
+      labelOf: (readerLayout) => readerLayout.label,
+      selected: settings.layout,
+      onSelected: (layout) => _change(settings.copyWith(layout: layout)),
+    ),
+    Text(
+      ReaderSettingsForm.textSizeHeading,
+      style: Theme.of(context).textTheme.titleSmall,
+    ),
+    Slider(
+      value: _previewedFontScale,
+      min: ReaderSettingsForm.smallestFontScale,
+      max: ReaderSettingsForm.largestFontScale,
+      divisions: ReaderSettingsForm._fontScaleSteps,
+      label: '${(_previewedFontScale * ReaderSettingsForm._percent).round()}%',
+      onChanged: _previewFontScale,
+      onChangeEnd: _applyFontScale,
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final settings = widget.settings;
@@ -80,42 +120,7 @@ class _ReaderSettingsFormState extends State<ReaderSettingsForm> {
           onSelected: (themeChoice) =>
               _change(settings.copyWith(themeChoice: themeChoice)),
         ),
-        _ChoiceSection<ReaderFont>(
-          heading: ReaderSettingsForm.fontHeading,
-          choices: ReaderFont.values,
-          labelOf: (readerFont) => readerFont.label,
-          selected: settings.font,
-          onSelected: (font) => _change(settings.copyWith(font: font)),
-        ),
-        _ChoiceSection<ReaderLineSpacing>(
-          heading: ReaderSettingsForm.lineSpacingHeading,
-          choices: ReaderLineSpacing.values,
-          labelOf: (lineSpacing) => lineSpacing.label,
-          selected: settings.lineSpacing,
-          onSelected: (lineSpacing) =>
-              _change(settings.copyWith(lineSpacing: lineSpacing)),
-        ),
-        _ChoiceSection<ReaderLayout>(
-          heading: ReaderSettingsForm.layoutHeading,
-          choices: ReaderLayout.values,
-          labelOf: (readerLayout) => readerLayout.label,
-          selected: settings.layout,
-          onSelected: (layout) => _change(settings.copyWith(layout: layout)),
-        ),
-        Text(
-          ReaderSettingsForm.textSizeHeading,
-          style: Theme.of(context).textTheme.titleSmall,
-        ),
-        Slider(
-          value: _previewedFontScale,
-          min: ReaderSettingsForm.smallestFontScale,
-          max: ReaderSettingsForm.largestFontScale,
-          divisions: ReaderSettingsForm._fontScaleSteps,
-          label:
-              '${(_previewedFontScale * ReaderSettingsForm._percent).round()}%',
-          onChanged: _previewFontScale,
-          onChangeEnd: _applyFontScale,
-        ),
+        if (widget.showsTextSettings) ..._textSettings(settings),
         Align(
           alignment: Alignment.centerRight,
           child: TextButton.icon(

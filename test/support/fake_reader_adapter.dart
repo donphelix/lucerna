@@ -7,14 +7,29 @@ import 'package:lucerna/formats/interfaces/has_page_numbers.dart';
 import 'package:lucerna/formats/interfaces/has_table_of_contents.dart';
 import 'package:lucerna/formats/interfaces/reader_adapter.dart';
 import 'package:lucerna/formats/interfaces/restylable.dart';
+import 'package:lucerna/formats/interfaces/themable.dart';
 import 'package:lucerna/formats/models/chapter_page.dart';
 import 'package:lucerna/formats/models/locator.dart';
 import 'package:lucerna/formats/models/table_of_contents_entry.dart';
 import 'package:material_ui/material_ui.dart';
 
-class FakeReaderAdapter
-    implements ReaderAdapter, HasTableOfContents, HasPageNumbers, Restylable {
-  FakeReaderAdapter({this.openFailure, this.tableOfContents = const []});
+class FakeReaderAdapter extends FakeFixedLayoutReaderAdapter
+    implements Restylable {
+  FakeReaderAdapter({super.openFailure, super.tableOfContents});
+
+  final appliedSettings = <ReaderSettings>[];
+
+  @override
+  Future<void> applySettings(ReaderSettings settings) async =>
+      appliedSettings.add(settings);
+}
+
+class FakeFixedLayoutReaderAdapter
+    implements ReaderAdapter, HasTableOfContents, HasPageNumbers, Themable {
+  FakeFixedLayoutReaderAdapter({
+    this.openFailure,
+    this.tableOfContents = const [],
+  });
 
   static const pageKey = Key('fake-reader-page');
 
@@ -25,7 +40,6 @@ class FakeReaderAdapter
   final positionController = StreamController<Locator>.broadcast();
   final chapterPageController = StreamController<ChapterPage>.broadcast();
   final calls = <String>[];
-  final appliedSettings = <ReaderSettings>[];
   final appliedThemes = <ReaderTheme>[];
   Book? openedBook;
   Locator? openedAt;
@@ -52,10 +66,7 @@ class FakeReaderAdapter
       calls.add('chapter $chapterIndex');
 
   @override
-  Future<void> applySettings(ReaderSettings settings, ReaderTheme theme) async {
-    appliedSettings.add(settings);
-    appliedThemes.add(theme);
-  }
+  Future<void> applyTheme(ReaderTheme theme) async => appliedThemes.add(theme);
 
   @override
   Stream<Locator> get positionChanges => positionController.stream;

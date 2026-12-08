@@ -57,7 +57,7 @@ void main() {
 
   Future<void> pumpReader(
     WidgetTester tester,
-    FakeReaderAdapter adapter,
+    FakeFixedLayoutReaderAdapter adapter,
   ) async {
     tester.view.physicalSize = const Size(900, 1600);
     tester.view.devicePixelRatio = 1;
@@ -86,7 +86,9 @@ void main() {
   }
 
   Offset pointInThird(WidgetTester tester, int thirdIndex) {
-    final pageArea = tester.getRect(find.byKey(FakeReaderAdapter.pageKey));
+    final pageArea = tester.getRect(
+      find.byKey(FakeFixedLayoutReaderAdapter.pageKey),
+    );
     return Offset(
       pageArea.left + pageArea.width * (thirdIndex * 2 + 1) / 6,
       pageArea.center.dy,
@@ -289,6 +291,29 @@ void main() {
     expect(
       settings.storedBookReaderSettings[book.id]!.layout,
       ReaderLayout.scrolled,
+    );
+  });
+
+  testWidgets('offers only the theme for a book with a fixed layout', (
+    tester,
+  ) async {
+    final adapter = FakeFixedLayoutReaderAdapter();
+    await pumpReader(tester, adapter);
+
+    await tester.tapAt(pointInThird(tester, 1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(ReaderScreen.displayTooltip));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(ReaderThemeChoice.night.label));
+    await tester.pumpAndSettle();
+
+    expect(find.text(ReaderSettingsForm.themeHeading), findsOneWidget);
+    expect(find.text(ReaderSettingsForm.fontHeading), findsNothing);
+    expect(find.text(ReaderSettingsForm.textSizeHeading), findsNothing);
+    expect(adapter.appliedThemes.last, ReaderTheme.night);
+    expect(
+      settings.storedBookReaderSettings[book.id]!.themeChoice,
+      ReaderThemeChoice.night,
     );
   });
 

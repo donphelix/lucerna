@@ -195,7 +195,7 @@ class _ReaderTopBar extends StatelessWidget implements PreferredSizeWidget {
             onChapterSelected: onChapterSelected,
           ),
         ),
-      if (readerState.canRestyle)
+      if (readerState.hasDisplaySettings)
         IconButton(
           icon: const Icon(Icons.text_fields),
           tooltip: ReaderScreen.displayTooltip,
@@ -204,6 +204,7 @@ class _ReaderTopBar extends StatelessWidget implements PreferredSizeWidget {
             initialSettings: readerState.settings,
             defaultSettings: readerState.defaultSettings,
             themeTimes: readerState.themeTimes,
+            showsTextSettings: readerState.canRestyle,
             onSettingsChanged: onSettingsChanged,
           ),
         ),

@@ -14,6 +14,7 @@ import 'package:lucerna/features/reader/presentation/controllers/reader_controll
 import 'package:lucerna/features/reader/reader_providers.dart';
 import 'package:lucerna/formats/format_providers.dart';
 import 'package:lucerna/formats/format_registry.dart';
+import 'package:lucerna/formats/interfaces/reader_adapter.dart';
 import 'package:lucerna/formats/models/chapter_page.dart';
 import 'package:lucerna/formats/models/locator.dart';
 import 'package:lucerna/formats/models/table_of_contents_entry.dart';
@@ -46,7 +47,7 @@ void main() {
   late StreamController<void> appShown;
   DateTime now = DateTime(2026, 11, 30, 10);
 
-  ProviderContainer containerFor(FakeReaderAdapter readerAdapter) {
+  ProviderContainer containerFor(ReaderAdapter readerAdapter) {
     final providerContainer = ProviderContainer(
       overrides: [
         formatRegistryProvider.overrideWithValue(
@@ -365,6 +366,29 @@ void main() {
     expect(readerState.settings.fontScale, 1.4);
     expect(readerState.bookProgression, 0.3);
     expect(readerState.canRestyle, isTrue);
+  });
+
+  test('gives a book with a fixed layout only its theme', () async {
+    container.dispose();
+    final fixedLayoutAdapter = FakeFixedLayoutReaderAdapter();
+    container = containerFor(fixedLayoutAdapter);
+
+    await openReader();
+    now = DateTime(2026, 11, 30, 22);
+    appShown.add(null);
+    await pumpEventQueue();
+    await controller().updateSettings(
+      const ReaderSettings(themeChoice: ReaderThemeChoice.midnight),
+    );
+
+    final readerState = container.read(readerControllerProvider(book));
+    expect(fixedLayoutAdapter.appliedThemes, [
+      ReaderTheme.day,
+      ReaderTheme.night,
+      ReaderTheme.midnight,
+    ]);
+    expect(readerState.canChangeTheme, isTrue);
+    expect(readerState.canRestyle, isFalse);
   });
 
   test('follows the time of day with the automatic theme', () async {

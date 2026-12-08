@@ -19,13 +19,14 @@ import 'package:lucerna/formats/interfaces/base_reader_adapter.dart';
 import 'package:lucerna/formats/interfaces/has_page_numbers.dart';
 import 'package:lucerna/formats/interfaces/has_table_of_contents.dart';
 import 'package:lucerna/formats/interfaces/restylable.dart';
+import 'package:lucerna/formats/interfaces/themable.dart';
 import 'package:lucerna/formats/models/chapter_page.dart';
 import 'package:lucerna/formats/models/chapter_words.dart';
 import 'package:lucerna/formats/models/locator.dart';
 import 'package:lucerna/formats/models/table_of_contents_entry.dart';
 
 class EpubAdapter extends BaseReaderAdapter
-    implements HasTableOfContents, HasPageNumbers, Restylable {
+    implements HasTableOfContents, HasPageNumbers, Themable, Restylable {
   EpubAdapter(this._storage, this._contentServer);
 
   static const _bridgeChannelName = 'ReaderBridge';
@@ -89,20 +90,29 @@ class EpubAdapter extends BaseReaderAdapter
       whenOpen(() => _loadChapter(chapterIndex, _chapterStart));
 
   @override
-  Future<void> applySettings(ReaderSettings settings, ReaderTheme theme) {
-    final isLayoutChanging = settings.layout != _settings.layout;
-    _settings = settings;
+  Future<void> applyTheme(ReaderTheme theme) {
     _theme = theme;
     return whenOpen(() async {
       await _webView.setBackgroundColor(_backgroundColor);
+      await _applyPageStyle();
+    });
+  }
+
+  @override
+  Future<void> applySettings(ReaderSettings settings) {
+    final bool isLayoutChanging = settings.layout != _settings.layout;
+    _settings = settings;
+    return whenOpen(() async {
       if (isLayoutChanging) {
         return _loadChapter(_chapterIndex, _chapterProgression);
       }
-      await _runChapterScript(
-        'reader.applySettings(${jsonEncode(ReaderPageStyle(settings, theme).toJson())})',
-      );
+      await _applyPageStyle();
     });
   }
+
+  Future<void> _applyPageStyle() => _runChapterScript(
+    'reader.applySettings(${jsonEncode(ReaderPageStyle(_settings, _theme).toJson())})',
+  );
 
   @override
   Widget buildView() => _view;

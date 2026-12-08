@@ -20,6 +20,7 @@ import 'package:lucerna/formats/interfaces/has_page_numbers.dart';
 import 'package:lucerna/formats/interfaces/has_table_of_contents.dart';
 import 'package:lucerna/formats/interfaces/reader_adapter.dart';
 import 'package:lucerna/formats/interfaces/restylable.dart';
+import 'package:lucerna/formats/interfaces/themable.dart';
 import 'package:lucerna/formats/models/chapter_page.dart';
 import 'package:lucerna/formats/models/locator.dart';
 
@@ -113,11 +114,22 @@ class ReaderController extends Notifier<ReaderState> {
     final theme = _themeNow(settings);
     state = state.copyWith(settings: settings, theme: theme);
     _scheduleThemeChange();
-    if (_adapter case final Restylable restylableBook) {
-      _hasRequestedPageTurn = false;
-      await restylableBook.applySettings(settings, theme);
-    }
+    _hasRequestedPageTurn = false;
+    await _styleBook(_adapter, settings, theme);
     await _rememberForThisBook(settings);
+  }
+
+  static Future<void> _styleBook(
+    ReaderAdapter? adapter,
+    ReaderSettings settings,
+    ReaderTheme theme,
+  ) async {
+    if (adapter case final Themable themableBook) {
+      await themableBook.applyTheme(theme);
+    }
+    if (adapter case final Restylable restylableBook) {
+      await restylableBook.applySettings(settings);
+    }
   }
 
   Future<void> _rememberForThisBook(ReaderSettings settings) {
@@ -152,9 +164,9 @@ class ReaderController extends Notifier<ReaderState> {
     final theme = _themeNow(state.settings);
     if (theme != state.theme) {
       state = state.copyWith(theme: theme);
-      if (_adapter case final Restylable restylableBook) {
+      if (_adapter case final Themable themableBook) {
         _hasRequestedPageTurn = false;
-        unawaited(restylableBook.applySettings(state.settings, theme));
+        unawaited(themableBook.applyTheme(theme));
       }
     }
     _scheduleThemeChange();
@@ -183,9 +195,7 @@ class ReaderController extends Notifier<ReaderState> {
         return;
       }
       state = state.copyWith(themeTimes: themeTimes);
-      if (openingAdapter case final Restylable restylableBook) {
-        await restylableBook.applySettings(settings, _themeNow(settings));
-      }
+      await _styleBook(openingAdapter, settings, _themeNow(settings));
       await openingAdapter.open(book, startAt: savedLocator);
     } on Exception catch (openFailure) {
       await openingAdapter?.close();
