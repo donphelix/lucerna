@@ -309,12 +309,34 @@ void main() {
 
     expect(find.text(ReaderSettingsForm.themeHeading), findsOneWidget);
     expect(find.text(ReaderSettingsForm.fontHeading), findsNothing);
+    expect(find.text(ReaderSettingsForm.layoutHeading), findsNothing);
     expect(find.text(ReaderSettingsForm.textSizeHeading), findsNothing);
+    expect(find.text(ReaderSettingsForm.zoomHeading), findsNothing);
     expect(adapter.appliedThemes.last, ReaderTheme.night);
     expect(
       settings.storedBookReaderSettings[book.id]!.themeChoice,
       ReaderThemeChoice.night,
     );
+  });
+
+  testWidgets('offers theme, page turning and zoom for a zoomable book', (
+    tester,
+  ) async {
+    final adapter = FakeZoomableReaderAdapter();
+    await pumpReader(tester, adapter);
+
+    await tester.tapAt(pointInThird(tester, 2));
+    await tester.tapAt(pointInThird(tester, 1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(ReaderScreen.displayTooltip));
+    await tester.pumpAndSettle();
+
+    expect(adapter.calls, ['open', 'next']);
+    expect(find.text(ReaderSettingsForm.themeHeading), findsOneWidget);
+    expect(find.text(ReaderSettingsForm.layoutHeading), findsOneWidget);
+    expect(find.text(ReaderSettingsForm.zoomHeading), findsOneWidget);
+    expect(find.text(ReaderSettingsForm.fontHeading), findsNothing);
+    expect(find.text(ReaderSettingsForm.textSizeHeading), findsNothing);
   });
 
   testWidgets('shows the page within the chapter and the book percentage', (

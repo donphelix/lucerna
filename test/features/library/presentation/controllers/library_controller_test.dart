@@ -74,7 +74,7 @@ void main() {
     final importResult = await controller().importFromDevice();
 
     expect(importResult?.book.title, 'Walden');
-    expect(filePicker.lastAllowedExtensions, ['epub', 'docx']);
+    expect(filePicker.lastAllowedExtensions, ['epub', 'docx', 'pdf']);
     expect(await libraryTitles(), ['Walden']);
   });
 

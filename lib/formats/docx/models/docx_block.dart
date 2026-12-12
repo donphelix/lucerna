@@ -2,6 +2,7 @@ import 'package:xml/xml.dart';
 
 import 'package:lucerna/formats/docx/models/docx_list_item.dart';
 import 'package:lucerna/formats/docx/models/docx_note_reference.dart';
+import 'package:lucerna/formats/logic/word_count.dart';
 
 class DocxBlock {
   const DocxBlock({
@@ -12,8 +13,6 @@ class DocxBlock {
     this.noteReferences = const [],
     this.leadingImagePath,
   });
-
-  static final _wordSeparator = RegExp(r'\s+');
 
   final XmlElement element;
   final int? headingLevel;
@@ -26,5 +25,5 @@ class DocxBlock {
 
   bool get hasText => text.isNotEmpty;
 
-  int get wordCount => hasText ? text.split(_wordSeparator).length : 0;
+  int get wordCount => WordCount.of(text);
 }

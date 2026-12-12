@@ -49,6 +49,7 @@ dependencies:
   timezone: ^0.11.2
   flutter_timezone: ^5.1.1
   just_audio: ^0.10.6
+  pdfrx: ^3.7.0
 
 dev_dependencies:
   flutter_test:

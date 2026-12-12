@@ -12,6 +12,8 @@ class ReaderDisplaySheet extends StatefulWidget {
     required this.themeTimes,
     required this.onSettingsChanged,
     this.showsTextSettings = true,
+    this.showsLayout = true,
+    this.showsZoom = false,
   });
 
   static const _padding = EdgeInsets.fromLTRB(24, 0, 24, 16);
@@ -23,6 +25,8 @@ class ReaderDisplaySheet extends StatefulWidget {
     required ThemeTimes themeTimes,
     required ValueChanged<ReaderSettings> onSettingsChanged,
     bool showsTextSettings = true,
+    bool showsLayout = true,
+    bool showsZoom = false,
   }) => showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
@@ -33,6 +37,8 @@ class ReaderDisplaySheet extends StatefulWidget {
       themeTimes: themeTimes,
       onSettingsChanged: onSettingsChanged,
       showsTextSettings: showsTextSettings,
+      showsLayout: showsLayout,
+      showsZoom: showsZoom,
     ),
   );
 
@@ -41,6 +47,8 @@ class ReaderDisplaySheet extends StatefulWidget {
   final ThemeTimes themeTimes;
   final ValueChanged<ReaderSettings> onSettingsChanged;
   final bool showsTextSettings;
+  final bool showsLayout;
+  final bool showsZoom;
 
   @override
   State<ReaderDisplaySheet> createState() => _ReaderDisplaySheetState();
@@ -63,6 +71,8 @@ class _ReaderDisplaySheetState extends State<ReaderDisplaySheet> {
         defaultSettings: widget.defaultSettings,
         themeTimes: widget.themeTimes,
         showsTextSettings: widget.showsTextSettings,
+        showsLayout: widget.showsLayout,
+        showsZoom: widget.showsZoom,
         onSettingsChanged: _changeSettings,
       ),
     ),

@@ -291,6 +291,18 @@ void main() {
       expect(await nextPositionIsJump(), isTrue);
     });
 
+    test('swiping a zoomable page by touch is not a jump', () async {
+      container.dispose();
+      final zoomableAdapter = FakeZoomableReaderAdapter();
+      container = containerFor(zoomableAdapter);
+      await openReader();
+      controller().notePageTouched();
+      zoomableAdapter.positionController.add(locator);
+      await pumpEventQueue();
+
+      expect((readerEvents.last as PositionChanged).isJump, isFalse);
+    });
+
     test('touching the page does not count in page mode', () async {
       await openReader();
       controller().notePageTouched();
@@ -389,6 +401,28 @@ void main() {
     ]);
     expect(readerState.canChangeTheme, isTrue);
     expect(readerState.canRestyle, isFalse);
+  });
+
+  test('gives a zoomable book its theme, page turning and zoom', () async {
+    container.dispose();
+    final zoomableAdapter = FakeZoomableReaderAdapter();
+    container = containerFor(zoomableAdapter);
+
+    await openReader();
+    await controller().updateSettings(
+      const ReaderSettings(layout: ReaderLayout.scrolled, zoom: 1.5),
+    );
+
+    final readerState = container.read(readerControllerProvider(book));
+    expect(zoomableAdapter.appliedLayouts, [
+      ReaderLayout.paged,
+      ReaderLayout.scrolled,
+    ]);
+    expect(zoomableAdapter.appliedZooms, [1.0, 1.5]);
+    expect(readerState.canZoom, isTrue);
+    expect(readerState.canChangeLayout, isTrue);
+    expect(readerState.canRestyle, isFalse);
+    expect(settings.storedBookReaderSettings[book.id]?.zoom, 1.5);
   });
 
   test('follows the time of day with the automatic theme', () async {

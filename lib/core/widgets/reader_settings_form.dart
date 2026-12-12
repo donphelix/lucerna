@@ -16,6 +16,8 @@ class ReaderSettingsForm extends StatefulWidget {
     this.defaultSettings = const ReaderSettings(),
     this.themeTimes = const ThemeTimes(),
     this.showsTextSettings = true,
+    this.showsLayout = true,
+    this.showsZoom = false,
   });
 
   static const themeHeading = 'Theme';
@@ -23,10 +25,14 @@ class ReaderSettingsForm extends StatefulWidget {
   static const lineSpacingHeading = 'Line spacing';
   static const layoutHeading = 'Page turning';
   static const textSizeHeading = 'Text size';
+  static const zoomHeading = 'Zoom';
   static const restoreDefaultsLabel = 'Restore defaults';
   static const smallestFontScale = 0.8;
   static const largestFontScale = 1.8;
   static const _fontScaleSteps = 10;
+  static const smallestZoom = 1.0;
+  static const largestZoom = 3.0;
+  static const _zoomSteps = 8;
   static const _percent = 100;
   static const _headingSpacing = 8.0;
   static const _sectionSpacing = 16.0;
@@ -36,6 +42,10 @@ class ReaderSettingsForm extends StatefulWidget {
   final ReaderSettings defaultSettings;
   final ThemeTimes themeTimes;
   final bool showsTextSettings;
+  final bool showsLayout;
+  final bool showsZoom;
+
+  static String percentLabel(double scale) => '${(scale * _percent).round()}%';
 
   static String automaticThemeHint(
     ThemeTimes themeTimes,
@@ -51,11 +61,13 @@ class ReaderSettingsForm extends StatefulWidget {
 
 class _ReaderSettingsFormState extends State<ReaderSettingsForm> {
   late double _previewedFontScale = widget.settings.fontScale;
+  late double _previewedZoom = widget.settings.zoom;
 
   @override
   void didUpdateWidget(ReaderSettingsForm oldWidget) {
     super.didUpdateWidget(oldWidget);
     _previewedFontScale = widget.settings.fontScale;
+    _previewedZoom = widget.settings.zoom;
   }
 
   void _change(ReaderSettings changedSettings) =>
@@ -67,9 +79,13 @@ class _ReaderSettingsFormState extends State<ReaderSettingsForm> {
   void _applyFontScale(double fontScale) =>
       _change(widget.settings.copyWith(fontScale: fontScale));
 
+  void _previewZoom(double zoom) => setState(() => _previewedZoom = zoom);
+
+  void _applyZoom(double zoom) => _change(widget.settings.copyWith(zoom: zoom));
+
   void _restoreDefaults() => _change(widget.defaultSettings);
 
-  List<Widget> _textSettings(ReaderSettings settings) => [
+  List<Widget> _fontSettings(ReaderSettings settings) => [
     _ChoiceSection<ReaderFont>(
       heading: ReaderSettingsForm.fontHeading,
       choices: ReaderFont.values,
@@ -85,25 +101,35 @@ class _ReaderSettingsFormState extends State<ReaderSettingsForm> {
       onSelected: (lineSpacing) =>
           _change(settings.copyWith(lineSpacing: lineSpacing)),
     ),
-    _ChoiceSection<ReaderLayout>(
-      heading: ReaderSettingsForm.layoutHeading,
-      choices: ReaderLayout.values,
-      labelOf: (readerLayout) => readerLayout.label,
-      selected: settings.layout,
-      onSelected: (layout) => _change(settings.copyWith(layout: layout)),
-    ),
-    Text(
-      ReaderSettingsForm.textSizeHeading,
-      style: Theme.of(context).textTheme.titleSmall,
-    ),
+  ];
+
+  Widget _layoutSection(ReaderSettings settings) =>
+      _ChoiceSection<ReaderLayout>(
+        heading: ReaderSettingsForm.layoutHeading,
+        choices: ReaderLayout.values,
+        labelOf: (readerLayout) => readerLayout.label,
+        selected: settings.layout,
+        onSelected: (layout) => _change(settings.copyWith(layout: layout)),
+      );
+
+  List<Widget> _scaleSlider({
+    required String heading,
+    required double value,
+    required double smallest,
+    required double largest,
+    required int steps,
+    required ValueChanged<double> onPreview,
+    required ValueChanged<double> onApply,
+  }) => [
+    Text(heading, style: Theme.of(context).textTheme.titleSmall),
     Slider(
-      value: _previewedFontScale,
-      min: ReaderSettingsForm.smallestFontScale,
-      max: ReaderSettingsForm.largestFontScale,
-      divisions: ReaderSettingsForm._fontScaleSteps,
-      label: '${(_previewedFontScale * ReaderSettingsForm._percent).round()}%',
-      onChanged: _previewFontScale,
-      onChangeEnd: _applyFontScale,
+      value: value.clamp(smallest, largest),
+      min: smallest,
+      max: largest,
+      divisions: steps,
+      label: ReaderSettingsForm.percentLabel(value),
+      onChanged: onPreview,
+      onChangeEnd: onApply,
     ),
   ];
 
@@ -120,7 +146,28 @@ class _ReaderSettingsFormState extends State<ReaderSettingsForm> {
           onSelected: (themeChoice) =>
               _change(settings.copyWith(themeChoice: themeChoice)),
         ),
-        if (widget.showsTextSettings) ..._textSettings(settings),
+        if (widget.showsTextSettings) ..._fontSettings(settings),
+        if (widget.showsLayout) _layoutSection(settings),
+        if (widget.showsTextSettings)
+          ..._scaleSlider(
+            heading: ReaderSettingsForm.textSizeHeading,
+            value: _previewedFontScale,
+            smallest: ReaderSettingsForm.smallestFontScale,
+            largest: ReaderSettingsForm.largestFontScale,
+            steps: ReaderSettingsForm._fontScaleSteps,
+            onPreview: _previewFontScale,
+            onApply: _applyFontScale,
+          ),
+        if (widget.showsZoom)
+          ..._scaleSlider(
+            heading: ReaderSettingsForm.zoomHeading,
+            value: _previewedZoom,
+            smallest: ReaderSettingsForm.smallestZoom,
+            largest: ReaderSettingsForm.largestZoom,
+            steps: ReaderSettingsForm._zoomSteps,
+            onPreview: _previewZoom,
+            onApply: _applyZoom,
+          ),
         Align(
           alignment: Alignment.centerRight,
           child: TextButton.icon(

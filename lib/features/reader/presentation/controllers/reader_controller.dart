@@ -6,7 +6,6 @@ import 'package:lucerna/core/books/models/book.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/core/reward_song/interfaces/song_player.dart';
 import 'package:lucerna/core/settings/logic/reader_theme_schedule.dart';
-import 'package:lucerna/core/settings/models/reader_layout.dart';
 import 'package:lucerna/core/settings/models/reader_settings.dart';
 import 'package:lucerna/core/settings/models/reader_theme.dart';
 import 'package:lucerna/core/settings/models/theme_times.dart';
@@ -18,9 +17,11 @@ import 'package:lucerna/features/reader/reader_providers.dart';
 import 'package:lucerna/formats/format_providers.dart';
 import 'package:lucerna/formats/interfaces/has_page_numbers.dart';
 import 'package:lucerna/formats/interfaces/has_table_of_contents.dart';
+import 'package:lucerna/formats/interfaces/layout_changeable.dart';
 import 'package:lucerna/formats/interfaces/reader_adapter.dart';
 import 'package:lucerna/formats/interfaces/restylable.dart';
 import 'package:lucerna/formats/interfaces/themable.dart';
+import 'package:lucerna/formats/interfaces/zoomable.dart';
 import 'package:lucerna/formats/models/chapter_page.dart';
 import 'package:lucerna/formats/models/locator.dart';
 
@@ -129,6 +130,12 @@ class ReaderController extends Notifier<ReaderState> {
     }
     if (adapter case final Restylable restylableBook) {
       await restylableBook.applySettings(settings);
+    }
+    if (adapter case final LayoutChangeable layoutChangeableBook) {
+      await layoutChangeableBook.applyLayout(settings.layout);
+    }
+    if (adapter case final Zoomable zoomableBook) {
+      await zoomableBook.zoomTo(settings.zoom);
     }
   }
 
@@ -281,15 +288,14 @@ class ReaderController extends Notifier<ReaderState> {
       bookProgression: locator.bookProgression,
       chapterIndex: locator.chapterIndex,
     );
-    final isMovedByReading = _hasRequestedPageTurn || _isScrollingByTouch();
+    final isMovedByReading = _hasRequestedPageTurn || _isMovingByTouch();
     _hasRequestedPageTurn = false;
     _readerEvents.emit(PositionChanged(locator, isJump: !isMovedByReading));
   }
 
-  bool _isScrollingByTouch() {
+  bool _isMovingByTouch() {
     final pageLastTouchedAt = _pageLastTouchedAt;
-    if (state.settings.layout != ReaderLayout.scrolled ||
-        pageLastTouchedAt == null) {
+    if (!state.isPageMovedByTouch || pageLastTouchedAt == null) {
       return false;
     }
     final timeSinceTouch = ref

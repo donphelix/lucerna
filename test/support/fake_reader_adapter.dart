@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'package:lucerna/core/books/models/book.dart';
+import 'package:lucerna/core/settings/models/reader_layout.dart';
 import 'package:lucerna/core/settings/models/reader_settings.dart';
 import 'package:lucerna/core/settings/models/reader_theme.dart';
 import 'package:lucerna/formats/interfaces/has_page_numbers.dart';
 import 'package:lucerna/formats/interfaces/has_table_of_contents.dart';
+import 'package:lucerna/formats/interfaces/layout_changeable.dart';
 import 'package:lucerna/formats/interfaces/reader_adapter.dart';
 import 'package:lucerna/formats/interfaces/restylable.dart';
 import 'package:lucerna/formats/interfaces/themable.dart';
+import 'package:lucerna/formats/interfaces/zoomable.dart';
 import 'package:lucerna/formats/models/chapter_page.dart';
 import 'package:lucerna/formats/models/locator.dart';
 import 'package:lucerna/formats/models/table_of_contents_entry.dart';
@@ -22,6 +25,21 @@ class FakeReaderAdapter extends FakeFixedLayoutReaderAdapter
   @override
   Future<void> applySettings(ReaderSettings settings) async =>
       appliedSettings.add(settings);
+}
+
+class FakeZoomableReaderAdapter extends FakeFixedLayoutReaderAdapter
+    implements LayoutChangeable, Zoomable {
+  FakeZoomableReaderAdapter();
+
+  final appliedLayouts = <ReaderLayout>[];
+  final appliedZooms = <double>[];
+
+  @override
+  Future<void> applyLayout(ReaderLayout layout) async =>
+      appliedLayouts.add(layout);
+
+  @override
+  Future<void> zoomTo(double zoom) async => appliedZooms.add(zoom);
 }
 
 class FakeFixedLayoutReaderAdapter

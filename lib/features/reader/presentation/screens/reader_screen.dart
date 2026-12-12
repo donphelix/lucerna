@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:lucerna/core/books/models/book.dart';
-import 'package:lucerna/core/settings/models/reader_layout.dart';
 import 'package:lucerna/core/settings/models/reader_settings.dart';
 import 'package:lucerna/features/reader/domain/models/time_left.dart';
 import 'package:lucerna/features/reader/presentation/controllers/reader_controller.dart';
@@ -102,7 +101,8 @@ class ReaderScreen extends ConsumerWidget {
                             child: _PageWithTapZones(
                               adapter: adapter,
                               controller: controller,
-                              layout: readerState.settings.layout,
+                              isPageMovedByTouch:
+                                  readerState.isPageMovedByTouch,
                             ),
                           ),
                           if (readerState.goalReached case final goalReached?)
@@ -205,6 +205,8 @@ class _ReaderTopBar extends StatelessWidget implements PreferredSizeWidget {
             defaultSettings: readerState.defaultSettings,
             themeTimes: readerState.themeTimes,
             showsTextSettings: readerState.canRestyle,
+            showsLayout: readerState.canChangeLayout,
+            showsZoom: readerState.canZoom,
             onSettingsChanged: onSettingsChanged,
           ),
         ),
@@ -311,12 +313,12 @@ class _PageWithTapZones extends StatelessWidget {
   const _PageWithTapZones({
     required this.adapter,
     required this.controller,
-    required this.layout,
+    required this.isPageMovedByTouch,
   });
 
   final ReaderAdapter adapter;
   final ReaderController controller;
-  final ReaderLayout layout;
+  final bool isPageMovedByTouch;
 
   @override
   Widget build(BuildContext context) {
@@ -333,16 +335,13 @@ class _PageWithTapZones extends StatelessWidget {
         children: [
           Positioned.fill(child: adapter.buildView()),
           Positioned.fill(
-            child: switch (layout) {
-              ReaderLayout.paged => _PagedTapZones(
-                tapActions: tapActions,
-                onSwipeToNext: controller.nextPage,
-                onSwipeToPrevious: controller.previousPage,
-              ),
-              ReaderLayout.scrolled => _ScrollingTapZones(
-                tapActions: tapActions,
-              ),
-            },
+            child: isPageMovedByTouch
+                ? _ScrollingTapZones(tapActions: tapActions)
+                : _PagedTapZones(
+                    tapActions: tapActions,
+                    onSwipeToNext: controller.nextPage,
+                    onSwipeToPrevious: controller.previousPage,
+                  ),
           ),
         ],
       ),

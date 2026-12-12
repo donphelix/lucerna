@@ -1,12 +1,15 @@
 import 'package:lucerna/core/reward_song/models/reward_song.dart';
+import 'package:lucerna/core/settings/models/reader_layout.dart';
 import 'package:lucerna/core/settings/models/reader_settings.dart';
 import 'package:lucerna/core/settings/models/reader_theme.dart';
 import 'package:lucerna/core/settings/models/theme_times.dart';
 import 'package:lucerna/features/reader/domain/models/goal_reached.dart';
 import 'package:lucerna/formats/interfaces/has_table_of_contents.dart';
+import 'package:lucerna/formats/interfaces/layout_changeable.dart';
 import 'package:lucerna/formats/interfaces/reader_adapter.dart';
 import 'package:lucerna/formats/interfaces/restylable.dart';
 import 'package:lucerna/formats/interfaces/themable.dart';
+import 'package:lucerna/formats/interfaces/zoomable.dart';
 import 'package:lucerna/formats/models/chapter_page.dart';
 import 'package:lucerna/formats/models/table_of_contents_entry.dart';
 
@@ -47,7 +50,15 @@ class ReaderState {
 
   bool get canRestyle => adapter is Restylable;
 
-  bool get hasDisplaySettings => canChangeTheme || canRestyle;
+  bool get canChangeLayout => canRestyle || adapter is LayoutChangeable;
+
+  bool get canZoom => adapter is Zoomable;
+
+  bool get hasDisplaySettings =>
+      canChangeTheme || canRestyle || canChangeLayout || canZoom;
+
+  bool get isPageMovedByTouch =>
+      settings.layout == ReaderLayout.scrolled || canZoom;
 
   List<TableOfContentsEntry> get tableOfContents => switch (adapter) {
     final HasTableOfContents bookWithContents =>

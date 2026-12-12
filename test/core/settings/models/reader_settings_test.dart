@@ -13,6 +13,7 @@ void main() {
       font: ReaderFont.original,
       layout: ReaderLayout.scrolled,
       lineSpacing: ReaderLineSpacing.spacious,
+      zoom: 1.75,
     );
 
     final restoredSettings = ReaderSettings.fromJson(settings.toJson());
@@ -22,6 +23,7 @@ void main() {
     expect(restoredSettings.font, ReaderFont.original);
     expect(restoredSettings.layout, ReaderLayout.scrolled);
     expect(restoredSettings.lineSpacing, ReaderLineSpacing.spacious);
+    expect(restoredSettings.zoom, 1.75);
   });
 
   test('falls back to defaults for unknown or missing values', () {
@@ -32,6 +34,7 @@ void main() {
     expect(restoredSettings.font, ReaderSettings.defaultFont);
     expect(restoredSettings.layout, ReaderSettings.defaultLayout);
     expect(restoredSettings.lineSpacing, ReaderSettings.defaultLineSpacing);
+    expect(restoredSettings.zoom, ReaderSettings.defaultZoom);
   });
 
   test('copies with only the given values changed', () {
