@@ -49,6 +49,10 @@ class InMemoryBookRepository implements BookRepository {
       );
 
   @override
+  Future<void> markUnfinished(String bookId) async =>
+      _change(bookId, (book) => book.copyWith(clearFinished: true));
+
+  @override
   Future<void> setAside(String bookId, DateTime setAsideAt) async =>
       _change(bookId, (book) => book.copyWith(setAsideAt: setAsideAt));
 

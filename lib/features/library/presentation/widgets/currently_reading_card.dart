@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:lucerna/core/books/models/book.dart';
+import 'package:lucerna/features/library/presentation/widgets/book_actions_sheet.dart';
 import 'package:lucerna/features/library/presentation/widgets/book_cover.dart';
 import 'package:lucerna/features/reader/domain/models/time_left.dart';
 import 'package:lucerna/features/reader/presentation/widgets/time_left_label.dart';
@@ -10,6 +11,7 @@ class CurrentlyReadingCard extends StatelessWidget {
     super.key,
     required this.book,
     required this.onContinue,
+    required this.onShowActions,
     this.timeLeft,
   });
 
@@ -34,6 +36,7 @@ class CurrentlyReadingCard extends StatelessWidget {
 
   final Book book;
   final VoidCallback onContinue;
+  final VoidCallback onShowActions;
   final TimeLeft? timeLeft;
 
   @override
@@ -43,6 +46,7 @@ class CurrentlyReadingCard extends StatelessWidget {
       margin: _margin,
       child: InkWell(
         onTap: onContinue,
+        onLongPress: onShowActions,
         borderRadius: _cornerRadius,
         child: Padding(
           padding: _padding,
@@ -61,8 +65,22 @@ class CurrentlyReadingCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(heading, style: theme.textTheme.labelMedium),
-                    const SizedBox(height: _lineSpacing),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            heading,
+                            style: theme.textTheme.labelMedium,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.more_vert),
+                          tooltip: BookActionsSheet.menuTooltip,
+                          visualDensity: VisualDensity.compact,
+                          onPressed: onShowActions,
+                        ),
+                      ],
+                    ),
                     Text(
                       book.title,
                       maxLines: _titleMaximumLines,

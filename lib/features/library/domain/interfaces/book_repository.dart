@@ -16,6 +16,8 @@ abstract interface class BookRepository {
 
   Future<void> markFinished(String bookId, DateTime finishedAt);
 
+  Future<void> markUnfinished(String bookId);
+
   Future<void> setAside(String bookId, DateTime setAsideAt);
 
   Future<void> takeUpAgain(String bookId);

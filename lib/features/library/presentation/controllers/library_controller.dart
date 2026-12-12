@@ -79,10 +79,22 @@ class LibraryController extends AsyncNotifier<List<Book>> {
     if (book.isFinished || !book.hasBeenReadThrough) {
       return book;
     }
-    final finishedAt = ref.read(clockProvider)();
+    return markFinished(book);
+  }
+
+  Future<Book> markFinished(Book book) async {
+    if (book.isFinished) {
+      return book;
+    }
+    final DateTime finishedAt = ref.read(clockProvider)();
     await ref.read(bookRepositoryProvider).markFinished(book.id, finishedAt);
     ref.invalidateSelf();
     return book.copyWith(finishedAt: finishedAt, clearSetAside: true);
+  }
+
+  Future<void> markUnfinished(Book book) async {
+    await ref.read(bookRepositoryProvider).markUnfinished(book.id);
+    ref.invalidateSelf();
   }
 
   Future<FinishedBookSummary> summaryOfFinished(Book book) async =>

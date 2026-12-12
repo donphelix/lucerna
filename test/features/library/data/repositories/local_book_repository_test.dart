@@ -184,5 +184,9 @@ void main() {
 
     expect(takenUpBook.isSetAside, isFalse);
     expect(takenUpBook.isFavourite, isFalse);
+
+    await repository.markUnfinished('walden');
+
+    expect((await repository.findById('walden'))!.isFinished, isFalse);
   });
 }

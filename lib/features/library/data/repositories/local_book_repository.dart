@@ -144,6 +144,10 @@ class LocalBookRepository implements BookRepository {
       });
 
   @override
+  Future<void> markUnfinished(String bookId) =>
+      _updateBook(bookId, {_finishedAtColumn: null});
+
+  @override
   Future<void> setAside(String bookId, DateTime setAsideAt) => _updateBook(
     bookId,
     {_setAsideAtColumn: setAsideAt.millisecondsSinceEpoch},

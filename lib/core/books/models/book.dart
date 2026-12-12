@@ -51,6 +51,7 @@ class Book {
     bool? isFavourite,
     DateTime? finishedAt,
     DateTime? setAsideAt,
+    bool clearFinished = false,
     bool clearSetAside = false,
   }) => Book(
     id: id,
@@ -62,7 +63,7 @@ class Book {
     readingProgress: readingProgress ?? this.readingProgress,
     readFraction: readFraction ?? this.readFraction,
     isFavourite: isFavourite ?? this.isFavourite,
-    finishedAt: finishedAt ?? this.finishedAt,
+    finishedAt: clearFinished ? null : finishedAt ?? this.finishedAt,
     setAsideAt: clearSetAside ? null : setAsideAt ?? this.setAsideAt,
     lastReadAt: lastReadAt,
   );

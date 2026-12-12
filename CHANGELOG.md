@@ -39,7 +39,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Settings: choose a reward song from your phone. When you reach your goal, the card offers Play my song; it never plays by itself, and stops when you tap Stop, close the book or leave the app.
 - Routine: streak milestones at 3, 7, 30, 100 and 365 days, celebrated once and kept in a list.
 - Library: finishing a book shows a card with your reading time, how many days it took and the date.
-- Library: long-press a book to add it to your favourites (shown with a heart), set it aside, or remove it. Shelves: All, Reading, Favourites and Finished.
+- Library: each book, including the one under "Currently reading", has a ⋮ menu button (long-press works too) to add it to your favourites (shown with a heart), mark it finished or not finished, set it aside, or remove it. Marking a book finished by hand shows the same summary as finishing it by reading. When you reach the end of a book that was partly skipped, the message offers Mark finished. Shelves: All, Reading, Favourites and Finished.
 - Library: a book read through (at least 90% read when you reach the end) is marked finished and moves to the Finished shelf, and stays finished if you read it again. The Routine tab counts the books finished this year.
 - Library: books whose cover is an SVG picture (such as Standard Ebooks' advanced editions) now show their cover.
 

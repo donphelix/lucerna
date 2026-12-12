@@ -12,6 +12,7 @@ import 'package:lucerna/features/library/presentation/controllers/books_closed_a
 import 'package:lucerna/features/library/presentation/controllers/library_controller.dart';
 import 'package:lucerna/features/library/presentation/controllers/library_shelf.dart';
 import 'package:lucerna/features/library/presentation/controllers/opened_book_imports.dart';
+import 'package:lucerna/features/library/presentation/widgets/book_actions_sheet.dart';
 import 'package:lucerna/features/library/presentation/widgets/book_card.dart';
 import 'package:lucerna/features/library/presentation/widgets/currently_reading_card.dart';
 import 'package:lucerna/features/library/presentation/widgets/finished_book_dialog.dart';
@@ -31,6 +32,7 @@ class LibraryScreen extends ConsumerStatefulWidget {
   static const finishFirstTitle = 'Finish it first?';
   static const keepReadingLabel = 'Keep reading';
   static const switchBooksLabel = 'Switch books';
+  static const markFinishedActionLabel = 'Mark finished';
 
   static String alreadyInLibraryMessage(Book book) =>
       '"${book.title}" is already in your library, so it opened where you '
@@ -39,7 +41,8 @@ class LibraryScreen extends ConsumerStatefulWidget {
   static String reachedEndUnreadMessage(Book book) =>
       'You reached the end of "${book.title}", but only '
       '${_percentOf(book.readFraction)}% of it was read at a reading '
-      'pace. Go back to the parts you skipped to finish it.';
+      'pace. Go back to the parts you skipped, or mark it finished if you '
+      'read it elsewhere.';
 
   static String finishFirstMessage(Book currentBook) =>
       'You\'re ${_percentOf(currentBook.readingProgress)}% through '
@@ -78,7 +81,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         if (book.isFinished) {
           unawaited(_showFinishedBook(book));
         } else {
-          _showMessage(LibraryScreen.reachedEndUnreadMessage(book));
+          _showReachedEndUnread(book);
         }
       }
     });
@@ -125,6 +128,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 separateCurrentBook.readingProgress,
               ),
               onContinue: () => _open(separateCurrentBook),
+              onShowActions: () => _showActions(separateCurrentBook),
             ),
           ),
         SliverToBoxAdapter(
@@ -176,12 +180,41 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   Widget _bookCard(Book book) => BookCard(
     book: book,
     onOpen: () => _open(book),
+    onShowActions: () => _showActions(book),
+  );
+
+  Future<void> _showActions(Book book) => BookActionsSheet.show(
+    context,
+    book: book,
     onToggleFavourite: () => _controller.toggleFavourite(book),
+    onToggleFinished: () => _toggleFinished(book),
     onSetAside: book.isInProgress && !book.isSetAside
         ? () => _controller.setAside(book)
         : null,
     onRemove: () => _controller.remove(book),
   );
+
+  Future<void> _toggleFinished(Book book) async {
+    if (book.isFinished) {
+      await _controller.markUnfinished(book);
+      return;
+    }
+    final Book finishedBook = await _controller.markFinished(book);
+    if (mounted) {
+      await _showFinishedBook(finishedBook);
+    }
+  }
+
+  void _showReachedEndUnread(Book book) =>
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(LibraryScreen.reachedEndUnreadMessage(book)),
+          action: SnackBarAction(
+            label: LibraryScreen.markFinishedActionLabel,
+            onPressed: () => unawaited(_toggleFinished(book)),
+          ),
+        ),
+      );
 
   Future<void> _open(Book book) async {
     final bookToFinishFirst = await _controller.bookToFinishFirst(book);

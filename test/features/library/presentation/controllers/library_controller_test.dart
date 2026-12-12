@@ -203,6 +203,20 @@ void main() {
       expect((await books.findById('emma'))!.isFinished, isFalse);
     });
 
+    test('marks any book finished by hand, and not finished again', () async {
+      final skimmed = bookNamed('Emma', readingProgress: 0.5);
+      await books.add(skimmed);
+
+      final finished = await controller().markFinished(skimmed);
+
+      expect(finished.isFinished, isTrue);
+      expect((await books.findById('emma'))!.isFinished, isTrue);
+
+      await controller().markUnfinished(finished);
+
+      expect((await books.findById('emma'))!.isFinished, isFalse);
+    });
+
     test('asks to finish the current book before another', () async {
       final walden = bookNamed('Walden', readingProgress: 0.4);
       await books.add(walden);

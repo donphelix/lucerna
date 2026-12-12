@@ -3,8 +3,11 @@ import 'package:lucerna/core/books/models/book.dart';
 enum LibraryShelf {
   all('All', 'No books yet'),
   reading('Reading', 'No books in progress'),
-  favourites('Favourites', 'No favourites yet. Long-press a book to add one.'),
-  finished('Finished', 'No finished books yet');
+  favourites('Favourites', 'No favourites yet. Tap ⋮ on a book to add one.'),
+  finished(
+    'Finished',
+    'No finished books yet. Tap ⋮ on a book to mark it finished.',
+  );
 
   const LibraryShelf(this.label, this.emptyMessage);
 

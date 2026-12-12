@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:lucerna/core/books/models/book.dart';
+import 'package:lucerna/features/library/presentation/widgets/book_actions_sheet.dart';
 import 'package:lucerna/features/library/presentation/widgets/book_cover.dart';
 
 class BookCard extends StatelessWidget {
@@ -8,18 +9,9 @@ class BookCard extends StatelessWidget {
     super.key,
     required this.book,
     required this.onOpen,
-    required this.onToggleFavourite,
-    required this.onRemove,
-    this.onSetAside,
+    required this.onShowActions,
   });
 
-  static const removeLabel = 'Remove';
-  static const cancelLabel = 'Cancel';
-  static const addFavouriteLabel = 'Add to favourites';
-  static const removeFavouriteLabel = 'Remove from favourites';
-  static const setAsideLabel = 'Set aside';
-  static const removeExplanation =
-      'The book and its reading position will be deleted.';
   static const finishedLabel = 'Finished';
   static const setAsideStatus = 'Set aside';
 
@@ -50,14 +42,14 @@ class BookCard extends StatelessWidget {
   static const _favouriteBadgePadding = EdgeInsets.all(4);
   static const _favouriteIconSize = 18.0;
   static const _favouriteBadgeRadius = 14.0;
+  static const _menuButtonSize = 32.0;
+  static const _menuIconSize = 20.0;
   static const _titleMaximumLines = 2;
   static const _authorMaximumLines = 1;
 
   final Book book;
   final VoidCallback onOpen;
-  final VoidCallback onToggleFavourite;
-  final VoidCallback onRemove;
-  final VoidCallback? onSetAside;
+  final VoidCallback onShowActions;
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +57,7 @@ class BookCard extends StatelessWidget {
     final status = statusOf(book);
     return InkWell(
       onTap: onOpen,
-      onLongPress: () => _showActions(context),
+      onLongPress: onShowActions,
       borderRadius: _cornerRadius,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,11 +92,30 @@ class BookCard extends StatelessWidget {
           const SizedBox(height: _coverToProgressSpacing),
           LinearProgressIndicator(value: book.readingProgress),
           const SizedBox(height: _progressToTitleSpacing),
-          Text(
-            book.title,
-            maxLines: _titleMaximumLines,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleSmall,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  book.title,
+                  maxLines: _titleMaximumLines,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.more_vert),
+                tooltip: BookActionsSheet.menuTooltip,
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(
+                  minWidth: _menuButtonSize,
+                  minHeight: _menuButtonSize,
+                ),
+                iconSize: _menuIconSize,
+                onPressed: onShowActions,
+              ),
+            ],
           ),
           Text(
             book.author,
@@ -122,68 +133,5 @@ class BookCard extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  Future<void> _showActions(BuildContext context) => showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (sheetContext) {
-      void closeThen(VoidCallback action) {
-        Navigator.pop(sheetContext);
-        action();
-      }
-
-      final setAside = onSetAside;
-      return SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: Icon(
-                book.isFavourite ? Icons.favorite : Icons.favorite_border,
-              ),
-              title: Text(
-                book.isFavourite ? removeFavouriteLabel : addFavouriteLabel,
-              ),
-              onTap: () => closeThen(onToggleFavourite),
-            ),
-            if (setAside != null)
-              ListTile(
-                leading: const Icon(Icons.bookmark_remove_outlined),
-                title: const Text(setAsideLabel),
-                onTap: () => closeThen(setAside),
-              ),
-            ListTile(
-              leading: const Icon(Icons.delete_outline),
-              title: const Text(removeLabel),
-              onTap: () => closeThen(() => _confirmRemove(context)),
-            ),
-          ],
-        ),
-      );
-    },
-  );
-
-  Future<void> _confirmRemove(BuildContext context) async {
-    final shouldRemove = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('Remove "${book.title}"?'),
-        content: const Text(removeExplanation),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text(cancelLabel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(removeLabel),
-          ),
-        ],
-      ),
-    );
-    if (shouldRemove ?? false) {
-      onRemove();
-    }
   }
 }

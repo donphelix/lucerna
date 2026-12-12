@@ -11,8 +11,10 @@ import 'package:lucerna/features/library/domain/models/picked_file.dart';
 import 'package:lucerna/features/library/library_providers.dart';
 import 'package:lucerna/features/library/presentation/controllers/library_shelf.dart';
 import 'package:lucerna/features/library/presentation/screens/library_screen.dart';
+import 'package:lucerna/features/library/presentation/widgets/book_actions_sheet.dart';
 import 'package:lucerna/features/library/presentation/widgets/book_card.dart';
 import 'package:lucerna/features/library/presentation/widgets/currently_reading_card.dart';
+import 'package:lucerna/features/library/presentation/widgets/finished_book_dialog.dart';
 import 'package:lucerna/features/reader/domain/models/reading_pace.dart';
 import 'package:lucerna/features/reader/presentation/screens/reader_screen.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
@@ -94,6 +96,21 @@ void main() {
   Future<void> longPress(WidgetTester tester, String title) async {
     await tester.longPress(
       find.ancestor(of: find.text(title), matching: find.byType(BookCard)),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openMenu(WidgetTester tester, String title) async {
+    await tester.tap(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text(title),
+          matching: find.byWidgetPredicate(
+            (widget) => widget is BookCard || widget is CurrentlyReadingCard,
+          ),
+        ),
+        matching: find.byTooltip(BookActionsSheet.menuTooltip),
+      ),
     );
     await tester.pumpAndSettle();
   }
@@ -248,7 +265,7 @@ void main() {
       ]);
 
       await longPress(tester, 'Emma');
-      await tapText(tester, BookCard.setAsideLabel);
+      await tapText(tester, BookActionsSheet.setAsideLabel);
 
       expect((await books.findById('emma'))!.isSetAside, isTrue);
       expect(find.text(BookCard.setAsideStatus), findsOneWidget);
@@ -301,15 +318,57 @@ void main() {
       final books = await pumpLibrary(tester, [walden, emma]);
 
       await longPress(tester, 'Emma');
-      await tapText(tester, BookCard.addFavouriteLabel);
+      await tapText(tester, BookActionsSheet.addFavouriteLabel);
 
       expect((await books.findById('emma'))!.isFavourite, isTrue);
       expect(find.byIcon(Icons.favorite), findsOneWidget);
 
       await longPress(tester, 'Emma');
-      await tapText(tester, BookCard.removeFavouriteLabel);
+      await tapText(tester, BookActionsSheet.removeFavouriteLabel);
 
       expect((await books.findById('emma'))!.isFavourite, isFalse);
+    });
+
+    testWidgets('adds a favourite with the menu button', (tester) async {
+      final books = await pumpLibrary(tester, [walden, emma]);
+
+      await openMenu(tester, 'Emma');
+      await tapText(tester, BookActionsSheet.addFavouriteLabel);
+
+      expect((await books.findById('emma'))!.isFavourite, isTrue);
+    });
+
+    testWidgets('marks the book being read as finished from its menu', (
+      tester,
+    ) async {
+      final books = await pumpLibrary(tester, [walden, emma]);
+
+      await openMenu(tester, 'Walden');
+      await tapText(tester, BookActionsSheet.markFinishedLabel);
+
+      expect((await books.findById('walden'))!.isFinished, isTrue);
+      expect(find.text(FinishedBookDialog.title), findsOneWidget);
+
+      await tapText(tester, FinishedBookDialog.doneLabel);
+
+      expect(find.byType(CurrentlyReadingCard), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(BookCard),
+          matching: find.text(BookCard.finishedLabel),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('marks a finished book as not finished', (tester) async {
+      final books = await pumpLibrary(tester, [walden, finishedEmma]);
+
+      await openMenu(tester, 'Emma');
+      await tapText(tester, BookActionsSheet.markUnfinishedLabel);
+
+      expect((await books.findById('emma'))!.isFinished, isFalse);
+      expect(find.text(FinishedBookDialog.title), findsNothing);
     });
   });
 
@@ -323,7 +382,8 @@ void main() {
     expect(
       LibraryScreen.reachedEndUnreadMessage(skimmedBook),
       'You reached the end of "Walden", but only 35% of it was read at a '
-      'reading pace. Go back to the parts you skipped to finish it.',
+      'reading pace. Go back to the parts you skipped, or mark it finished '
+      'if you read it elsewhere.',
     );
   });
 
@@ -340,8 +400,8 @@ void main() {
     final books = await pumpLibrary(tester, [emma]);
 
     await longPress(tester, 'Emma');
-    await tapText(tester, BookCard.removeLabel);
-    await tapText(tester, BookCard.removeLabel);
+    await tapText(tester, BookActionsSheet.removeLabel);
+    await tapText(tester, BookActionsSheet.removeLabel);
 
     expect(await books.getAll(), isEmpty);
     expect(store.deletedBookIds, ['emma']);
@@ -352,8 +412,8 @@ void main() {
     final books = await pumpLibrary(tester, [emma]);
 
     await longPress(tester, 'Emma');
-    await tapText(tester, BookCard.removeLabel);
-    await tapText(tester, BookCard.cancelLabel);
+    await tapText(tester, BookActionsSheet.removeLabel);
+    await tapText(tester, BookActionsSheet.cancelLabel);
 
     expect(await books.getAll(), hasLength(1));
   });
