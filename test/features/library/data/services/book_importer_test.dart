@@ -5,9 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucerna/core/books/device/file_book_content_store.dart';
 import 'package:lucerna/features/library/data/services/book_importer.dart';
 import 'package:lucerna/features/library/domain/exceptions/book_import_exception.dart';
+import 'package:lucerna/core/books/models/book_files.dart';
+import 'package:lucerna/formats/docx/docx_format.dart';
 import 'package:lucerna/formats/epub/epub_format.dart';
+import 'package:lucerna/formats/epub/parsing/epub_manifest.dart';
 import 'package:lucerna/formats/format_registry.dart';
 
+import '../../../../support/docx_builder.dart';
 import '../../../../support/epub_builder.dart';
 import '../../../../support/fake_book_content_server.dart';
 import '../../../../support/in_memory_book_repository.dart';
@@ -16,14 +20,18 @@ void main() {
   final importedAt = DateTime(2026, 11, 29, 9);
   late Directory booksDirectory;
   late InMemoryBookRepository books;
+  late FileBookContentStore store;
   late BookImporter importer;
 
   setUp(() async {
     booksDirectory = await Directory.systemTemp.createTemp('lucerna_import_');
     books = InMemoryBookRepository();
-    final store = FileBookContentStore(booksDirectory);
+    store = FileBookContentStore(booksDirectory);
     importer = BookImporter(
-      FormatRegistry([EpubFormat(store, FakeBookContentServer())]),
+      FormatRegistry([
+        EpubFormat(store, FakeBookContentServer()),
+        DocxFormat(store, FakeBookContentServer()),
+      ]),
       store,
       books,
       clock: () => importedAt,
@@ -51,6 +59,30 @@ void main() {
       expect(bookFolders().single.path, endsWith(importResult.book.id));
     },
   );
+
+  test('imports a Word document with its contents', () async {
+    final importResult = await importer.importBook(
+      DocxBuilder(
+        body: [
+          DocxBuilder.heading(1, 'Spring'),
+          DocxBuilder.paragraph('Snow melts.'),
+          DocxBuilder.heading(1, 'Summer'),
+          DocxBuilder.paragraph('Long days.'),
+        ],
+      ).build(),
+      fileName: 'field notes.docx',
+    );
+
+    expect(importResult.book.formatId, DocxFormat.id);
+    expect(importResult.book.title, 'Field Notes');
+    final EpubManifest manifest = await EpubManifest.load(
+      BookFiles(store, importResult.book.id),
+    );
+    expect(manifest.tableOfContents.map((entry) => entry.title), [
+      'Spring',
+      'Summer',
+    ]);
+  });
 
   test('falls back to the file name and an unknown author', () async {
     final importResult = await importer.importBook(

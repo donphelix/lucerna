@@ -10,13 +10,13 @@ import 'package:lucerna/formats/epub/parsing/epub_parser.dart';
 import 'package:lucerna/formats/interfaces/book_parser.dart';
 import 'package:lucerna/formats/interfaces/format_support.dart';
 import 'package:lucerna/formats/interfaces/reader_adapter.dart';
+import 'package:lucerna/formats/logic/zip_signature.dart';
 
 class EpubFormat implements FormatSupport {
   const EpubFormat(this._store, this._contentServer);
 
   static const id = 'epub';
 
-  static const _zipSignature = [0x50, 0x4B, 0x03, 0x04];
   static const _localFileHeaderLength = 30;
   static const _fileNameLengthOffset = 26;
   static const _extraFieldLengthOffset = 28;
@@ -76,17 +76,9 @@ class EpubFormat implements FormatSupport {
   @override
   ReaderAdapter createAdapter() => EpubAdapter(_store, _contentServer);
 
-  static bool _startsWithZipSignature(Uint8List fileBytes) {
-    if (fileBytes.length < _localFileHeaderLength) {
-      return false;
-    }
-    for (int index = 0; index < _zipSignature.length; index++) {
-      if (fileBytes[index] != _zipSignature[index]) {
-        return false;
-      }
-    }
-    return true;
-  }
+  static bool _startsWithZipSignature(Uint8List fileBytes) =>
+      fileBytes.length >= _localFileHeaderLength &&
+      ZipSignature.startsFile(fileBytes);
 
   static int _readUint16(Uint8List fileBytes, int offset) =>
       ByteData.sublistView(fileBytes).getUint16(offset, Endian.little);
