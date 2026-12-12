@@ -33,6 +33,8 @@ class FinishedBookSummary {
     );
   }
 
+  bool get hasReadingTime => readingMinutes > 0;
+
   final Book book;
   final int readingMinutes;
   final int daysTaken;

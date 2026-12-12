@@ -34,4 +34,25 @@ void main() {
     expect(find.text('Read over 6 days'), findsOneWidget);
     expect(find.text('Finished on 4 Dec 2026'), findsOneWidget);
   });
+
+  testWidgets('shows only the date for a book not read in Lucerna', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FinishedBookDialog(
+          summary: FinishedBookSummary(
+            book: summary.book,
+            readingMinutes: 0,
+            daysTaken: 12,
+            finishedOn: DateTime(2026, 12, 4),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.textContaining('of reading'), findsNothing);
+    expect(find.textContaining('Read over'), findsNothing);
+    expect(find.text('Finished on 4 Dec 2026'), findsOneWidget);
+  });
 }

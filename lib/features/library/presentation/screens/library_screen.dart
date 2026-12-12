@@ -93,19 +93,23 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         icon: const Icon(Icons.add),
         label: const Text(LibraryScreen.addBookLabel),
       ),
-      body: switch (library) {
-        AsyncData(value: final books) when books.isEmpty => const EmptyState(
-          icon: Icons.auto_stories_outlined,
-          message: LibraryScreen.emptyMessage,
-          hint: LibraryScreen.emptyHint,
-        ),
-        AsyncData(value: final books) => _shelves(books, timeLeftEstimator),
-        AsyncError() => const EmptyState(
-          icon: Icons.error_outline,
-          message: LibraryScreen.loadFailedMessage,
-        ),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: switch (library) {
+          AsyncData(value: final books) when books.isEmpty => const EmptyState(
+            icon: Icons.auto_stories_outlined,
+            message: LibraryScreen.emptyMessage,
+            hint: LibraryScreen.emptyHint,
+          ),
+          AsyncData(value: final books) => _shelves(books, timeLeftEstimator),
+          AsyncError() => const EmptyState(
+            icon: Icons.error_outline,
+            message: LibraryScreen.loadFailedMessage,
+          ),
+          _ => const Center(child: CircularProgressIndicator()),
+        },
+      ),
     );
   }
 

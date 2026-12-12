@@ -34,6 +34,7 @@ class FinishedBookDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
     icon: const Icon(Icons.emoji_events_outlined),
     title: const Text(title),
     content: Column(
@@ -41,16 +42,18 @@ class FinishedBookDialog extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(finishedMessage(summary)),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.schedule),
-          title: Text(readingTimeLabel(summary)),
-        ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.date_range),
-          title: Text(daysTakenLabel(summary)),
-        ),
+        if (summary.hasReadingTime) ...[
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.schedule),
+            title: Text(readingTimeLabel(summary)),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.date_range),
+            title: Text(daysTakenLabel(summary)),
+          ),
+        ],
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.event_available),
