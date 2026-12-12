@@ -51,6 +51,8 @@ lib/
   core/         Shared by everything: books, storage, database, settings, book server, common widgets
   formats/      Pluggable book formats: contracts, registry and base adapter
     epub/       Everything EPUB
+    docx/       Word documents, converted to EPUB-style chapters at import
+    pdf/        PDF, read with pdfrx
   features/
     library/    Importing and managing books
     reader/     Reading, position and display settings

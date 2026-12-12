@@ -1,18 +1,22 @@
 # Lucerna
 
-A lightweight, open-source EPUB reader with a simple reading routine, built with Flutter.
+A lightweight, open-source reader for EPUB, PDF and Word documents, with a simple reading routine, built with Flutter.
 
 > **Status:** early development. Android comes first; iOS and macOS will follow from the same codebase.
 
 ## Features (version 1)
 
-- Import EPUB files from your device
+- Import EPUB, PDF and Word (.docx) files from your device, or open them with Lucerna from Files, Google Drive or the share menu
+  - Word documents are turned into chapters at their Heading 1 headings and read like EPUB books
+  - PDFs keep their layout: pages or scrolling, zoom, bookmarks as contents, and theme tints
 - Library with covers, titles, authors and reading progress
-- Reader with page turning or scrolling, light, sepia and dark themes, a choice of fonts, adjustable text size, page numbers and a table of contents
+- Reader with page turning or scrolling, Day, Evening, Night and Midnight themes that can follow the time of day, a choice of fonts, adjustable text size, page numbers and a table of contents
 - Reading position saved automatically
-- Reading routine: daily goal, today's minutes, streak and the last 7 days
+- Reading routine: daily goal, today's minutes, streak, the last 7 days and a daily reminder
 
-Planned later: PDF, the Project Gutenberg catalog, reminders, bookmarks and sync.
+Not supported: the old binary Word format (.doc); save it as .docx or PDF first. Planned later: the Project Gutenberg catalog, bookmarks and sync.
+
+The PDF engine (PDFium) adds about 7 MB to the app on a phone.
 
 ## Getting started
 
