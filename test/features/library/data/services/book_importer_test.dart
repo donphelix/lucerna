@@ -187,6 +187,23 @@ void main() {
     expect(bookFolders(), isEmpty);
   });
 
+  test('asks for an old Word document to be saved as .docx or PDF', () async {
+    await expectLater(
+      importer.importBook(
+        Uint8List.fromList([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1, 0]),
+        fileName: 'letter.doc',
+      ),
+      throwsA(
+        isA<BookImportException>().having(
+          (importFailure) => importFailure.message,
+          'message',
+          const BookImportException.oldWordDocument().message,
+        ),
+      ),
+    );
+    expect(bookFolders(), isEmpty);
+  });
+
   test('rejects a broken EPUB and leaves no files behind', () async {
     await expectLater(
       importer.importBook(

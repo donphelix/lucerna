@@ -11,6 +11,7 @@ import 'package:lucerna/features/library/domain/models/book_import_result.dart';
 import 'package:lucerna/formats/exceptions/unsupported_format_exception.dart';
 import 'package:lucerna/formats/format_registry.dart';
 import 'package:lucerna/formats/interfaces/format_support.dart';
+import 'package:lucerna/formats/logic/old_word_signature.dart';
 
 class BookImporter {
   BookImporter(
@@ -59,6 +60,9 @@ class BookImporter {
     try {
       return _formats.detect(fileBytes);
     } on UnsupportedFormatException {
+      if (OldWordSignature.startsFile(fileBytes)) {
+        throw const BookImportException.oldWordDocument();
+      }
       throw const BookImportException.unsupportedFormat();
     }
   }
