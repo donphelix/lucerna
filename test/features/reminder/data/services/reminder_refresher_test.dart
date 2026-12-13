@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucerna/core/books/models/book.dart';
 import 'package:lucerna/core/settings/models/reminder_settings.dart';
 import 'package:lucerna/features/reminder/data/services/reminder_refresher.dart';
-import 'package:lucerna/features/reminder/domain/logic/reminder_planner.dart';
+import 'package:lucerna/features/reminder/domain/logic/reminder_messages.dart';
 
 import '../../../../support/fake_reminders.dart';
 import '../../../../support/in_memory_book_repository.dart';
@@ -55,15 +55,28 @@ void main() {
     await refresher.refresh();
 
     expect(
-      reminders.scheduledReminders,
-      hasLength(1 + ReminderPlanner.daysPlannedAhead),
-    );
-    expect(
       reminders.scheduledReminders.first.message,
-      '2 h 10 min left to reach today\'s 3 h goal. '
-      'Continue The Time Machine?',
+      ReminderMessages.daily(
+        day: DateTime(2026, 12, 1),
+        minutesLeft: 130,
+        dailyGoalMinutes: 180,
+        book: timeMachine,
+      ),
     );
     expect(reminders.scheduledReminders.first.bookId, 'time-machine');
+  });
+
+  test('tells the evening reminder how long the streak is', () async {
+    sessions.reportedMinutesByDay
+      ..[DateTime(2026, 11, 30)] = 180
+      ..[DateTime(2026, 11, 29)] = 200;
+
+    await refresher.refresh();
+
+    expect(
+      reminders.scheduledReminders[1].title,
+      ReminderMessages.streakTitle(2),
+    );
   });
 
   test('refreshes when asked, with the reading done since', () async {

@@ -5,7 +5,9 @@ import 'package:lucerna/features/library/domain/interfaces/book_repository.dart'
 import 'package:lucerna/features/library/domain/logic/current_book.dart';
 import 'package:lucerna/features/reminder/domain/interfaces/reminder_scheduler.dart';
 import 'package:lucerna/features/reminder/domain/logic/reminder_planner.dart';
+import 'package:lucerna/features/reminder/domain/models/reminder.dart';
 import 'package:lucerna/features/routine/domain/interfaces/session_repository.dart';
+import 'package:lucerna/features/routine/domain/models/routine_stats.dart';
 
 class ReminderRefresher {
   ReminderRefresher({
@@ -21,6 +23,8 @@ class ReminderRefresher {
         refreshRequest.listen((_) => unawaited(refresh())),
     ];
   }
+
+  static const streakHistory = Duration(days: 366);
 
   final SettingsRepository _settings;
   final SessionRepository _sessions;
@@ -45,14 +49,25 @@ class ReminderRefresher {
   }
 
   Future<void> _refreshNow() async {
-    final now = _clock();
-    final startOfToday = DateTime(now.year, now.month, now.day);
-    final minutesByDay = await _sessions.minutesByDay(since: startOfToday);
-    final reminders = ReminderPlanner.plan(
+    final DateTime now = _clock();
+    final Map<DateTime, int> minutesByDay = await _sessions.minutesByDay(
+      since: now.subtract(streakHistory),
+    );
+    final int dailyGoalMinutes = await _settings.dailyGoalMinutes();
+    final RoutineStats stats = RoutineStats.fromMinutesByDay(
+      minutesByDay: minutesByDay,
+      goalMinutes: dailyGoalMinutes,
+      today: now,
+    );
+    final bool hasMetGoalToday = stats.todayMinutes >= stats.goalMinutes;
+    final List<Reminder> reminders = ReminderPlanner.plan(
       settings: await _settings.reminderSettings(),
       now: now,
-      minutesReadToday: minutesByDay[startOfToday] ?? 0,
-      dailyGoalMinutes: await _settings.dailyGoalMinutes(),
+      minutesReadToday: stats.todayMinutes,
+      dailyGoalMinutes: dailyGoalMinutes,
+      streakDaysBeforeToday: hasMetGoalToday
+          ? stats.streakDays - 1
+          : stats.streakDays,
       currentBook: CurrentBook.among(await _books.getAll()),
     );
     await _scheduler.replaceScheduledReminders(reminders);

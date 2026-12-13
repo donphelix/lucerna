@@ -10,6 +10,7 @@ import 'package:lucerna/features/reader/reader_providers.dart';
 import 'package:lucerna/features/reminder/reminder_providers.dart';
 import 'package:lucerna/features/routine/presentation/screens/routine_screen.dart';
 import 'package:lucerna/features/routine/routine_providers.dart';
+import 'package:lucerna/features/reminder/presentation/widgets/reminder_settings_section.dart';
 import 'package:lucerna/features/settings/presentation/screens/settings_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -99,7 +100,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(visibleText(SettingsScreen.readingHeading), findsOneWidget);
+    expect(visibleText(ReminderSettingsSection.heading), findsOneWidget);
   });
 
   testWidgets('a tapped reminder opens its book from any tab', (tester) async {

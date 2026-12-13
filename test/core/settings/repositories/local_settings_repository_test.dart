@@ -53,12 +53,14 @@ void main() {
 
     expect(reminderSettings.isEnabled, isFalse);
     expect((reminderSettings.hour, reminderSettings.minute), (19, 0));
+    expect(reminderSettings.remindsAgain, isTrue);
   });
 
   test('remembers the reminder', () async {
     const settings = ReminderSettings(
       isEnabled: true,
       minutesAfterMidnight: 20 * 60 + 30,
+      remindsAgain: false,
     );
 
     await repository.saveReminderSettings(settings);

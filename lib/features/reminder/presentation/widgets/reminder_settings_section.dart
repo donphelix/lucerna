@@ -10,7 +10,12 @@ class ReminderSettingsSection extends ConsumerWidget {
   static const heading = 'Daily reminder';
   static const switchLabel = 'Remind me to read';
   static const switchHint =
-      'Once a day, only while today\'s goal is not reached.';
+      'Each day until the goal is reached. If you stop reading, they come '
+      'less often, then pause after two weeks.';
+  static const remindAgainLabel = 'Remind me again later';
+  static const remindAgainHint =
+      '3 hours later, by 22:30 at the latest, if the goal is still not '
+      'reached. It warns you when your streak is at risk.';
   static const timeLabel = 'Time';
   static const permissionDeniedMessage =
       'Allow notifications for Lucerna to get the reminder.';
@@ -42,6 +47,16 @@ class ReminderSettingsSection extends ConsumerWidget {
               style: textTheme.titleMedium,
             ),
             onTap: () => _pickTime(context, controller, settings),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text(remindAgainLabel),
+            subtitle: const Text(remindAgainHint),
+            value: settings.remindsAgain,
+            onChanged: settings.isEnabled
+                ? (remindsAgain) =>
+                      controller.setRemindsAgain(remindsAgain: remindsAgain)
+                : null,
           ),
         ],
       ),

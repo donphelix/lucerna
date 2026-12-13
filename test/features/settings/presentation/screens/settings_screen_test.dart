@@ -156,6 +156,22 @@ void main() {
     expect(reminders.scheduledReminders, isEmpty);
   });
 
+  testWidgets('turns the second reminder off', (tester) async {
+    settings.storedReminderSettings = const ReminderSettings(isEnabled: true);
+    await pumpSettings(tester);
+
+    await tester.tap(find.text(ReminderSettingsSection.remindAgainLabel));
+    await tester.pumpAndSettle();
+
+    expect(settings.storedReminderSettings.remindsAgain, isFalse);
+    expect(
+      reminders.scheduledReminders.where(
+        (reminder) => reminder.showAt.hour != 19,
+      ),
+      isEmpty,
+    );
+  });
+
   testWidgets('shows the reminder time', (tester) async {
     settings.storedReminderSettings = const ReminderSettings(
       isEnabled: true,

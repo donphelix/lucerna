@@ -15,14 +15,24 @@ class LocalNotificationReminders implements ReminderScheduler, ReminderTaps {
 
   static const _notificationIcon = '@mipmap/ic_launcher';
   static const _firstReminderId = 1;
-  static const _notificationDetails = NotificationDetails(
-    android: AndroidNotificationDetails(
-      'daily_reminder',
-      'Daily reminder',
-      channelDescription: 'A reminder to reach your daily reading goal',
-      category: AndroidNotificationCategory.reminder,
-    ),
-  );
+  static const _channelId = 'reading_reminders';
+  static const _channelName = 'Reading reminders';
+  static const _channelDescription =
+      'Reminders to reach your daily reading goal and keep your streak';
+  static const _replacedChannelId = 'daily_reminder';
+
+  static NotificationDetails _detailsFor(Reminder reminder) =>
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          _channelId,
+          _channelName,
+          channelDescription: _channelDescription,
+          category: AndroidNotificationCategory.reminder,
+          importance: Importance.high,
+          priority: Priority.high,
+          styleInformation: BigTextStyleInformation(reminder.message),
+        ),
+      );
 
   final FlutterLocalNotificationsPlugin _notifications;
   final _tappedBookIds = StreamController<String>.broadcast();
@@ -67,7 +77,7 @@ class LocalNotificationReminders implements ReminderScheduler, ReminderTaps {
           reminder.showAt,
           time_zone.local,
         ),
-        notificationDetails: _notificationDetails,
+        notificationDetails: _detailsFor(reminder),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         title: reminder.title,
         body: reminder.message,
@@ -85,6 +95,11 @@ class LocalNotificationReminders implements ReminderScheduler, ReminderTaps {
       ),
       onDidReceiveNotificationResponse: _announceTap,
     );
+    await _notifications
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.deleteNotificationChannel(channelId: _replacedChannelId);
   }
 
   Future<void> _useLocalTimeZoneWhenKnown() async {
