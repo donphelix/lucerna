@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - A Lucerna icon: a lamp flame lighting an open book. On Android it follows the launcher's shape and themed icons, and reminders show their own small icon in the status bar.
+- Wide windows and tablets: the Library, Routine and Settings tabs move to the side, and their content stays in the middle at a comfortable width instead of stretching. Routine shows today beside your last seven days.
 - Library: import EPUB files from the device, with covers, titles and authors. A book is never added twice: the same file, or another edition with the same title and author, opens the copy already in the library where you left off. A newly added book opens straight away. A damaged file is rejected without leaving files behind.
 - Library: books are sorted with the most recently read first and show how far you have read.
 - Library: import Word documents (.docx). Each Heading 1 becomes a chapter in the contents (or the Title style, then Heading 2; a document without headings is split about every 3,000 words). Bold, italic, underline, lists, tables, images, links and footnotes are kept, and an image at the very start becomes the cover. Word documents read like EPUB books, with the same themes, fonts, text size, page numbers and time left. The old .doc format is not supported; opening one explains how to save it as .docx or PDF.

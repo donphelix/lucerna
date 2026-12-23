@@ -38,7 +38,16 @@ void main() {
     books = InMemoryBookRepository();
   });
 
-  Future<void> pumpApp(WidgetTester tester) async {
+  const phoneSize = Size(400, 800);
+  const wideWindowSize = Size(1440, 900);
+
+  Future<void> pumpApp(
+    WidgetTester tester, {
+    Size windowSize = phoneSize,
+  }) async {
+    tester.view.physicalSize = windowSize;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -101,6 +110,35 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(visibleText(ReminderSettingsSection.heading), findsOneWidget);
+  });
+
+  testWidgets('moves the tabs to the side in a wide window', (tester) async {
+    await pumpApp(tester, windowSize: wideWindowSize);
+
+    expect(find.byType(NavigationBar), findsNothing);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationRail),
+        matching: find.text(RoutineScreen.title),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(visibleText(RoutineScreen.heading), findsOneWidget);
+  });
+
+  testWidgets('keeps the open tab when the window is resized', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(
+      find.widgetWithText(NavigationDestination, RoutineScreen.title),
+    );
+    await tester.pumpAndSettle();
+
+    tester.view.physicalSize = wideWindowSize;
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(visibleText(RoutineScreen.heading), findsOneWidget);
   });
 
   testWidgets('a tapped reminder opens its book from any tab', (tester) async {

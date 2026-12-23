@@ -46,6 +46,37 @@ void main() {
     return settings;
   }
 
+  group('in a window', () {
+    Future<(Rect, Rect)> todayAndGoalAt(WidgetTester tester, Size size) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpRoutine(tester, minutesByDay: {});
+      return (
+        tester.getRect(find.byType(CircularProgressIndicator)),
+        tester.getRect(find.text(RoutineScreen.dailyGoalLabel)),
+      );
+    }
+
+    testWidgets('puts the history beside today when it is wide', (
+      tester,
+    ) async {
+      final (today, goal) = await todayAndGoalAt(tester, const Size(1440, 900));
+
+      expect(goal.left, greaterThan(today.right));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('puts the history below today when it is narrow', (
+      tester,
+    ) async {
+      final (today, goal) = await todayAndGoalAt(tester, const Size(400, 900));
+
+      expect(goal.top, greaterThan(today.bottom));
+      expect(goal.left, lessThan(today.right));
+    });
+  });
+
   testWidgets('shows today against the goal, the streak and the minutes left', (
     tester,
   ) async {

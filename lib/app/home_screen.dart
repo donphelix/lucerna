@@ -11,6 +11,8 @@ import 'package:lucerna/features/settings/presentation/screens/settings_screen.d
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
+  static const railMinimumWidth = 600.0;
+
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
@@ -23,6 +25,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     RoutineScreen(),
     SettingsScreen(),
   ];
+
+  static const _tabs = [
+    _HomeTab(
+      label: LibraryScreen.title,
+      icon: Icons.menu_book_outlined,
+      selectedIcon: Icons.menu_book,
+    ),
+    _HomeTab(
+      label: RoutineScreen.title,
+      icon: Icons.local_fire_department_outlined,
+      selectedIcon: Icons.local_fire_department,
+    ),
+    _HomeTab(
+      label: SettingsScreen.title,
+      icon: Icons.settings_outlined,
+      selectedIcon: Icons.settings,
+    ),
+  ];
+
+  final GlobalKey _tabScreensKey = GlobalKey();
 
   int _selectedTabIndex = _libraryTabIndex;
 
@@ -44,31 +66,69 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           _openFromReminder(book);
         }
       });
-    return _tabs();
+    return _tabbedHome();
   }
 
-  Widget _tabs() => Scaffold(
-    body: IndexedStack(index: _selectedTabIndex, children: _tabScreens),
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: _selectedTabIndex,
-      onDestinationSelected: _selectTab,
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.menu_book_outlined),
-          selectedIcon: Icon(Icons.menu_book),
-          label: LibraryScreen.title,
+  Widget _tabbedHome() {
+    final bool hasRoomForRail =
+        MediaQuery.sizeOf(context).width >= HomeScreen.railMinimumWidth;
+    return Scaffold(
+      body: Row(
+        children: [
+          if (hasRoomForRail) _navigationRail(),
+          Expanded(
+            child: MediaQuery.removePadding(
+              key: _tabScreensKey,
+              context: context,
+              removeLeft: hasRoomForRail,
+              child: IndexedStack(
+                index: _selectedTabIndex,
+                children: _tabScreens,
+              ),
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: hasRoomForRail ? null : _navigationBar(),
+    );
+  }
+
+  Widget _navigationRail() => NavigationRail(
+    selectedIndex: _selectedTabIndex,
+    onDestinationSelected: _selectTab,
+    labelType: NavigationRailLabelType.all,
+    destinations: [
+      for (final tab in _tabs)
+        NavigationRailDestination(
+          icon: Icon(tab.icon),
+          selectedIcon: Icon(tab.selectedIcon),
+          label: Text(tab.label),
         ),
-        NavigationDestination(
-          icon: Icon(Icons.local_fire_department_outlined),
-          selectedIcon: Icon(Icons.local_fire_department),
-          label: RoutineScreen.title,
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.settings_outlined),
-          selectedIcon: Icon(Icons.settings),
-          label: SettingsScreen.title,
-        ),
-      ],
-    ),
+    ],
   );
+
+  Widget _navigationBar() => NavigationBar(
+    selectedIndex: _selectedTabIndex,
+    onDestinationSelected: _selectTab,
+    destinations: [
+      for (final tab in _tabs)
+        NavigationDestination(
+          icon: Icon(tab.icon),
+          selectedIcon: Icon(tab.selectedIcon),
+          label: tab.label,
+        ),
+    ],
+  );
+}
+
+class _HomeTab {
+  const _HomeTab({
+    required this.label,
+    required this.icon,
+    required this.selectedIcon,
+  });
+
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
 }

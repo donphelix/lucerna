@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:lucerna/core/books/models/book.dart';
+import 'package:lucerna/core/widgets/centred_content.dart';
 import 'package:lucerna/core/widgets/empty_state.dart';
 import 'package:lucerna/features/library/domain/exceptions/book_import_exception.dart';
 import 'package:lucerna/features/library/domain/logic/current_book.dart';
@@ -52,8 +53,9 @@ class LibraryScreen extends ConsumerStatefulWidget {
   static int _percentOf(double fraction) => (fraction * _percent).floor();
 
   static const _percent = 100;
-  static const _gridPadding = EdgeInsets.all(16);
-  static const _shelfPadding = EdgeInsets.symmetric(horizontal: 16);
+  static const maximumContentWidth = 1120.0;
+  static const _contentPadding = EdgeInsets.symmetric(horizontal: 16);
+  static const _gridVerticalPadding = EdgeInsets.symmetric(vertical: 16);
   static const _shelfSpacing = 8.0;
   static const _gridSpacing = 16.0;
   static const _maximumCardWidth = 160.0;
@@ -122,62 +124,69 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       for (final book in books)
         if (_shelf.holds(book) && book.id != separateCurrentBook?.id) book,
     ];
-    return CustomScrollView(
-      slivers: [
-        if (separateCurrentBook != null)
+    return CentredContent(
+      maximumWidth: LibraryScreen.maximumContentWidth,
+      padding: LibraryScreen._contentPadding,
+      builder: (context, contentPadding) => CustomScrollView(
+        slivers: [
+          if (separateCurrentBook != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: contentPadding,
+                child: CurrentlyReadingCard(
+                  book: separateCurrentBook,
+                  timeLeft: timeLeftEstimator?.timeLeftAt(
+                    separateCurrentBook.readingProgress,
+                  ),
+                  onContinue: () => _open(separateCurrentBook),
+                  onShowActions: () => _showActions(separateCurrentBook),
+                ),
+              ),
+            ),
           SliverToBoxAdapter(
-            child: CurrentlyReadingCard(
-              book: separateCurrentBook,
-              timeLeft: timeLeftEstimator?.timeLeftAt(
-                separateCurrentBook.readingProgress,
-              ),
-              onContinue: () => _open(separateCurrentBook),
-              onShowActions: () => _showActions(separateCurrentBook),
-            ),
-          ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: LibraryScreen._shelfPadding,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                spacing: LibraryScreen._shelfSpacing,
-                children: [
-                  for (final shelf in LibraryShelf.values)
-                    ChoiceChip(
-                      label: Text(shelf.label),
-                      selected: shelf == _shelf,
-                      onSelected: (_) => setState(() => _shelf = shelf),
-                    ),
-                ],
+            child: Padding(
+              padding: contentPadding,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  spacing: LibraryScreen._shelfSpacing,
+                  children: [
+                    for (final shelf in LibraryShelf.values)
+                      ChoiceChip(
+                        label: Text(shelf.label),
+                        selected: shelf == _shelf,
+                        onSelected: (_) => setState(() => _shelf = shelf),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-        if (shelfBooks.isEmpty)
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: EmptyState(
-              icon: Icons.auto_stories_outlined,
-              message: _shelf.emptyMessage,
-            ),
-          )
-        else
-          SliverPadding(
-            padding: LibraryScreen._gridPadding,
-            sliver: SliverGrid.builder(
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: LibraryScreen._maximumCardWidth,
-                childAspectRatio: LibraryScreen._cardAspectRatio,
-                crossAxisSpacing: LibraryScreen._gridSpacing,
-                mainAxisSpacing: LibraryScreen._gridSpacing,
+          if (shelfBooks.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: EmptyState(
+                icon: Icons.auto_stories_outlined,
+                message: _shelf.emptyMessage,
               ),
-              itemCount: shelfBooks.length,
-              itemBuilder: (context, bookIndex) =>
-                  _bookCard(shelfBooks[bookIndex]),
+            )
+          else
+            SliverPadding(
+              padding: contentPadding + LibraryScreen._gridVerticalPadding,
+              sliver: SliverGrid.builder(
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: LibraryScreen._maximumCardWidth,
+                  childAspectRatio: LibraryScreen._cardAspectRatio,
+                  crossAxisSpacing: LibraryScreen._gridSpacing,
+                  mainAxisSpacing: LibraryScreen._gridSpacing,
+                ),
+                itemCount: shelfBooks.length,
+                itemBuilder: (context, bookIndex) =>
+                    _bookCard(shelfBooks[bookIndex]),
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 

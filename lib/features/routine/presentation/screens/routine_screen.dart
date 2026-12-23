@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:lucerna/core/formatting/calendar_date_format.dart';
 import 'package:lucerna/core/formatting/reading_time_format.dart';
+import 'package:lucerna/core/widgets/centred_content.dart';
 import 'package:lucerna/core/widgets/empty_state.dart';
 import 'package:lucerna/features/routine/domain/models/routine_stats.dart';
 import 'package:lucerna/features/routine/domain/models/streak_milestone.dart';
@@ -20,6 +21,10 @@ class RoutineScreen extends ConsumerWidget {
   static const goalReachedMessage = 'Goal reached today';
   static const loadFailedMessage = 'Could not load your reading routine.';
 
+  static const twoColumnMinimumWidth = 840.0;
+  static const maximumTwoColumnWidth = 960.0;
+  static const maximumColumnWidth = 560.0;
+  static const _columnSpacing = 24.0;
   static const _padding = EdgeInsets.all(24);
   static const _sectionSpacing = 16.0;
   static const _headingSpacing = 12.0;
@@ -96,16 +101,77 @@ class _RoutineOverview extends StatelessWidget {
   final VoidCallback onStreakMilestonesSeen;
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: RoutineScreen._padding,
-    children: [
-      if (stats.newStreakMilestone case final newStreakMilestone?) ...[
-        _NewStreakMilestoneCard(
-          milestone: newStreakMilestone,
-          onDismissed: onStreakMilestonesSeen,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final bool hasRoomForTwoColumns =
+          constraints.maxWidth >= RoutineScreen.twoColumnMinimumWidth;
+      return CentredContent(
+        maximumWidth: hasRoomForTwoColumns
+            ? RoutineScreen.maximumTwoColumnWidth
+            : RoutineScreen.maximumColumnWidth,
+        padding: RoutineScreen._padding,
+        builder: (context, contentPadding) => ListView(
+          padding: contentPadding,
+          children: [
+            if (stats.newStreakMilestone case final newStreakMilestone?) ...[
+              _NewStreakMilestoneCard(
+                milestone: newStreakMilestone,
+                onDismissed: onStreakMilestonesSeen,
+              ),
+              const SizedBox(height: RoutineScreen._sectionSpacing),
+            ],
+            if (hasRoomForTwoColumns)
+              _besideEachOther()
+            else ...[
+              _today(),
+              const SizedBox(height: RoutineScreen._sectionSpacing),
+              _history(),
+            ],
+          ],
         ),
-        const SizedBox(height: RoutineScreen._sectionSpacing),
+      );
+    },
+  );
+
+  Widget _besideEachOther() => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: RoutineScreen._columnSpacing,
+      children: [
+        Expanded(child: _RoutineCard(child: _today())),
+        Expanded(child: _RoutineCard(child: _history())),
       ],
+    ),
+  );
+
+  Widget _today() => _TodaySummary(stats: stats);
+
+  Widget _history() =>
+      _ReadingHistory(stats: stats, onDailyGoalSelected: onDailyGoalSelected);
+}
+
+class _RoutineCard extends StatelessWidget {
+  const _RoutineCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Card.filled(
+    color: Theme.of(context).colorScheme.surfaceContainerLow,
+    margin: EdgeInsets.zero,
+    child: Padding(padding: RoutineScreen._padding, child: child),
+  );
+}
+
+class _TodaySummary extends StatelessWidget {
+  const _TodaySummary({required this.stats});
+
+  final RoutineStats stats;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
       _TodayRing(stats: stats),
       if (stats.progressGainedToday > 0) ...[
         const SizedBox(height: RoutineScreen._headingSpacing),
@@ -130,7 +196,23 @@ class _RoutineOverview extends StatelessWidget {
           RoutineScreen.booksFinishedLabel(stats.booksFinishedThisYear),
         ),
       ),
-      const SizedBox(height: RoutineScreen._sectionSpacing),
+    ],
+  );
+}
+
+class _ReadingHistory extends StatelessWidget {
+  const _ReadingHistory({
+    required this.stats,
+    required this.onDailyGoalSelected,
+  });
+
+  final RoutineStats stats;
+  final ValueChanged<int> onDailyGoalSelected;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
       Text(
         RoutineScreen.lastSevenDaysHeading,
         style: Theme.of(context).textTheme.titleSmall,
@@ -218,6 +300,7 @@ class _TodayRing extends StatelessWidget {
           CircularProgressIndicator(
             value: stats.todayGoalProgress,
             strokeWidth: _strokeWidth,
+            backgroundColor: Theme.of(context).colorScheme.surfaceDim,
           ),
           Center(
             child: Text(
