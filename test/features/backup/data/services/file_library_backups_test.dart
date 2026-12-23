@@ -103,6 +103,24 @@ void main() {
     await testDirectory.delete(recursive: true);
   });
 
+  test('backs up and restores when the temporary folder is missing', () async {
+    await phone.temporary.delete(recursive: true);
+    await dev.temporary.delete(recursive: true);
+
+    final Uint8List backup = await FileLibraryBackups(
+      phoneDatabase,
+      phone,
+      () => backupDay,
+    ).create();
+    await FileLibraryBackups(
+      devDatabase,
+      dev,
+      () => backupDay,
+    ).prepareRestore(Stream<Uint8List>.value(backup));
+
+    expect(await dev.pendingRestore.exists(), isTrue);
+  });
+
   test(
     'moves books, progress and the reward song into another library',
     () async {

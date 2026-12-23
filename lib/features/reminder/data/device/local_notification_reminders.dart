@@ -21,6 +21,13 @@ class LocalNotificationReminders implements ReminderScheduler, ReminderTaps {
       'Reminders to reach your daily reading goal and keep your streak';
   static const _replacedChannelId = 'daily_reminder';
 
+  static const _macSettingsThatAskForPermissionLater =
+      DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
+      );
+
   static NotificationDetails _detailsFor(Reminder reminder) =>
       NotificationDetails(
         android: AndroidNotificationDetails(
@@ -32,6 +39,7 @@ class LocalNotificationReminders implements ReminderScheduler, ReminderTaps {
           priority: Priority.high,
           styleInformation: BigTextStyleInformation(reminder.message),
         ),
+        macOS: const DarwinNotificationDetails(),
       );
 
   final FlutterLocalNotificationsPlugin _notifications;
@@ -60,10 +68,22 @@ class LocalNotificationReminders implements ReminderScheduler, ReminderTaps {
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >();
-    if (androidNotifications == null) {
-      return true;
+    if (androidNotifications != null) {
+      return await androidNotifications.requestNotificationsPermission() ??
+          false;
     }
-    return await androidNotifications.requestNotificationsPermission() ?? false;
+    final macNotifications = _notifications
+        .resolvePlatformSpecificImplementation<
+          MacOSFlutterLocalNotificationsPlugin
+        >();
+    if (macNotifications != null) {
+      return await macNotifications.requestPermissions(
+            alert: true,
+            sound: true,
+          ) ??
+          false;
+    }
+    return true;
   }
 
   @override
@@ -92,6 +112,7 @@ class LocalNotificationReminders implements ReminderScheduler, ReminderTaps {
     await _notifications.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings(_notificationIcon),
+        macOS: _macSettingsThatAskForPermissionLater,
       ),
       onDidReceiveNotificationResponse: _announceTap,
     );

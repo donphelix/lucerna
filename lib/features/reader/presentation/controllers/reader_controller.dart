@@ -19,6 +19,7 @@ import 'package:lucerna/formats/interfaces/has_page_numbers.dart';
 import 'package:lucerna/formats/interfaces/has_table_of_contents.dart';
 import 'package:lucerna/formats/interfaces/layout_changeable.dart';
 import 'package:lucerna/formats/interfaces/reader_adapter.dart';
+import 'package:lucerna/formats/interfaces/reports_mouse_input.dart';
 import 'package:lucerna/formats/interfaces/restylable.dart';
 import 'package:lucerna/formats/interfaces/themable.dart';
 import 'package:lucerna/formats/interfaces/zoomable.dart';
@@ -32,6 +33,8 @@ class ReaderController extends Notifier<ReaderState> {
   ReaderController(this.book);
 
   static const scrollingTouchWindow = Duration(seconds: 3);
+  static const _previousPageZoneEnd = 1 / 3;
+  static const _nextPageZoneStart = 2 / 3;
 
   final Book book;
 
@@ -39,6 +42,8 @@ class ReaderController extends Notifier<ReaderState> {
   ReaderAdapter? _adapter;
   StreamSubscription<Locator>? _positionSubscription;
   StreamSubscription<ChapterPage>? _chapterPageSubscription;
+  StreamSubscription<double>? _clickSubscription;
+  StreamSubscription<void>? _wheelScrollSubscription;
   StreamSubscription<void>? _appShownSubscription;
   StreamSubscription<void>? _appHiddenSubscription;
   StreamSubscription<GoalReached>? _goalReachedSubscription;
@@ -224,6 +229,14 @@ class ReaderController extends Notifier<ReaderState> {
         _onChapterPageChanged,
       );
     }
+    if (openingAdapter case final ReportsMouseInput bookReportingMouse) {
+      _clickSubscription = bookReportingMouse.clicksAcrossPage.listen(
+        _onPageClicked,
+      );
+      _wheelScrollSubscription = bookReportingMouse.wheelScrolls.listen(
+        (_) => notePageTouched(),
+      );
+    }
     _readerEvents.emit(BookOpened(book.id));
     state = state.copyWith(
       adapter: openingAdapter,
@@ -261,6 +274,17 @@ class ReaderController extends Notifier<ReaderState> {
     _appHiddenSubscription ??= ref
         .read(appHiddenProvider)
         .listen((_) => unawaited(stopRewardSong()));
+  }
+
+  void _onPageClicked(double fractionAcross) {
+    notePageTouched();
+    if (fractionAcross < _previousPageZoneEnd) {
+      previousPage();
+    } else if (fractionAcross < _nextPageZoneStart) {
+      toggleMenu();
+    } else {
+      nextPage();
+    }
   }
 
   void _onSongPlayingChanged(bool isSongPlaying) {
@@ -316,6 +340,8 @@ class ReaderController extends Notifier<ReaderState> {
   void _release() {
     unawaited(_positionSubscription?.cancel());
     unawaited(_chapterPageSubscription?.cancel());
+    unawaited(_clickSubscription?.cancel());
+    unawaited(_wheelScrollSubscription?.cancel());
     unawaited(_appShownSubscription?.cancel());
     unawaited(_goalReachedSubscription?.cancel());
     _themeChangeTimer?.cancel();

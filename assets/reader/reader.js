@@ -2,6 +2,7 @@
   const scrollingRoot = document.scrollingElement || document.documentElement;
   const scrollOverlapFraction = 0.1;
   const scrollReportDelayMilliseconds = 250;
+  const wheelReportIntervalMilliseconds = 500;
 
   const sendToApp = (message) =>
     window.ReaderBridge?.postMessage(JSON.stringify(message));
@@ -137,6 +138,7 @@
 
   let layout = pagedLayout;
   let pendingScrollReport;
+  let lastWheelReportAt = -Infinity;
 
   function applyStyle(settings) {
     const root = document.documentElement;
@@ -197,6 +199,23 @@
       if (!isRestoringPosition() && hasViewport()) layout.onScroll();
     }, scrollReportDelayMilliseconds);
   });
+  const isSelectingText = () => !(window.getSelection()?.isCollapsed ?? true);
+
+  const linkUnder = (click) => click.target.closest?.('a[href]');
+
+  window.addEventListener('click', (click) => {
+    if (linkUnder(click)) {
+      if (layout === scrolledLayout) return;
+      click.preventDefault();
+    }
+    if (isSelectingText() || !hasViewport()) return;
+    sendToApp({ type: 'click', across: clamp(click.clientX / window.innerWidth, 0, 1) });
+  });
+  window.addEventListener('wheel', (wheel) => {
+    if (wheel.timeStamp - lastWheelReportAt < wheelReportIntervalMilliseconds) return;
+    lastWheelReportAt = wheel.timeStamp;
+    sendToApp({ type: 'wheel' });
+  }, { passive: true });
   new ResizeObserver(keepPositionWhenViewportChanges).observe(document.documentElement);
   window.addEventListener('resize', keepPositionWhenViewportChanges);
   window.addEventListener('load', () => sendToApp({ type: 'ready' }));

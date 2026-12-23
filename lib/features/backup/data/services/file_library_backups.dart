@@ -31,6 +31,7 @@ class FileLibraryBackups implements LibraryBackups {
     final File manifestFile = _temporaryFile(BackupManifest.fileName);
     final File databaseSnapshot = _temporaryFile(_databaseSnapshotFileName);
     try {
+      await _createTemporaryFolder();
       await _writeManifest(manifestFile);
       await _snapshotDatabase(databaseSnapshot);
       final ZipFileEncoder encoder = ZipFileEncoder()..create(backupFile.path);
@@ -58,6 +59,7 @@ class FileLibraryBackups implements LibraryBackups {
     final File receivedBackup = _temporaryFile(_receivedBackupFileName);
     final Directory pendingRestore = _folders.pendingRestore;
     try {
+      await _createTemporaryFolder();
       await _save(backup, receivedBackup);
       await _deleteIfPresent(pendingRestore);
       await pendingRestore.create(recursive: true);
@@ -141,6 +143,9 @@ class FileLibraryBackups implements LibraryBackups {
     }
     throw const BackupException.notABackup();
   }
+
+  Future<void> _createTemporaryFolder() =>
+      _folders.temporary.create(recursive: true);
 
   File _temporaryFile(String fileName) =>
       File(path.join(_folders.temporary.path, fileName));

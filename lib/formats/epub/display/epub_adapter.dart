@@ -20,6 +20,7 @@ import 'package:lucerna/formats/epub/parsing/epub_manifest.dart';
 import 'package:lucerna/formats/interfaces/base_reader_adapter.dart';
 import 'package:lucerna/formats/interfaces/has_page_numbers.dart';
 import 'package:lucerna/formats/interfaces/has_table_of_contents.dart';
+import 'package:lucerna/formats/interfaces/reports_mouse_input.dart';
 import 'package:lucerna/formats/interfaces/restylable.dart';
 import 'package:lucerna/formats/interfaces/themable.dart';
 import 'package:lucerna/formats/models/chapter_page.dart';
@@ -28,7 +29,12 @@ import 'package:lucerna/formats/models/locator.dart';
 import 'package:lucerna/formats/models/table_of_contents_entry.dart';
 
 class EpubAdapter extends BaseReaderAdapter
-    implements HasTableOfContents, HasPageNumbers, Themable, Restylable {
+    implements
+        HasTableOfContents,
+        HasPageNumbers,
+        Themable,
+        Restylable,
+        ReportsMouseInput {
   EpubAdapter(this._store, this._contentServer);
 
   static const _bridgeChannelName = 'ReaderBridge';
@@ -43,6 +49,8 @@ class EpubAdapter extends BaseReaderAdapter
   late final String _bookId;
   late final EpubManifest _manifest;
   final _chapterPageChanges = StreamController<ChapterPage>.broadcast();
+  final _clicksAcrossPage = StreamController<double>.broadcast();
+  final _wheelScrolls = StreamController<void>.broadcast();
   StreamSubscription<void>? _portChangesSubscription;
   ReaderSettings _settings = const ReaderSettings();
   ReaderTheme _theme = ReaderTheme.day;
@@ -59,12 +67,18 @@ class EpubAdapter extends BaseReaderAdapter
   Stream<ChapterPage> get chapterPageChanges => _chapterPageChanges.stream;
 
   @override
+  Stream<double> get clicksAcrossPage => _clicksAcrossPage.stream;
+
+  @override
+  Stream<void> get wheelScrolls => _wheelScrolls.stream;
+
+  @override
   Future<void> onOpen(Book book, Locator? startAt) async {
     _bookId = book.id;
     _manifest = await EpubManifest.load(BookFiles(_store, book.id));
     _webView = WebViewController();
     await _webView.setJavaScriptMode(JavaScriptMode.unrestricted);
-    await _webView.setBackgroundColor(_backgroundColor);
+    await _colorWebViewBackground();
     await _webView.addJavaScriptChannel(
       _bridgeChannelName,
       onMessageReceived: _handleScriptMessage,
@@ -95,7 +109,7 @@ class EpubAdapter extends BaseReaderAdapter
   Future<void> applyTheme(ReaderTheme theme) {
     _theme = theme;
     return whenOpen(() async {
-      await _webView.setBackgroundColor(_backgroundColor);
+      await _colorWebViewBackground();
       await _applyPageStyle();
     });
   }
@@ -142,7 +156,21 @@ class EpubAdapter extends BaseReaderAdapter
   Future<void> onClose() async {
     await _portChangesSubscription?.cancel();
     await _chapterPageChanges.close();
+    await _clicksAcrossPage.close();
+    await _wheelScrolls.close();
   }
+
+  Future<void> _colorWebViewBackground() async {
+    if (_canColorWebViewBackground) {
+      await _webView.setBackgroundColor(_backgroundColor);
+    }
+  }
+
+  static bool get _canColorWebViewBackground => !_isOnMac;
+
+  static bool get _doesWebViewKeepMouseInput => _isOnMac;
+
+  static bool get _isOnMac => defaultTargetPlatform == TargetPlatform.macOS;
 
   Color get _backgroundColor => Color(_theme.backgroundColorValue);
 
@@ -186,7 +214,15 @@ class EpubAdapter extends BaseReaderAdapter
         unawaited(_loadChapter(_chapterIndex + 1, _chapterStart));
       case ReachedChapterStart() when _hasPreviousChapter:
         unawaited(_loadChapter(_chapterIndex - 1, _chapterEnd));
-      case ReachedChapterEnd() ||
+      case PageClicked(:final fractionAcross)
+          when _doesWebViewKeepMouseInput && !_clicksAcrossPage.isClosed:
+        _clicksAcrossPage.add(fractionAcross);
+      case WheelScrolled()
+          when _doesWebViewKeepMouseInput && !_wheelScrolls.isClosed:
+        _wheelScrolls.add(null);
+      case PageClicked() ||
+          WheelScrolled() ||
+          ReachedChapterEnd() ||
           ReachedChapterStart() ||
           UnrecognizedMessage():
         break;

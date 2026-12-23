@@ -122,6 +122,29 @@ void main() {
     );
   });
 
+  test('clicking the page turns it at the sides', () async {
+    await openReader();
+
+    adapter.clickController.add(0.9);
+    adapter.clickController.add(0.1);
+    await pumpEventQueue();
+
+    expect(adapter.calls, ['open', 'next', 'previous']);
+  });
+
+  test('clicking the middle of the page toggles the menu', () async {
+    await openReader();
+
+    adapter.clickController.add(0.5);
+    await pumpEventQueue();
+
+    expect(
+      container.read(readerControllerProvider(book)).isMenuVisible,
+      isTrue,
+    );
+    expect(adapter.calls, ['open']);
+  });
+
   test('moves to the next and previous chapter from the current one', () async {
     await openReader();
     adapter.positionController.add(locator);
@@ -272,6 +295,19 @@ void main() {
       );
       await openReader();
       controller().notePageTouched();
+      now = now.add(const Duration(seconds: 1));
+
+      expect(await nextPositionIsJump(), isFalse);
+      expect(await nextPositionIsJump(), isFalse);
+    });
+
+    test('scrolling with the mouse wheel is not a jump', () async {
+      settings.storedReaderSettings = const ReaderSettings(
+        layout: ReaderLayout.scrolled,
+      );
+      await openReader();
+      adapter.wheelScrollController.add(null);
+      await pumpEventQueue();
       now = now.add(const Duration(seconds: 1));
 
       expect(await nextPositionIsJump(), isFalse);

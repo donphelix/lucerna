@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:pdfrx/pdfrx.dart';
 
@@ -26,6 +26,16 @@ class PdfrxPageViewer implements PdfPageViewer {
     fitMode: PdfFitMode.fill,
   );
   static const _turnPage = PdfPaging();
+  static final Set<LogicalKeyboardKey> _pageTurningKeys = {
+    LogicalKeyboardKey.arrowLeft,
+    LogicalKeyboardKey.arrowRight,
+  };
+
+  static bool? _leavePageTurningKeysToReader(
+    PdfViewerKeyHandlerParams handlerParams,
+    LogicalKeyboardKey pressedKey,
+    bool isFirstPress,
+  ) => _pageTurningKeys.contains(pressedKey) ? false : null;
 
   final PdfViewerController _controller = PdfViewerController();
   final StreamController<PdfViewPosition> _positionChanges =
@@ -135,6 +145,7 @@ class PdfrxPageViewer implements PdfPageViewer {
         paging: isPaged ? _turnPage : null,
         pageDropShadow: null,
         enableKeyboardNavigation: false,
+        onKey: _leavePageTurningKeysToReader,
         textSelectionParams: const PdfTextSelectionParams(enabled: false),
         onViewerReady: _onViewerReady,
       ),

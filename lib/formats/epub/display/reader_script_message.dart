@@ -17,6 +17,10 @@ sealed class ReaderScriptMessage {
             chapterPage: _chapterPageIn(position),
             chapterWords: _chapterWordsIn(position),
           ),
+        {'type': 'click', 'across': final num fractionAcross} => PageClicked(
+          fractionAcross.toDouble().clamp(0, 1),
+        ),
+        {'type': 'wheel'} => const WheelScrolled(),
         {'type': 'end'} => const ReachedChapterEnd(),
         {'type': 'start'} => const ReachedChapterStart(),
         _ => const UnrecognizedMessage(),
@@ -59,6 +63,16 @@ final class PositionReported extends ReaderScriptMessage {
   final double chapterProgression;
   final ChapterPage? chapterPage;
   final ChapterWords? chapterWords;
+}
+
+final class PageClicked extends ReaderScriptMessage {
+  const PageClicked(this.fractionAcross);
+
+  final double fractionAcross;
+}
+
+final class WheelScrolled extends ReaderScriptMessage {
+  const WheelScrolled();
 }
 
 final class ReachedChapterEnd extends ReaderScriptMessage {

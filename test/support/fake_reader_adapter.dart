@@ -8,6 +8,7 @@ import 'package:lucerna/formats/interfaces/has_page_numbers.dart';
 import 'package:lucerna/formats/interfaces/has_table_of_contents.dart';
 import 'package:lucerna/formats/interfaces/layout_changeable.dart';
 import 'package:lucerna/formats/interfaces/reader_adapter.dart';
+import 'package:lucerna/formats/interfaces/reports_mouse_input.dart';
 import 'package:lucerna/formats/interfaces/restylable.dart';
 import 'package:lucerna/formats/interfaces/themable.dart';
 import 'package:lucerna/formats/interfaces/zoomable.dart';
@@ -17,10 +18,18 @@ import 'package:lucerna/formats/models/table_of_contents_entry.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FakeReaderAdapter extends FakeFixedLayoutReaderAdapter
-    implements Restylable {
+    implements Restylable, ReportsMouseInput {
   FakeReaderAdapter({super.openFailure, super.tableOfContents});
 
   final appliedSettings = <ReaderSettings>[];
+  final clickController = StreamController<double>.broadcast();
+  final wheelScrollController = StreamController<void>.broadcast();
+
+  @override
+  Stream<double> get clicksAcrossPage => clickController.stream;
+
+  @override
+  Stream<void> get wheelScrolls => wheelScrollController.stream;
 
   @override
   Future<void> applySettings(ReaderSettings settings) async =>

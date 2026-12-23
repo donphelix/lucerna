@@ -72,6 +72,13 @@ void main() {
     expect((message as PositionReported).chapterWords, isNull);
   });
 
+  test('reads mouse clicks and wheel scrolling', () {
+    final click = ReaderScriptMessage.parse('{"type":"click","across":0.25}');
+
+    expect((click as PageClicked).fractionAcross, 0.25);
+    expect(ReaderScriptMessage.parse('{"type":"wheel"}'), isA<WheelScrolled>());
+  });
+
   test('treats anything else as unrecognized', () {
     for (final rawMessage in [
       'not json',
