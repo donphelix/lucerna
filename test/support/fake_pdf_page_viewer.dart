@@ -9,6 +9,7 @@ import 'package:lucerna/formats/pdf/models/pdf_view_position.dart';
 
 class FakePdfPageViewer implements PdfPageViewer {
   final positionController = StreamController<PdfViewPosition>.broadcast();
+  final wheelScrollController = StreamController<double>.broadcast();
   final pagesVisited = <int>[];
   final appliedThemes = <ReaderTheme>[];
   final appliedLayouts = <ReaderLayout>[];
@@ -19,6 +20,9 @@ class FakePdfPageViewer implements PdfPageViewer {
 
   @override
   Stream<PdfViewPosition> get positionChanges => positionController.stream;
+
+  @override
+  Stream<double> get wheelScrolls => wheelScrollController.stream;
 
   @override
   void show(
@@ -49,5 +53,6 @@ class FakePdfPageViewer implements PdfPageViewer {
   Future<void> close() async {
     isClosed = true;
     await positionController.close();
+    await wheelScrollController.close();
   }
 }

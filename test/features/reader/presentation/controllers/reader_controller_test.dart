@@ -132,6 +132,41 @@ void main() {
     expect(adapter.calls, ['open', 'next', 'previous']);
   });
 
+  test('scrolling the mouse wheel turns pages in page mode', () async {
+    await openReader();
+
+    adapter.wheelScrollController.add(40);
+    await pumpEventQueue();
+    now = now.add(const Duration(seconds: 1));
+    adapter.wheelScrollController.add(-40);
+    await pumpEventQueue();
+
+    expect(adapter.calls, ['open', 'next', 'previous']);
+  });
+
+  test('scrolling the mouse wheel turns pages of a zoomable book', () async {
+    final zoomableAdapter = FakeZoomableReaderAdapter();
+    container = containerFor(zoomableAdapter);
+    await openReader();
+
+    zoomableAdapter.wheelScrollController.add(40);
+    await pumpEventQueue();
+
+    expect(zoomableAdapter.calls, ['open', 'next']);
+  });
+
+  test('scrolling the mouse wheel leaves a scrolled page alone', () async {
+    settings.storedReaderSettings = const ReaderSettings(
+      layout: ReaderLayout.scrolled,
+    );
+    await openReader();
+
+    adapter.wheelScrollController.add(40);
+    await pumpEventQueue();
+
+    expect(adapter.calls, ['open']);
+  });
+
   test('clicking the middle of the page toggles the menu', () async {
     await openReader();
 
@@ -306,7 +341,7 @@ void main() {
         layout: ReaderLayout.scrolled,
       );
       await openReader();
-      adapter.wheelScrollController.add(null);
+      adapter.wheelScrollController.add(40);
       await pumpEventQueue();
       now = now.add(const Duration(seconds: 1));
 

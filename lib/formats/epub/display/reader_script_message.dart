@@ -20,7 +20,8 @@ sealed class ReaderScriptMessage {
         {'type': 'click', 'across': final num fractionAcross} => PageClicked(
           fractionAcross.toDouble().clamp(0, 1),
         ),
-        {'type': 'wheel'} => const WheelScrolled(),
+        {'type': 'wheel', 'forward': final num forwardDistance} =>
+          WheelScrolled(forwardDistance.toDouble()),
         {'type': 'end'} => const ReachedChapterEnd(),
         {'type': 'start'} => const ReachedChapterStart(),
         _ => const UnrecognizedMessage(),
@@ -72,7 +73,9 @@ final class PageClicked extends ReaderScriptMessage {
 }
 
 final class WheelScrolled extends ReaderScriptMessage {
-  const WheelScrolled();
+  const WheelScrolled(this.forwardDistance);
+
+  final double forwardDistance;
 }
 
 final class ReachedChapterEnd extends ReaderScriptMessage {

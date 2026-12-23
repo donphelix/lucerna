@@ -6,6 +6,7 @@ import 'package:lucerna/core/books/models/book.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/core/reward_song/interfaces/song_player.dart';
 import 'package:lucerna/core/settings/logic/reader_theme_schedule.dart';
+import 'package:lucerna/core/settings/models/reader_layout.dart';
 import 'package:lucerna/core/settings/models/reader_settings.dart';
 import 'package:lucerna/core/settings/models/reader_theme.dart';
 import 'package:lucerna/core/settings/models/theme_times.dart';
@@ -13,13 +14,15 @@ import 'package:lucerna/features/reader/data/services/reader_events.dart';
 import 'package:lucerna/features/reader/domain/models/goal_reached.dart';
 import 'package:lucerna/features/reader/domain/models/reader_event.dart';
 import 'package:lucerna/features/reader/presentation/controllers/reader_state.dart';
+import 'package:lucerna/features/reader/presentation/controllers/wheel_page_turner.dart';
 import 'package:lucerna/features/reader/reader_providers.dart';
 import 'package:lucerna/formats/format_providers.dart';
 import 'package:lucerna/formats/interfaces/has_page_numbers.dart';
 import 'package:lucerna/formats/interfaces/has_table_of_contents.dart';
 import 'package:lucerna/formats/interfaces/layout_changeable.dart';
 import 'package:lucerna/formats/interfaces/reader_adapter.dart';
-import 'package:lucerna/formats/interfaces/reports_mouse_input.dart';
+import 'package:lucerna/formats/interfaces/reports_page_clicks.dart';
+import 'package:lucerna/formats/interfaces/reports_wheel_scrolls.dart';
 import 'package:lucerna/formats/interfaces/restylable.dart';
 import 'package:lucerna/formats/interfaces/themable.dart';
 import 'package:lucerna/formats/interfaces/zoomable.dart';
@@ -37,13 +40,14 @@ class ReaderController extends Notifier<ReaderState> {
   static const _nextPageZoneStart = 2 / 3;
 
   final Book book;
+  final _wheelPageTurner = WheelPageTurner();
 
   late ReaderEvents _readerEvents;
   ReaderAdapter? _adapter;
   StreamSubscription<Locator>? _positionSubscription;
   StreamSubscription<ChapterPage>? _chapterPageSubscription;
   StreamSubscription<double>? _clickSubscription;
-  StreamSubscription<void>? _wheelScrollSubscription;
+  StreamSubscription<double>? _wheelScrollSubscription;
   StreamSubscription<void>? _appShownSubscription;
   StreamSubscription<void>? _appHiddenSubscription;
   StreamSubscription<GoalReached>? _goalReachedSubscription;
@@ -229,12 +233,14 @@ class ReaderController extends Notifier<ReaderState> {
         _onChapterPageChanged,
       );
     }
-    if (openingAdapter case final ReportsMouseInput bookReportingMouse) {
-      _clickSubscription = bookReportingMouse.clicksAcrossPage.listen(
+    if (openingAdapter case final ReportsPageClicks bookReportingClicks) {
+      _clickSubscription = bookReportingClicks.clicksAcrossPage.listen(
         _onPageClicked,
       );
-      _wheelScrollSubscription = bookReportingMouse.wheelScrolls.listen(
-        (_) => notePageTouched(),
+    }
+    if (openingAdapter case final ReportsWheelScrolls bookReportingWheel) {
+      _wheelScrollSubscription = bookReportingWheel.wheelScrolls.listen(
+        _onWheelScrolled,
       );
     }
     _readerEvents.emit(BookOpened(book.id));
@@ -284,6 +290,22 @@ class ReaderController extends Notifier<ReaderState> {
       toggleMenu();
     } else {
       nextPage();
+    }
+  }
+
+  void _onWheelScrolled(double forwardDistance) {
+    notePageTouched();
+    if (state.settings.layout == ReaderLayout.scrolled) {
+      return;
+    }
+    final scrolledAt = ref.read(clockProvider)();
+    switch (_wheelPageTurner.turnFor(forwardDistance, scrolledAt)) {
+      case WheelPageTurn.next:
+        nextPage();
+      case WheelPageTurn.previous:
+        previousPage();
+      case WheelPageTurn.none:
+        break;
     }
   }
 

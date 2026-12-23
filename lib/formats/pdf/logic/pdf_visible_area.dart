@@ -5,6 +5,7 @@ import 'package:lucerna/formats/pdf/models/pdf_view_position.dart';
 abstract final class PdfVisibleArea {
   static const _pageStart = 0.0;
   static const _pageEnd = 1.0;
+  static const _roundingTolerance = 1.0;
 
   static PdfViewPosition? positionOf(List<Rect> pageRects, Rect visibleRect) {
     final List<int> visiblePageIndexes = [
@@ -25,6 +26,15 @@ abstract final class PdfVisibleArea {
       pageProgression: _seenPartOf(pageRects[topPageIndex], visibleRect),
       documentProgression:
           (bottomPageIndex + bottomPageProgression) / pageRects.length,
+    );
+  }
+
+  static bool showsWholePage(List<Rect> pageRects, Rect visibleRect) {
+    final Rect viewWithTolerance = visibleRect.inflate(_roundingTolerance);
+    return pageRects.any(
+      (pageRect) =>
+          viewWithTolerance.contains(pageRect.topLeft) &&
+          viewWithTolerance.contains(pageRect.bottomRight),
     );
   }
 

@@ -12,6 +12,7 @@ import 'package:lucerna/formats/interfaces/base_reader_adapter.dart';
 import 'package:lucerna/formats/interfaces/has_page_numbers.dart';
 import 'package:lucerna/formats/interfaces/has_table_of_contents.dart';
 import 'package:lucerna/formats/interfaces/layout_changeable.dart';
+import 'package:lucerna/formats/interfaces/reports_wheel_scrolls.dart';
 import 'package:lucerna/formats/interfaces/themable.dart';
 import 'package:lucerna/formats/interfaces/zoomable.dart';
 import 'package:lucerna/formats/models/chapter_page.dart';
@@ -28,7 +29,8 @@ class PdfAdapter extends BaseReaderAdapter
         HasPageNumbers,
         Themable,
         LayoutChangeable,
-        Zoomable {
+        Zoomable,
+        ReportsWheelScrolls {
   PdfAdapter(this._store, this._viewer);
 
   static const _firstPageIndex = 0;
@@ -48,6 +50,9 @@ class PdfAdapter extends BaseReaderAdapter
 
   @override
   Stream<ChapterPage> get chapterPageChanges => _chapterPageChanges.stream;
+
+  @override
+  Stream<double> get wheelScrolls => _viewer.wheelScrolls;
 
   @override
   Future<void> onOpen(Book book, Locator? startAt) async {

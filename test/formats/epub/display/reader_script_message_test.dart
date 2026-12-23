@@ -76,7 +76,8 @@ void main() {
     final click = ReaderScriptMessage.parse('{"type":"click","across":0.25}');
 
     expect((click as PageClicked).fractionAcross, 0.25);
-    expect(ReaderScriptMessage.parse('{"type":"wheel"}'), isA<WheelScrolled>());
+    final wheel = ReaderScriptMessage.parse('{"type":"wheel","forward":-12}');
+    expect((wheel as WheelScrolled).forwardDistance, -12);
   });
 
   test('treats anything else as unrecognized', () {

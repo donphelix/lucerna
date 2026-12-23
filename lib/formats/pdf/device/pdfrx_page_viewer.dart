@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -40,6 +41,8 @@ class PdfrxPageViewer implements PdfPageViewer {
   final PdfViewerController _controller = PdfViewerController();
   final StreamController<PdfViewPosition> _positionChanges =
       StreamController<PdfViewPosition>.broadcast();
+  final StreamController<double> _wheelScrolls =
+      StreamController<double>.broadcast();
   final ValueNotifier<_ViewerLook> _look = ValueNotifier(
     const _ViewerLook(
       theme: ReaderTheme.day,
@@ -48,7 +51,11 @@ class PdfrxPageViewer implements PdfPageViewer {
   );
   late final Widget _view = ValueListenableBuilder<_ViewerLook>(
     valueListenable: _look,
-    builder: (context, look, child) => _buildViewer(look),
+    builder: (context, look, child) => Listener(
+      onPointerSignal: _onPointerSignal,
+      onPointerPanZoomUpdate: _onTrackpadMoved,
+      child: _buildViewer(look),
+    ),
   );
   Uint8List? _documentBytes;
   String _documentName = '';
@@ -64,6 +71,9 @@ class PdfrxPageViewer implements PdfPageViewer {
 
   @override
   Stream<PdfViewPosition> get positionChanges => _positionChanges.stream;
+
+  @override
+  Stream<double> get wheelScrolls => _wheelScrolls.stream;
 
   @override
   void show(
@@ -124,8 +134,33 @@ class PdfrxPageViewer implements PdfPageViewer {
     }
     _isReady = false;
     await _positionChanges.close();
+    await _wheelScrolls.close();
     _look.dispose();
   }
+
+  void _onPointerSignal(PointerSignalEvent signal) {
+    if (signal is PointerScrollEvent) {
+      _reportWheelScroll(signal.scrollDelta);
+    }
+  }
+
+  void _onTrackpadMoved(PointerPanZoomUpdateEvent movement) =>
+      _reportWheelScroll(-movement.panDelta);
+
+  void _reportWheelScroll(Offset scrollDelta) {
+    final bool isUpOrDown = scrollDelta.dy.abs() > scrollDelta.dx.abs();
+    if (isUpOrDown && _isWholePageVisible && !_wheelScrolls.isClosed) {
+      _wheelScrolls.add(scrollDelta.dy);
+    }
+  }
+
+  bool get _isWholePageVisible =>
+      _isReady &&
+      _controller.isReady &&
+      PdfVisibleArea.showsWholePage(
+        _controller.layout.pageLayouts,
+        _controller.visibleRect,
+      );
 
   Widget _buildViewer(_ViewerLook look) {
     final Uint8List? documentBytes = _documentBytes;

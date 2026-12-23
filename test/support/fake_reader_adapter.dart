@@ -8,7 +8,8 @@ import 'package:lucerna/formats/interfaces/has_page_numbers.dart';
 import 'package:lucerna/formats/interfaces/has_table_of_contents.dart';
 import 'package:lucerna/formats/interfaces/layout_changeable.dart';
 import 'package:lucerna/formats/interfaces/reader_adapter.dart';
-import 'package:lucerna/formats/interfaces/reports_mouse_input.dart';
+import 'package:lucerna/formats/interfaces/reports_page_clicks.dart';
+import 'package:lucerna/formats/interfaces/reports_wheel_scrolls.dart';
 import 'package:lucerna/formats/interfaces/restylable.dart';
 import 'package:lucerna/formats/interfaces/themable.dart';
 import 'package:lucerna/formats/interfaces/zoomable.dart';
@@ -18,18 +19,18 @@ import 'package:lucerna/formats/models/table_of_contents_entry.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FakeReaderAdapter extends FakeFixedLayoutReaderAdapter
-    implements Restylable, ReportsMouseInput {
+    implements Restylable, ReportsPageClicks, ReportsWheelScrolls {
   FakeReaderAdapter({super.openFailure, super.tableOfContents});
 
   final appliedSettings = <ReaderSettings>[];
   final clickController = StreamController<double>.broadcast();
-  final wheelScrollController = StreamController<void>.broadcast();
+  final wheelScrollController = StreamController<double>.broadcast();
 
   @override
   Stream<double> get clicksAcrossPage => clickController.stream;
 
   @override
-  Stream<void> get wheelScrolls => wheelScrollController.stream;
+  Stream<double> get wheelScrolls => wheelScrollController.stream;
 
   @override
   Future<void> applySettings(ReaderSettings settings) async =>
@@ -37,11 +38,15 @@ class FakeReaderAdapter extends FakeFixedLayoutReaderAdapter
 }
 
 class FakeZoomableReaderAdapter extends FakeFixedLayoutReaderAdapter
-    implements LayoutChangeable, Zoomable {
+    implements LayoutChangeable, Zoomable, ReportsWheelScrolls {
   FakeZoomableReaderAdapter();
 
   final appliedLayouts = <ReaderLayout>[];
+  final wheelScrollController = StreamController<double>.broadcast();
   final appliedZooms = <double>[];
+
+  @override
+  Stream<double> get wheelScrolls => wheelScrollController.stream;
 
   @override
   Future<void> applyLayout(ReaderLayout layout) async =>

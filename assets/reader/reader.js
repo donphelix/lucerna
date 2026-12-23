@@ -2,7 +2,7 @@
   const scrollingRoot = document.scrollingElement || document.documentElement;
   const scrollOverlapFraction = 0.1;
   const scrollReportDelayMilliseconds = 250;
-  const wheelReportIntervalMilliseconds = 500;
+  const wheelLineHeight = 40;
 
   const sendToApp = (message) =>
     window.ReaderBridge?.postMessage(JSON.stringify(message));
@@ -138,7 +138,6 @@
 
   let layout = pagedLayout;
   let pendingScrollReport;
-  let lastWheelReportAt = -Infinity;
 
   function applyStyle(settings) {
     const root = document.documentElement;
@@ -212,9 +211,11 @@
     sendToApp({ type: 'click', across: clamp(click.clientX / window.innerWidth, 0, 1) });
   });
   window.addEventListener('wheel', (wheel) => {
-    if (wheel.timeStamp - lastWheelReportAt < wheelReportIntervalMilliseconds) return;
-    lastWheelReportAt = wheel.timeStamp;
-    sendToApp({ type: 'wheel' });
+    if (wheel.ctrlKey) return;
+    const isSideways = Math.abs(wheel.deltaX) > Math.abs(wheel.deltaY);
+    const distance = isSideways ? wheel.deltaX : wheel.deltaY;
+    const isMeasuredInPixels = wheel.deltaMode === WheelEvent.DOM_DELTA_PIXEL;
+    sendToApp({ type: 'wheel', forward: isMeasuredInPixels ? distance : distance * wheelLineHeight });
   }, { passive: true });
   new ResizeObserver(keepPositionWhenViewportChanges).observe(document.documentElement);
   window.addEventListener('resize', keepPositionWhenViewportChanges);

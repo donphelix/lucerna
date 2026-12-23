@@ -9,6 +9,8 @@ import 'package:lucerna/formats/pdf/models/pdf_view_position.dart';
 abstract interface class PdfPageViewer {
   Stream<PdfViewPosition> get positionChanges;
 
+  Stream<double> get wheelScrolls;
+
   void show(
     Uint8List documentBytes, {
     required String documentName,

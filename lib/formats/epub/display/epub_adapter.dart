@@ -20,7 +20,8 @@ import 'package:lucerna/formats/epub/parsing/epub_manifest.dart';
 import 'package:lucerna/formats/interfaces/base_reader_adapter.dart';
 import 'package:lucerna/formats/interfaces/has_page_numbers.dart';
 import 'package:lucerna/formats/interfaces/has_table_of_contents.dart';
-import 'package:lucerna/formats/interfaces/reports_mouse_input.dart';
+import 'package:lucerna/formats/interfaces/reports_page_clicks.dart';
+import 'package:lucerna/formats/interfaces/reports_wheel_scrolls.dart';
 import 'package:lucerna/formats/interfaces/restylable.dart';
 import 'package:lucerna/formats/interfaces/themable.dart';
 import 'package:lucerna/formats/models/chapter_page.dart';
@@ -34,7 +35,8 @@ class EpubAdapter extends BaseReaderAdapter
         HasPageNumbers,
         Themable,
         Restylable,
-        ReportsMouseInput {
+        ReportsPageClicks,
+        ReportsWheelScrolls {
   EpubAdapter(this._store, this._contentServer);
 
   static const _bridgeChannelName = 'ReaderBridge';
@@ -50,7 +52,7 @@ class EpubAdapter extends BaseReaderAdapter
   late final EpubManifest _manifest;
   final _chapterPageChanges = StreamController<ChapterPage>.broadcast();
   final _clicksAcrossPage = StreamController<double>.broadcast();
-  final _wheelScrolls = StreamController<void>.broadcast();
+  final _wheelScrolls = StreamController<double>.broadcast();
   StreamSubscription<void>? _portChangesSubscription;
   ReaderSettings _settings = const ReaderSettings();
   ReaderTheme _theme = ReaderTheme.day;
@@ -70,7 +72,7 @@ class EpubAdapter extends BaseReaderAdapter
   Stream<double> get clicksAcrossPage => _clicksAcrossPage.stream;
 
   @override
-  Stream<void> get wheelScrolls => _wheelScrolls.stream;
+  Stream<double> get wheelScrolls => _wheelScrolls.stream;
 
   @override
   Future<void> onOpen(Book book, Locator? startAt) async {
@@ -217,9 +219,9 @@ class EpubAdapter extends BaseReaderAdapter
       case PageClicked(:final fractionAcross)
           when _doesWebViewKeepMouseInput && !_clicksAcrossPage.isClosed:
         _clicksAcrossPage.add(fractionAcross);
-      case WheelScrolled()
+      case WheelScrolled(:final forwardDistance)
           when _doesWebViewKeepMouseInput && !_wheelScrolls.isClosed:
-        _wheelScrolls.add(null);
+        _wheelScrolls.add(forwardDistance);
       case PageClicked() ||
           WheelScrolled() ||
           ReachedChapterEnd() ||

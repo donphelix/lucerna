@@ -78,6 +78,25 @@ void main() {
     );
   });
 
+  test('knows when a whole page shows and when it is zoomed in', () {
+    const List<Rect> pages = [Rect.fromLTWH(0, 0, 400, 600)];
+
+    expect(
+      PdfVisibleArea.showsWholePage(
+        pages,
+        const Rect.fromLTWH(-100, 0, 600, 600),
+      ),
+      isTrue,
+    );
+    expect(
+      PdfVisibleArea.showsWholePage(
+        pages,
+        const Rect.fromLTWH(100, 100, 200, 300),
+      ),
+      isFalse,
+    );
+  });
+
   test('returns to a place inside a tall page', () {
     const Rect tallPage = Rect.fromLTWH(0, 1000, 400, 1200);
 
