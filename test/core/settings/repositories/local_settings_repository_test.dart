@@ -54,6 +54,11 @@ void main() {
     expect(reminderSettings.isEnabled, isFalse);
     expect((reminderSettings.hour, reminderSettings.minute), (19, 0));
     expect(reminderSettings.remindsAgain, isTrue);
+    expect(reminderSettings.remindsFromMorning, isTrue);
+    expect(
+      (reminderSettings.morningHour, reminderSettings.morningMinute),
+      (7, 0),
+    );
   });
 
   test('remembers the reminder', () async {
@@ -61,6 +66,8 @@ void main() {
       isEnabled: true,
       minutesAfterMidnight: 20 * 60 + 30,
       remindsAgain: false,
+      remindsFromMorning: false,
+      morningMinutesAfterMidnight: 6 * 60 + 15,
     );
 
     await repository.saveReminderSettings(settings);

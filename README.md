@@ -12,7 +12,7 @@ A lightweight, open-source reader for EPUB, PDF and Word documents, with a simpl
 - Library with covers, titles, authors and reading progress
 - Reader with page turning or scrolling, Day, Evening, Night and Midnight themes that can follow the time of day, a choice of fonts, adjustable text size, page numbers and a table of contents
 - Reading position saved automatically
-- Reading routine: daily goal, today's minutes, streak, the last 7 days and a daily reminder
+- Reading routine: daily goal, today's minutes, streak, the last 7 days and reminders through the day
 
 Not supported: the old binary Word format (.doc); save it as .docx or PDF first. Planned later: the Project Gutenberg catalog, bookmarks and sync.
 

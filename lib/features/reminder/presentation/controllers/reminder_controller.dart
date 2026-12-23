@@ -32,6 +32,15 @@ class ReminderController extends AsyncNotifier<ReminderSettings> {
   Future<void> setRemindsAgain({required bool remindsAgain}) async =>
       _save((await future).copyWith(remindsAgain: remindsAgain));
 
+  Future<void> setRemindsFromMorning({
+    required bool remindsFromMorning,
+  }) async =>
+      _save((await future).copyWith(remindsFromMorning: remindsFromMorning));
+
+  Future<void> setMorningTime(int minutesAfterMidnight) async => _save(
+    (await future).copyWith(morningMinutesAfterMidnight: minutesAfterMidnight),
+  );
+
   Future<void> _save(ReminderSettings settings) async {
     state = AsyncData(settings);
     await ref.read(settingsRepositoryProvider).saveReminderSettings(settings);

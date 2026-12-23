@@ -157,7 +157,10 @@ void main() {
   });
 
   testWidgets('turns the second reminder off', (tester) async {
-    settings.storedReminderSettings = const ReminderSettings(isEnabled: true);
+    settings.storedReminderSettings = const ReminderSettings(
+      isEnabled: true,
+      remindsFromMorning: false,
+    );
     await pumpSettings(tester);
 
     await tester.tap(find.text(ReminderSettingsSection.remindAgainLabel));
@@ -167,6 +170,23 @@ void main() {
     expect(
       reminders.scheduledReminders.where(
         (reminder) => reminder.showAt.hour != 19,
+      ),
+      isEmpty,
+    );
+  });
+
+  testWidgets('turns the morning reminders off', (tester) async {
+    settings.storedReminderSettings = const ReminderSettings(isEnabled: true);
+    await pumpSettings(tester);
+    expect(find.text('7:00 AM'), findsWidgets);
+
+    await tester.tap(find.text(ReminderSettingsSection.fromMorningLabel));
+    await tester.pumpAndSettle();
+
+    expect(settings.storedReminderSettings.remindsFromMorning, isFalse);
+    expect(
+      reminders.scheduledReminders.where(
+        (reminder) => reminder.showAt.hour < 19,
       ),
       isEmpty,
     );

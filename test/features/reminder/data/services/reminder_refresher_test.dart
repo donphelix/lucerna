@@ -32,7 +32,10 @@ void main() {
     reminders = FakeReminders();
     settings = InMemorySettingsRepository(
       storedDailyGoalMinutes: 180,
-      storedReminderSettings: const ReminderSettings(isEnabled: true),
+      storedReminderSettings: const ReminderSettings(
+        isEnabled: true,
+        remindsFromMorning: false,
+      ),
     );
     sessions = InMemorySessionRepository({DateTime(2026, 12, 1): 50});
     refreshRequests = StreamController<void>.broadcast();

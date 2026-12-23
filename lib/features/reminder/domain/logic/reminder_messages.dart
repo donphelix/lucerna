@@ -1,7 +1,11 @@
 import 'package:lucerna/core/books/models/book.dart';
 import 'package:lucerna/core/formatting/reading_time_format.dart';
+import 'package:lucerna/features/reminder/domain/logic/reading_quotes.dart';
+import 'package:lucerna/features/reminder/domain/models/reading_quote.dart';
 
 abstract final class ReminderMessages {
+  static const morningTitle = 'Good morning. Read a few pages?';
+  static const daytimeTitle = 'Time for a reading break?';
   static const readingTitle = 'Time to read';
   static const followUpTitle = 'Still time to read today';
   static const freshStartTitle = 'A fresh start';
@@ -9,6 +13,20 @@ abstract final class ReminderMessages {
 
   static String streakTitle(int streakDays) =>
       'Keep your $streakDays-day streak';
+
+  static String morningQuote({required DateTime day, Book? book}) =>
+      _quoteFor(_daysSinceEpoch(day) * _quotesPerDay, book);
+
+  static String daytimeQuote({required DateTime day, Book? book}) =>
+      _quoteFor(_daysSinceEpoch(day) * _quotesPerDay + 1, book);
+
+  static String _quoteFor(int quoteNumber, Book? book) {
+    final ReadingQuote quote =
+        ReadingQuotes.all[quoteNumber % ReadingQuotes.all.length];
+    return book == null
+        ? quote.withCredit
+        : '${quote.withCredit}\nContinue ${book.title}?';
+  }
 
   static String daily({
     required DateTime day,
@@ -77,4 +95,5 @@ abstract final class ReminderMessages {
 
   static final DateTime _epoch = DateTime.utc(1970);
   static const _percent = 100;
+  static const _quotesPerDay = 2;
 }

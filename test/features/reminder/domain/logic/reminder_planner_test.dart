@@ -6,7 +6,8 @@ import 'package:lucerna/features/reminder/domain/logic/reminder_planner.dart';
 import 'package:lucerna/features/reminder/domain/models/reminder.dart';
 
 void main() {
-  const evening = ReminderSettings(isEnabled: true);
+  const evening = ReminderSettings(isEnabled: true, remindsFromMorning: false);
+  const allDay = ReminderSettings(isEnabled: true);
   final morning = DateTime(2026, 12, 1, 9);
   final timeMachine = Book(
     id: 'time-machine',
@@ -144,7 +145,11 @@ void main() {
 
   test('reminds only once a day when reminding again is off', () {
     final List<Reminder> reminders = plan(
-      settings: const ReminderSettings(isEnabled: true, remindsAgain: false),
+      settings: const ReminderSettings(
+        isEnabled: true,
+        remindsAgain: false,
+        remindsFromMorning: false,
+      ),
     );
 
     expect(reminders.where((reminder) => reminder.showAt.hour != 19), isEmpty);
@@ -161,6 +166,7 @@ void main() {
       settings: const ReminderSettings(
         isEnabled: true,
         minutesAfterMidnight: 20 * 60 + 15,
+        remindsFromMorning: false,
       ),
     );
 
@@ -172,10 +178,80 @@ void main() {
       settings: const ReminderSettings(
         isEnabled: true,
         minutesAfterMidnight: 22 * 60,
+        remindsFromMorning: false,
       ),
     );
 
     expect(reminders.where((reminder) => reminder.showAt.hour != 22), isEmpty);
+  });
+
+  test('reminds from the morning, less often as days pass', () {
+    final List<DateTime> times = timesOf(
+      plan(settings: allDay, now: DateTime(2026, 12, 1, 6)),
+    );
+
+    expect(times.where((time) => time.day == 1), [
+      DateTime(2026, 12, 1, 7),
+      DateTime(2026, 12, 1, 13),
+      DateTime(2026, 12, 1, 19),
+      DateTime(2026, 12, 1, 22),
+    ]);
+    expect(times.where((time) => time.hour == 7), [
+      for (int day = 1; day <= 8; day++) DateTime(2026, 12, day, 7),
+    ]);
+    expect(times.where((time) => time.hour == 13), [
+      for (int day = 1; day <= 3; day++) DateTime(2026, 12, day, 13),
+    ]);
+  });
+
+  test('the morning reminder shows a quote and names the book', () {
+    final [morningReminder, daytimeReminder, ...] = plan(
+      settings: allDay,
+      now: DateTime(2026, 12, 1, 6),
+      currentBook: timeMachine,
+    );
+
+    expect(morningReminder.title, ReminderMessages.morningTitle);
+    expect(
+      morningReminder.message,
+      ReminderMessages.morningQuote(
+        day: DateTime(2026, 12, 1),
+        book: timeMachine,
+      ),
+    );
+    expect(morningReminder.bookId, 'time-machine');
+    expect(daytimeReminder.title, ReminderMessages.daytimeTitle);
+  });
+
+  test('leaves out morning reminders that have passed', () {
+    expect(plan(settings: allDay).first.showAt, DateTime(2026, 12, 1, 13));
+  });
+
+  test('is quiet for the rest of the day once the goal is reached', () {
+    final List<Reminder> reminders = plan(
+      settings: allDay,
+      minutesReadToday: 60,
+    );
+
+    expect(reminders.first.showAt, DateTime(2026, 12, 2, 7));
+  });
+
+  test('drops the quotes that would crowd an early main reminder', () {
+    List<int> hoursTodayWithMainReminderAt(int hour) => [
+      for (final Reminder reminder in plan(
+        settings: ReminderSettings(
+          isEnabled: true,
+          minutesAfterMidnight: hour * 60,
+          remindsAgain: false,
+        ),
+        now: DateTime(2026, 12, 1, 5),
+      ))
+        if (reminder.showAt.day == 1) reminder.showAt.hour,
+    ];
+
+    expect(hoursTodayWithMainReminderAt(8), [8]);
+    expect(hoursTodayWithMainReminderAt(10), [7, 10]);
+    expect(hoursTodayWithMainReminderAt(11), [7, 9, 11]);
   });
 
   test('plans across the end of a month at the chosen time', () {

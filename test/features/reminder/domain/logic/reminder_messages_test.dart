@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucerna/core/books/models/book.dart';
+import 'package:lucerna/features/reminder/domain/logic/reading_quotes.dart';
 import 'package:lucerna/features/reminder/domain/logic/reminder_messages.dart';
 
 void main() {
@@ -67,6 +68,34 @@ void main() {
       '30 min left to reach today\'s 1 h goal.',
       'A few pages today? 30 min to reach your 1 h goal.',
     });
+  });
+
+  test('every quote gets its turn before one comes back', () {
+    final Set<String> quotes = {
+      for (int day = 1; day <= ReadingQuotes.all.length; day++)
+        ReminderMessages.morningQuote(day: DateTime(2026, 12, day)),
+    };
+
+    expect(quotes, hasLength(ReadingQuotes.all.length));
+  });
+
+  test('a day never shows the same quote twice', () {
+    final DateTime day = DateTime(2026, 12, 1);
+
+    expect(
+      ReminderMessages.morningQuote(day: day),
+      isNot(ReminderMessages.daytimeQuote(day: day)),
+    );
+  });
+
+  test('a quote credits its author and offers the book', () {
+    final String message = ReminderMessages.morningQuote(
+      day: DateTime(2026, 12, 1),
+      book: timeMachine,
+    );
+
+    expect(message, matches(RegExp('^“.+” — .+, .+\nContinue ')));
+    expect(message, endsWith('Continue The Time Machine?'));
   });
 
   test('a fresh start names the book', () {

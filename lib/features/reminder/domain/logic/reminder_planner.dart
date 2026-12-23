@@ -9,8 +9,10 @@ abstract final class ReminderPlanner {
   static const daysPlannedAhead = 14;
   static const lastDayWithFollowUp = 2;
   static const lastDayWithDailyReminder = 7;
+  static const lastDayWithDaytimeReminder = 2;
   static const daysBetweenLaterReminders = 2;
   static const followUpDelay = Duration(hours: 3);
+  static const shortestGapAfterQuote = Duration(hours: 2);
   static const shortestFollowUpGap = Duration(hours: 1);
   static const latestFollowUpMinutesAfterMidnight =
       22 * Duration.minutesPerHour + 30;
@@ -54,6 +56,21 @@ abstract final class ReminderPlanner {
         settings.hour,
         settings.minute,
       );
+      if (settings.remindsFromMorning) {
+        reminders.addAll(
+          _quoteReminders(
+            reminderDay,
+            morningTime: DateTime(
+              day.year,
+              day.month,
+              day.day,
+              settings.morningHour,
+              settings.morningMinute,
+            ),
+            mainReminderTime: reminderTime,
+          ).where((reminder) => reminder.showAt.isAfter(now)),
+        );
+      }
       if (reminderTime.isAfter(now)) {
         reminders.add(_mainReminder(reminderDay, reminderTime));
       }
@@ -74,6 +91,39 @@ abstract final class ReminderPlanner {
   static bool _remindsOn(int daysAhead) =>
       daysAhead <= lastDayWithDailyReminder ||
       daysAhead % daysBetweenLaterReminders == 0;
+
+  static List<Reminder> _quoteReminders(
+    _ReminderDay reminderDay, {
+    required DateTime morningTime,
+    required DateTime mainReminderTime,
+  }) {
+    final Duration morningToMain = mainReminderTime.difference(morningTime);
+    final Duration halfway = Duration(minutes: morningToMain.inMinutes ~/ 2);
+    return [
+      if (reminderDay.daysAhead <= lastDayWithDailyReminder &&
+          morningToMain >= shortestGapAfterQuote)
+        Reminder(
+          showAt: morningTime,
+          title: ReminderMessages.morningTitle,
+          message: ReminderMessages.morningQuote(
+            day: reminderDay.day,
+            book: reminderDay.book,
+          ),
+          bookId: reminderDay.book?.id,
+        ),
+      if (reminderDay.daysAhead <= lastDayWithDaytimeReminder &&
+          halfway >= shortestGapAfterQuote)
+        Reminder(
+          showAt: morningTime.add(halfway),
+          title: ReminderMessages.daytimeTitle,
+          message: ReminderMessages.daytimeQuote(
+            day: reminderDay.day,
+            book: reminderDay.book,
+          ),
+          bookId: reminderDay.book?.id,
+        ),
+    ];
+  }
 
   static DateTime _followUpTime(DateTime reminderTime) {
     final DateTime delayed = reminderTime.add(followUpDelay);
