@@ -13,7 +13,7 @@ class LocalNotificationReminders implements ReminderScheduler, ReminderTaps {
   LocalNotificationReminders([FlutterLocalNotificationsPlugin? notifications])
     : _notifications = notifications ?? FlutterLocalNotificationsPlugin();
 
-  static const _notificationIcon = '@mipmap/ic_launcher';
+  static const _notificationIcon = '@drawable/ic_notification';
   static const _firstReminderId = 1;
   static const _channelId = 'reading_reminders';
   static const _channelName = 'Reading reminders';
