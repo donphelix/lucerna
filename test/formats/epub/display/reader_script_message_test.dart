@@ -76,8 +76,12 @@ void main() {
     final click = ReaderScriptMessage.parse('{"type":"click","across":0.25}');
 
     expect((click as PageClicked).fractionAcross, 0.25);
-    final wheel = ReaderScriptMessage.parse('{"type":"wheel","forward":-12}');
-    expect((wheel as WheelScrolled).forwardDistance, -12);
+    final wheel = ReaderScriptMessage.parse(
+      '{"type":"wheel","forward":-12,"movesPage":true}',
+    );
+    final wheelScroll = (wheel as WheelScrolled).wheelScroll;
+    expect(wheelScroll.forwardDistance, -12);
+    expect(wheelScroll.movesPage, isTrue);
   });
 
   test('treats anything else as unrecognized', () {

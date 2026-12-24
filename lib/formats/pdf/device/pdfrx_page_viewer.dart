@@ -8,6 +8,7 @@ import 'package:pdfrx/pdfrx.dart';
 import 'package:lucerna/core/settings/models/reader_layout.dart';
 import 'package:lucerna/core/settings/models/reader_settings.dart';
 import 'package:lucerna/core/settings/models/reader_theme.dart';
+import 'package:lucerna/formats/models/wheel_scroll.dart';
 import 'package:lucerna/formats/pdf/display/pdf_theme_filter.dart';
 import 'package:lucerna/formats/pdf/interfaces/pdf_page_viewer.dart';
 import 'package:lucerna/formats/pdf/logic/pdf_visible_area.dart';
@@ -41,8 +42,8 @@ class PdfrxPageViewer implements PdfPageViewer {
   final PdfViewerController _controller = PdfViewerController();
   final StreamController<PdfViewPosition> _positionChanges =
       StreamController<PdfViewPosition>.broadcast();
-  final StreamController<double> _wheelScrolls =
-      StreamController<double>.broadcast();
+  final StreamController<WheelScroll> _wheelScrolls =
+      StreamController<WheelScroll>.broadcast();
   final ValueNotifier<_ViewerLook> _look = ValueNotifier(
     const _ViewerLook(
       theme: ReaderTheme.day,
@@ -73,7 +74,7 @@ class PdfrxPageViewer implements PdfPageViewer {
   Stream<PdfViewPosition> get positionChanges => _positionChanges.stream;
 
   @override
-  Stream<double> get wheelScrolls => _wheelScrolls.stream;
+  Stream<WheelScroll> get wheelScrolls => _wheelScrolls.stream;
 
   @override
   void show(
@@ -150,7 +151,12 @@ class PdfrxPageViewer implements PdfPageViewer {
   void _reportWheelScroll(Offset scrollDelta) {
     final bool isUpOrDown = scrollDelta.dy.abs() > scrollDelta.dx.abs();
     if (isUpOrDown && _isWholePageVisible && !_wheelScrolls.isClosed) {
-      _wheelScrolls.add(scrollDelta.dy);
+      _wheelScrolls.add(
+        WheelScroll(
+          scrollDelta.dy,
+          movesPage: _look.value.layout == ReaderLayout.scrolled,
+        ),
+      );
     }
   }
 

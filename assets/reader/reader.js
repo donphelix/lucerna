@@ -3,6 +3,9 @@
   const scrollOverlapFraction = 0.1;
   const scrollReportDelayMilliseconds = 250;
   const wheelLineHeight = 40;
+  const wheelPauseMilliseconds = 150;
+  const strongerPushFactor = 1.5;
+  const smallestNewPush = 8;
 
   const sendToApp = (message) =>
     window.ReaderBridge?.postMessage(JSON.stringify(message));
@@ -94,6 +97,7 @@
       isOnFirstPage ? sendToApp({ type: 'start' }) : this.showPage(this.shownPageIndex - 1);
     },
     isBeforeShownPosition: (box) => box.left + box.width / 2 < 0,
+    canScroll: () => false,
     onScroll() {
       if (scrollingRoot.scrollTop !== 0) scrollingRoot.scrollTop = 0;
       if (scrollingRoot.scrollLeft !== 0) scrollingRoot.scrollLeft = 0;
@@ -111,6 +115,9 @@
       return scrollingRoot.scrollTop >= this.scrollableHeight() - 1;
     },
     isAtStart: () => scrollingRoot.scrollTop <= 0,
+    canScroll(distance) {
+      return distance > 0 ? !this.isAtEnd() : !this.isAtStart();
+    },
     isBeforeShownPosition: (box) => box.top + box.height / 2 < 0,
     scrollStep: () => window.innerHeight * (1 - scrollOverlapFraction),
     report() {
@@ -210,13 +217,38 @@
     if (isSelectingText() || !hasViewport()) return;
     sendToApp({ type: 'click', across: clamp(click.clientX / window.innerWidth, 0, 1) });
   });
+
+  let isCoastingFromLastChapter = true;
+  let lastWheelDistance = 0;
+  let lastWheelAt = performance.now();
+
+  const isNewPush = (distance) => {
+    if (lastWheelDistance === 0 || Math.abs(distance) < smallestNewPush) return false;
+    const isReversed = Math.sign(distance) !== Math.sign(lastWheelDistance);
+    return isReversed || Math.abs(distance) > Math.abs(lastWheelDistance) * strongerPushFactor;
+  };
+
+  const isLeftOverFromLastChapter = (distance) => {
+    const scrolledAt = performance.now();
+    const hasPaused = scrolledAt - lastWheelAt >= wheelPauseMilliseconds;
+    if (hasPaused || isNewPush(distance)) isCoastingFromLastChapter = false;
+    lastWheelAt = scrolledAt;
+    lastWheelDistance = distance;
+    return isCoastingFromLastChapter;
+  };
+
   window.addEventListener('wheel', (wheel) => {
     if (wheel.ctrlKey) return;
     const isSideways = Math.abs(wheel.deltaX) > Math.abs(wheel.deltaY);
     const distance = isSideways ? wheel.deltaX : wheel.deltaY;
     const isMeasuredInPixels = wheel.deltaMode === WheelEvent.DOM_DELTA_PIXEL;
-    sendToApp({ type: 'wheel', forward: isMeasuredInPixels ? distance : distance * wheelLineHeight });
-  }, { passive: true });
+    const forward = isMeasuredInPixels ? distance : distance * wheelLineHeight;
+    if (isLeftOverFromLastChapter(forward)) {
+      wheel.preventDefault();
+      return;
+    }
+    sendToApp({ type: 'wheel', forward, movesPage: layout.canScroll(forward) });
+  }, { passive: false });
   new ResizeObserver(keepPositionWhenViewportChanges).observe(document.documentElement);
   window.addEventListener('resize', keepPositionWhenViewportChanges);
   window.addEventListener('load', () => sendToApp({ type: 'ready' }));

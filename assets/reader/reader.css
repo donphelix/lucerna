@@ -9,7 +9,8 @@
   --chapter-end-space: 96px;
   --heading-margin: 1.2em 0 0.9em;
   --font-scale: 1;
-  --page-margin: 24px;
+  --reading-width: 30rem;
+  --page-margin: max(24px, calc((100vw - var(--reading-width)) / 2));
   --page-vertical-padding: 16px;
 }
 

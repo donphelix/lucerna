@@ -18,6 +18,7 @@ import 'package:lucerna/formats/interfaces/zoomable.dart';
 import 'package:lucerna/formats/models/chapter_page.dart';
 import 'package:lucerna/formats/models/locator.dart';
 import 'package:lucerna/formats/models/table_of_contents_entry.dart';
+import 'package:lucerna/formats/models/wheel_scroll.dart';
 import 'package:lucerna/formats/pdf/interfaces/pdf_page_viewer.dart';
 import 'package:lucerna/formats/pdf/models/pdf_view_position.dart';
 import 'package:lucerna/formats/pdf/parsing/pdf_book_index.dart';
@@ -52,7 +53,7 @@ class PdfAdapter extends BaseReaderAdapter
   Stream<ChapterPage> get chapterPageChanges => _chapterPageChanges.stream;
 
   @override
-  Stream<double> get wheelScrolls => _viewer.wheelScrolls;
+  Stream<WheelScroll> get wheelScrolls => _viewer.wheelScrolls;
 
   @override
   Future<void> onOpen(Book book, Locator? startAt) async {

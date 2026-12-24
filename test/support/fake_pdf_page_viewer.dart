@@ -4,12 +4,13 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:lucerna/core/settings/models/reader_layout.dart';
 import 'package:lucerna/core/settings/models/reader_theme.dart';
+import 'package:lucerna/formats/models/wheel_scroll.dart';
 import 'package:lucerna/formats/pdf/interfaces/pdf_page_viewer.dart';
 import 'package:lucerna/formats/pdf/models/pdf_view_position.dart';
 
 class FakePdfPageViewer implements PdfPageViewer {
   final positionController = StreamController<PdfViewPosition>.broadcast();
-  final wheelScrollController = StreamController<double>.broadcast();
+  final wheelScrollController = StreamController<WheelScroll>.broadcast();
   final pagesVisited = <int>[];
   final appliedThemes = <ReaderTheme>[];
   final appliedLayouts = <ReaderLayout>[];
@@ -22,7 +23,7 @@ class FakePdfPageViewer implements PdfPageViewer {
   Stream<PdfViewPosition> get positionChanges => positionController.stream;
 
   @override
-  Stream<double> get wheelScrolls => wheelScrollController.stream;
+  Stream<WheelScroll> get wheelScrolls => wheelScrollController.stream;
 
   @override
   void show(

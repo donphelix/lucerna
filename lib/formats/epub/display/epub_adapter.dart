@@ -28,6 +28,7 @@ import 'package:lucerna/formats/models/chapter_page.dart';
 import 'package:lucerna/formats/models/chapter_words.dart';
 import 'package:lucerna/formats/models/locator.dart';
 import 'package:lucerna/formats/models/table_of_contents_entry.dart';
+import 'package:lucerna/formats/models/wheel_scroll.dart';
 
 class EpubAdapter extends BaseReaderAdapter
     implements
@@ -52,7 +53,7 @@ class EpubAdapter extends BaseReaderAdapter
   late final EpubManifest _manifest;
   final _chapterPageChanges = StreamController<ChapterPage>.broadcast();
   final _clicksAcrossPage = StreamController<double>.broadcast();
-  final _wheelScrolls = StreamController<double>.broadcast();
+  final _wheelScrolls = StreamController<WheelScroll>.broadcast();
   StreamSubscription<void>? _portChangesSubscription;
   ReaderSettings _settings = const ReaderSettings();
   ReaderTheme _theme = ReaderTheme.day;
@@ -72,7 +73,7 @@ class EpubAdapter extends BaseReaderAdapter
   Stream<double> get clicksAcrossPage => _clicksAcrossPage.stream;
 
   @override
-  Stream<double> get wheelScrolls => _wheelScrolls.stream;
+  Stream<WheelScroll> get wheelScrolls => _wheelScrolls.stream;
 
   @override
   Future<void> onOpen(Book book, Locator? startAt) async {
@@ -219,9 +220,9 @@ class EpubAdapter extends BaseReaderAdapter
       case PageClicked(:final fractionAcross)
           when _doesWebViewKeepMouseInput && !_clicksAcrossPage.isClosed:
         _clicksAcrossPage.add(fractionAcross);
-      case WheelScrolled(:final forwardDistance)
+      case WheelScrolled(:final wheelScroll)
           when _doesWebViewKeepMouseInput && !_wheelScrolls.isClosed:
-        _wheelScrolls.add(forwardDistance);
+        _wheelScrolls.add(wheelScroll);
       case PageClicked() ||
           WheelScrolled() ||
           ReachedChapterEnd() ||

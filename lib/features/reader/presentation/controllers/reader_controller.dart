@@ -6,7 +6,6 @@ import 'package:lucerna/core/books/models/book.dart';
 import 'package:lucerna/core/core_providers.dart';
 import 'package:lucerna/core/reward_song/interfaces/song_player.dart';
 import 'package:lucerna/core/settings/logic/reader_theme_schedule.dart';
-import 'package:lucerna/core/settings/models/reader_layout.dart';
 import 'package:lucerna/core/settings/models/reader_settings.dart';
 import 'package:lucerna/core/settings/models/reader_theme.dart';
 import 'package:lucerna/core/settings/models/theme_times.dart';
@@ -28,6 +27,7 @@ import 'package:lucerna/formats/interfaces/themable.dart';
 import 'package:lucerna/formats/interfaces/zoomable.dart';
 import 'package:lucerna/formats/models/chapter_page.dart';
 import 'package:lucerna/formats/models/locator.dart';
+import 'package:lucerna/formats/models/wheel_scroll.dart';
 
 final readerControllerProvider = NotifierProvider.autoDispose
     .family<ReaderController, ReaderState, Book>(ReaderController.new);
@@ -47,7 +47,7 @@ class ReaderController extends Notifier<ReaderState> {
   StreamSubscription<Locator>? _positionSubscription;
   StreamSubscription<ChapterPage>? _chapterPageSubscription;
   StreamSubscription<double>? _clickSubscription;
-  StreamSubscription<double>? _wheelScrollSubscription;
+  StreamSubscription<WheelScroll>? _wheelScrollSubscription;
   StreamSubscription<void>? _appShownSubscription;
   StreamSubscription<void>? _appHiddenSubscription;
   StreamSubscription<GoalReached>? _goalReachedSubscription;
@@ -293,13 +293,16 @@ class ReaderController extends Notifier<ReaderState> {
     }
   }
 
-  void _onWheelScrolled(double forwardDistance) {
+  void _onWheelScrolled(WheelScroll wheelScroll) {
     notePageTouched();
-    if (state.settings.layout == ReaderLayout.scrolled) {
+    final WheelPageTurn pageTurn = _wheelPageTurner.turnFor(
+      wheelScroll.forwardDistance,
+      ref.read(clockProvider)(),
+    );
+    if (wheelScroll.movesPage) {
       return;
     }
-    final scrolledAt = ref.read(clockProvider)();
-    switch (_wheelPageTurner.turnFor(forwardDistance, scrolledAt)) {
+    switch (pageTurn) {
       case WheelPageTurn.next:
         nextPage();
       case WheelPageTurn.previous:

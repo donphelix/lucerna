@@ -1,3 +1,5 @@
+import 'package:lucerna/formats/models/wheel_scroll.dart';
+
 abstract interface class ReportsWheelScrolls {
-  Stream<double> get wheelScrolls;
+  Stream<WheelScroll> get wheelScrolls;
 }

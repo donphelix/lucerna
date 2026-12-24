@@ -18,6 +18,7 @@ import 'package:lucerna/formats/interfaces/reader_adapter.dart';
 import 'package:lucerna/formats/models/chapter_page.dart';
 import 'package:lucerna/formats/models/locator.dart';
 import 'package:lucerna/formats/models/table_of_contents_entry.dart';
+import 'package:lucerna/formats/models/wheel_scroll.dart';
 
 import '../../../../support/fake_format_support.dart';
 import '../../../../support/fake_reader_adapter.dart';
@@ -135,10 +136,10 @@ void main() {
   test('scrolling the mouse wheel turns pages in page mode', () async {
     await openReader();
 
-    adapter.wheelScrollController.add(40);
+    adapter.wheelScrollController.add(const WheelScroll(40));
     await pumpEventQueue();
     now = now.add(const Duration(seconds: 1));
-    adapter.wheelScrollController.add(-40);
+    adapter.wheelScrollController.add(const WheelScroll(-40));
     await pumpEventQueue();
 
     expect(adapter.calls, ['open', 'next', 'previous']);
@@ -149,7 +150,7 @@ void main() {
     container = containerFor(zoomableAdapter);
     await openReader();
 
-    zoomableAdapter.wheelScrollController.add(40);
+    zoomableAdapter.wheelScrollController.add(const WheelScroll(40));
     await pumpEventQueue();
 
     expect(zoomableAdapter.calls, ['open', 'next']);
@@ -161,10 +162,39 @@ void main() {
     );
     await openReader();
 
-    adapter.wheelScrollController.add(40);
+    adapter.wheelScrollController.add(const WheelScroll(40, movesPage: true));
     await pumpEventQueue();
 
     expect(adapter.calls, ['open']);
+  });
+
+  test('scrolling on at the end of a scrolled chapter turns it', () async {
+    settings.storedReaderSettings = const ReaderSettings(
+      layout: ReaderLayout.scrolled,
+    );
+    await openReader();
+
+    adapter.wheelScrollController.add(const WheelScroll(40));
+    await pumpEventQueue();
+
+    expect(adapter.calls, ['open', 'next']);
+  });
+
+  test('the scroll that reaches the end of a chapter stops there', () async {
+    settings.storedReaderSettings = const ReaderSettings(
+      layout: ReaderLayout.scrolled,
+    );
+    await openReader();
+
+    adapter.wheelScrollController.add(const WheelScroll(40, movesPage: true));
+    adapter.wheelScrollController.add(const WheelScroll(30));
+    await pumpEventQueue();
+    expect(adapter.calls, ['open']);
+
+    now = now.add(const Duration(seconds: 1));
+    adapter.wheelScrollController.add(const WheelScroll(40));
+    await pumpEventQueue();
+    expect(adapter.calls, ['open', 'next']);
   });
 
   test('clicking the middle of the page toggles the menu', () async {
@@ -341,7 +371,7 @@ void main() {
         layout: ReaderLayout.scrolled,
       );
       await openReader();
-      adapter.wheelScrollController.add(40);
+      adapter.wheelScrollController.add(const WheelScroll(40));
       await pumpEventQueue();
       now = now.add(const Duration(seconds: 1));
 

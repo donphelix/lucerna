@@ -16,6 +16,7 @@ import 'package:lucerna/formats/interfaces/zoomable.dart';
 import 'package:lucerna/formats/models/chapter_page.dart';
 import 'package:lucerna/formats/models/locator.dart';
 import 'package:lucerna/formats/models/table_of_contents_entry.dart';
+import 'package:lucerna/formats/models/wheel_scroll.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FakeReaderAdapter extends FakeFixedLayoutReaderAdapter
@@ -24,13 +25,13 @@ class FakeReaderAdapter extends FakeFixedLayoutReaderAdapter
 
   final appliedSettings = <ReaderSettings>[];
   final clickController = StreamController<double>.broadcast();
-  final wheelScrollController = StreamController<double>.broadcast();
+  final wheelScrollController = StreamController<WheelScroll>.broadcast();
 
   @override
   Stream<double> get clicksAcrossPage => clickController.stream;
 
   @override
-  Stream<double> get wheelScrolls => wheelScrollController.stream;
+  Stream<WheelScroll> get wheelScrolls => wheelScrollController.stream;
 
   @override
   Future<void> applySettings(ReaderSettings settings) async =>
@@ -42,11 +43,11 @@ class FakeZoomableReaderAdapter extends FakeFixedLayoutReaderAdapter
   FakeZoomableReaderAdapter();
 
   final appliedLayouts = <ReaderLayout>[];
-  final wheelScrollController = StreamController<double>.broadcast();
+  final wheelScrollController = StreamController<WheelScroll>.broadcast();
   final appliedZooms = <double>[];
 
   @override
-  Stream<double> get wheelScrolls => wheelScrollController.stream;
+  Stream<WheelScroll> get wheelScrolls => wheelScrollController.stream;
 
   @override
   Future<void> applyLayout(ReaderLayout layout) async =>

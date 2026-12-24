@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:lucerna/formats/models/chapter_page.dart';
 import 'package:lucerna/formats/models/chapter_words.dart';
+import 'package:lucerna/formats/models/wheel_scroll.dart';
 
 sealed class ReaderScriptMessage {
   const ReaderScriptMessage();
@@ -20,8 +21,14 @@ sealed class ReaderScriptMessage {
         {'type': 'click', 'across': final num fractionAcross} => PageClicked(
           fractionAcross.toDouble().clamp(0, 1),
         ),
-        {'type': 'wheel', 'forward': final num forwardDistance} =>
-          WheelScrolled(forwardDistance.toDouble()),
+        {
+          'type': 'wheel',
+          'forward': final num forwardDistance,
+          'movesPage': final bool movesPage,
+        } =>
+          WheelScrolled(
+            WheelScroll(forwardDistance.toDouble(), movesPage: movesPage),
+          ),
         {'type': 'end'} => const ReachedChapterEnd(),
         {'type': 'start'} => const ReachedChapterStart(),
         _ => const UnrecognizedMessage(),
@@ -73,9 +80,9 @@ final class PageClicked extends ReaderScriptMessage {
 }
 
 final class WheelScrolled extends ReaderScriptMessage {
-  const WheelScrolled(this.forwardDistance);
+  const WheelScrolled(this.wheelScroll);
 
-  final double forwardDistance;
+  final WheelScroll wheelScroll;
 }
 
 final class ReachedChapterEnd extends ReaderScriptMessage {
